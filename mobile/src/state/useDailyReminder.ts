@@ -2,15 +2,17 @@ import { useEffect } from 'react'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import type { Db } from '@/db/types'
-import { useDataVersion } from './stores'
 import { initializeDailyReminderNotifications, refreshDailyReminderSchedule } from '@/data/dailyReminder'
 
-/** Maintains scheduled reminders and routes notification taps to their Short Read topic. */
+/**
+ * Schedules reminders once at start-up (Settings reschedules after a change) and routes
+ * notification taps to their Short Read topic. It doesn't reschedule after every write: that
+ * meant reading notes after every tick.
+ */
 export function useDailyReminder(db: Db, navigationReady: boolean): void {
   useEffect(() => {
     if (!navigationReady) return
     let active = true
-    let timer: ReturnType<typeof setTimeout> | null = null
     let refreshing = false
     let refreshAgain = false
     let lastHandledIdentifier: string | null = null
@@ -55,15 +57,6 @@ export function useDailyReminder(db: Db, navigationReady: boolean): void {
     }
 
     const responseSubscription = Notifications.addNotificationResponseReceivedListener(handleResponse)
-    const unsubscribe = useDataVersion.subscribe((state, previous) => {
-      if (state.version === previous.version) return
-      if (timer) clearTimeout(timer)
-      timer = setTimeout(() => {
-        timer = null
-        void refresh()
-      }, 500)
-    })
-
     void (async () => {
       await initializeDailyReminderNotifications()
       if (!active) return
@@ -76,9 +69,7 @@ export function useDailyReminder(db: Db, navigationReady: boolean): void {
 
     return () => {
       active = false
-      if (timer) clearTimeout(timer)
       responseSubscription.remove()
-      unsubscribe()
     }
   }, [db, navigationReady])
 }

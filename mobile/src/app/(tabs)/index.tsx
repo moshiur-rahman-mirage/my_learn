@@ -1,258 +1,155 @@
 import { useState } from 'react'
-import { Alert, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { getItemDetail } from '@/data/itemDetail'
 import { listPlans } from '@/data/plans'
-import { lastReadItem } from '@/data/reading'
-import { reviewTopic } from '@/data/reviews'
-import { loadUnreadShortReads } from '@/data/shortRead'
-import { loadStats } from '@/data/stats'
-import { loadToday } from '@/data/today'
-import { readDailyReminderSettings } from '@/data/dailyReminder'
+import { lastReadSummary, type LastRead } from '@/data/reading'
+import { loadStats, loadYearActivity } from '@/data/stats'
+import { loadHomeCounts } from '@/data/today'
 import { useDb } from '@/db/DbProvider'
 import { encouragement } from '@/domain/gamification'
+import type { ShortReadCandidate } from '@/domain/shortRead'
 import type { Plan } from '@/domain/types'
 import { usePrefs } from '@/state/prefs'
-import { useDataVersion } from '@/state/stores'
+import { useShortReadPicks } from '@/state/shortReadPicks'
 import { useQuery } from '@/state/useQuery'
 import { readConfig } from '@/sync/client'
 import { useSync } from '@/sync/useSync'
-import { Button, Card, ErrorText, Loading } from '@/ui/components'
-import { GoalRing, WeekRow, StatusBarShade } from '@/ui/dashboard'
-import { PlanCover } from '@/ui/PlanCover'
+import { Button, Card, ErrorText, Loading, SectionHeader } from '@/ui/components'
+import { GoalRing, YearHeatmap, StatusBarShade } from '@/ui/dashboard'
+import { ArticleCover, PlanCover } from '@/ui/PlanCover'
 import { SyncBanner } from '@/ui/SyncBanner'
-import { radius, space, useColors } from '@/ui/theme'
+import { radius, space, type, useColors } from '@/ui/theme'
 
 const openItem = (id: number) => router.push({ pathname: '/item/[id]', params: { id: String(id) } })
 const openReader = (id: number) => router.push({ pathname: '/read/[id]', params: { id: String(id) } })
+const openPlan = (plan: Plan) => router.push({ pathname: '/plan/[id]', params: { id: String(plan.id) } })
 
-function SectionTitle({ title, action }: { title: string; action?: { label: string; onPress: () => void } }) {
-  const c = useColors()
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-      <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>{title}</Text>
-      {action ? (
-        <Pressable onPress={action.onPress} hitSlop={8} accessibilityRole="button">
-          <Text style={{ color: c.primary, fontWeight: '700' }}>{action.label}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  )
+function greeting(now = new Date()): string {
+  const h = now.getHours()
+  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
 }
 
-/** Daily overview shaped after the Flutter home: progress, reviews, reading and active plans. */
+/** Home as a library: where you left off, something new to read, your shelf, your activity. */
 export default function HomeScreen() {
   const db = useDb()
   const c = useColors()
   const insets = useSafeAreaInsets()
   const goal = usePrefs((s) => s.dailyGoal)
-  const bump = useDataVersion((s) => s.bump)
+  const [activityYear, setActivityYear] = useState(() => new Date().getFullYear())
   const syncing = useSync((s) => s.running)
   const runSync = useSync((s) => s.run)
-  const [busyReview, setBusyReview] = useState<number | null>(null)
+  const { data: activity, error: activityError } = useQuery(
+    async (d) => ({ year: activityYear, days: await loadYearActivity(d, activityYear) }),
+    `activity:${activityYear}`,
+  )
   const { data, error, reload } = useQuery(async (d) => {
-    const [today, stats, lastId, plans, unread, reminder, config] = await Promise.all([
-      loadToday(d),
+    const [counts, stats, last, plans, featured, config] = await Promise.all([
+      loadHomeCounts(d),
       loadStats(d, goal),
-      lastReadItem(d),
+      lastReadSummary(d),
       listPlans(d, { status: 'ACTIVE' }),
-      loadUnreadShortReads(d),
-      readDailyReminderSettings(d),
+      useShortReadPicks.getState().ensureFeatured(d),
       readConfig(d),
     ])
-    return {
-      today,
-      stats,
-      plans,
-      unread,
-      reminder,
-      last: lastId ? await getItemDetail(d, lastId) : null,
-      paired: !!config.token,
-    }
+    return { counts, stats, last, plans, featured, paired: !!config.token }
   }, `home:${goal}`)
 
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
-  const { today: t, stats: s, plans, unread, reminder, last } = data
+  const { counts, stats: s, plans, featured, last } = data
   const cheer = encouragement(s.actionsToday, s.goal, s.totals.currentStreak)
-  const pct = Math.min(100, Math.round((s.actionsToday / Math.max(1, s.goal)) * 100))
-  const topicCount = plans.reduce((total, plan) => total + plan.progress.total, 0)
-  const completed = plans.reduce((total, plan) => total + plan.progress.completed, 0)
-  const eligibleReminders = unread.filter((item) => item.minutes > 0 && item.minutes <= 15).length
-  const startStudying = () => {
-    if (t.dueCards > 0) router.push('/cards')
-    else if (last?.note.content) openReader(last.item.id)
-    else if (last) openItem(last.item.id)
-    else if (t.nextUp[0]?.topics[0]) openItem(t.nextUp[0].topics[0].itemId)
-    else router.push('/plans')
-  }
-  const review = async (itemId: number, remembered: boolean) => {
-    setBusyReview(itemId)
-    try {
-      await reviewTopic(db, itemId, remembered)
-      bump()
-    } catch (e) {
-      Alert.alert('Could not update review', e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusyReview(null)
-    }
-  }
-  const openPlan = (plan: Plan) => router.push({ pathname: '/plan/[id]', params: { id: String(plan.id) } })
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView
-        style={{ backgroundColor: c.bg }}
-        contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.md, gap: space.lg, paddingBottom: space.xl * 2 }}
+        contentContainerStyle={{ paddingTop: insets.top + space.md, gap: space.xl, paddingBottom: space.xl * 2 }}
         refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void (data.paired ? runSync(db) : reload())} colors={[c.primary]} />}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.muted, fontSize: 14 }}>{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</Text>
-            <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>Today</Text>
+        {/* greeting */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ ...type.caption, color: c.muted }}>
+              {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </Text>
+            <Text style={{ ...type.display, color: c.text }}>{greeting()}</Text>
           </View>
-          <Pressable onPress={() => router.push('/profile')} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Level ${s.level.level}, open your profile`}
-            style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ color: c.primaryText, fontWeight: '900', fontSize: 16 }}>{s.level.level}</Text>
-          </Pressable>
           <Pressable onPress={() => router.push('/settings')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Settings"
-            style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="settings-outline" size={20} color={c.text} />
           </Pressable>
         </View>
 
-        <SyncBanner />
-        <ErrorText message={error} />
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
+          <SyncBanner />
+          <ErrorText message={error} />
+          <TodayStrip streak={s.totals.currentStreak} actions={s.actionsToday} goal={s.goal} minutes={counts.minutesToday} message={cheer.message} />
+        </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: c.hero }}>
-          <View style={{ flex: 1, gap: space.xs }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="sparkles" size={15} color={c.heroAccent} />
-              <Text style={{ color: c.heroAccent, fontSize: 10, fontWeight: '800', letterSpacing: 1 }}>YOUR LEARNING JOURNEY</Text>
-            </View>
-            <Text style={{ color: c.heroText, fontSize: 22, lineHeight: 27, fontWeight: '800' }}>A little progress{'\n'}every day.</Text>
-            <Text style={{ color: c.heroMuted, fontSize: 12 }}>{completed} of {topicCount} topics completed</Text>
-            {s.totals.currentStreak > 0 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                <Ionicons name="flame" size={17} color="#ffca75" />
-                <Text style={{ color: c.heroText, fontWeight: '700' }}>{s.totals.currentStreak}-day streak</Text>
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
+          <SectionHeader title="Activity" action={{ label: 'Profile', onPress: () => router.push('/profile') }} />
+          <Card style={{ padding: space.md }}>
+            {activity?.year === activityYear ? (
+              <YearHeatmap days={activity.days} year={activityYear} onChangeYear={setActivityYear} />
+            ) : (
+              <View style={{ height: 104, justifyContent: 'center', alignItems: 'center' }}>
+                {activityError ? <ErrorText message={activityError} /> : <Text style={{ ...type.caption, color: c.muted }}>Loading activity…</Text>}
               </View>
-            ) : null}
-          </View>
-          <GoalRing value={s.actionsToday} goal={s.goal} size={86}>
-            <Text style={{ color: c.heroText, fontSize: 20, fontWeight: '800' }}>{s.actionsToday}</Text>
-            <Text style={{ color: c.heroMuted, fontSize: 11 }}>of {s.goal}</Text>
-          </GoalRing>
+            )}
+          </Card>
         </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          <MetricTile icon="checkmark-circle-outline" label="Topics done" value={`${completed} / ${topicCount}`} />
-          <MetricTile icon="timer-outline" label="Study time" value={`${t.minutesToday} min`} />
-          <MetricTile icon="refresh-circle-outline" label="Reviews due" value={`${t.dueReviews.length}`} />
-          <MetricTile icon="albums-outline" label="Cards due" value={`${t.dueCards}`} onPress={() => router.push('/cards')} />
+        {last ? <ContinueReading last={last} /> : null}
+
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
+          <SectionHeader title="Suggested for you" action={{ label: 'More picks', onPress: () => router.push('/short-read' as Href) }} />
+          <SuggestedRead item={featured} />
         </View>
 
-        <Card style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: c.chipOn, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="flag-outline" size={20} color={c.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.text, fontWeight: '800' }}>Daily goal</Text>
-              <Text style={{ color: c.muted, fontSize: 12 }}>{s.actionsToday} of {s.goal} learning actions</Text>
-            </View>
-            <Text style={{ color: c.primary, fontWeight: '800' }}>{pct}%</Text>
-          </View>
-          <View style={{ height: 8, borderRadius: 8, backgroundColor: c.track, overflow: 'hidden' }}>
-            <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.primary }} />
-          </View>
-          <Text style={{ color: c.muted, fontSize: 13 }}>{cheer.message}</Text>
-          <Button title={last ? 'Continue learning' : 'Start studying'} onPress={startStudying}
-            icon={<Ionicons name="play" size={18} color={c.primaryText} />} />
-        </Card>
-
-        <Pressable onPress={() => router.push('/settings')} accessibilityRole="button"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.card, borderWidth: 1, borderColor: reminder.enabled ? c.primary + '66' : c.border, backgroundColor: reminder.enabled ? c.chipOn : c.card, opacity: pressed ? 0.8 : 1 })}>
-          <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: reminder.enabled ? c.primary : c.bg, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="alarm-outline" size={21} color={reminder.enabled ? c.primaryText : c.primary} />
-          </View>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: c.text, fontWeight: '800' }}>Daily Short Read reminder</Text>
-            <Text style={{ color: c.muted, fontSize: 12 }}>
-              {reminder.enabled
-                ? eligibleReminders > 0
-                  ? `Random unread topic at ${formatTime(reminder.hour, reminder.minute)}`
-                  : 'On · waiting for an unread note of 15 minutes or less'
-                : 'Choose a time for a daily unread-topic suggestion'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={c.faint} />
-        </Pressable>
-
-        <Card style={{ gap: space.md }}>
-          <SectionTitle title="This week" />
-          <WeekRow week={s.week} goal={s.goal} />
-        </Card>
-
-        {t.dueReviews.length > 0 ? (
-          <View style={{ gap: space.sm }}>
-            <SectionTitle title="Due for review" />
-            {t.dueReviews.slice(0, 4).map((r) => (
-              <Card key={r.itemId} style={{ gap: space.sm, padding: space.md }}>
-                <Pressable onPress={() => openItem(r.itemId)} accessibilityRole="button">
-                  <Text style={{ color: c.text, fontWeight: '700', fontSize: 15 }}>{r.name}</Text>
-                  <Text style={{ color: c.muted, fontSize: 12 }}>{r.planName}{r.parentName ? ` › ${r.parentName}` : ''} · review {r.review} of {r.of}</Text>
-                </Pressable>
-                <View style={{ flexDirection: 'row', gap: space.sm }}>
-                  <Button style={{ flex: 1, minHeight: 44 }} kind="secondary" title="Review again" busy={busyReview === r.itemId} onPress={() => void review(r.itemId, false)} />
-                  <Button style={{ flex: 1, minHeight: 44 }} title="Remembered" busy={busyReview === r.itemId} onPress={() => void review(r.itemId, true)} />
-                </View>
-              </Card>
-            ))}
-            {t.dueReviews.length > 4 ? <Text style={{ color: c.muted, textAlign: 'center' }}>{t.dueReviews.length - 4} more reviews are due.</Text> : null}
+        {counts.dueCards > 0 ? (
+          <View style={{ paddingHorizontal: space.lg }}>
+            <Pressable onPress={() => router.push('/cards')} accessibilityRole="button"
+              style={({ pressed }) => ({
+                flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card,
+                backgroundColor: c.chipOn, opacity: pressed ? 0.85 : 1,
+              })}>
+              <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="albums" size={20} color={c.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ ...type.heading, fontSize: 15, color: c.text }}>{counts.dueCards} flashcard{counts.dueCards === 1 ? '' : 's'} due</Text>
+                <Text style={{ ...type.caption, color: c.muted }}>A few minutes keeps them fresh</Text>
+              </View>
+              <Text style={{ color: c.primary, fontWeight: '800' }}>Review</Text>
+            </Pressable>
           </View>
         ) : null}
 
-        <Pressable onPress={() => router.push('/(tabs)/short-read' as Href)} accessibilityRole="button"
-          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: c.hero, opacity: pressed ? 0.85 : 1 })}>
-          <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: '#ffffff22', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="book-outline" size={28} color={c.heroAccent} />
+        <View style={{ gap: space.md }}>
+          <View style={{ paddingHorizontal: space.lg }}>
+            <SectionHeader title="Your shelf" action={plans.length ? { label: 'See all', onPress: () => router.push('/plans') } : undefined} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.heroText, fontSize: 17, fontWeight: '800' }}>Continue reading</Text>
-            <Text style={{ color: c.heroMuted, fontSize: 13 }}>{unread.length === 0 ? 'You’re all caught up' : `${unread.length} unread notes ready`}</Text>
-          </View>
-          <Ionicons name="arrow-forward" size={20} color={c.heroText} />
-        </Pressable>
-
-        <View style={{ gap: space.sm }}>
-          <SectionTitle title="Your plans" action={plans.length ? { label: 'View all', onPress: () => router.push('/plans') } : undefined} />
           {plans.length === 0 ? (
-            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <Ionicons name="library-outline" size={28} color={c.primary} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: c.text, fontWeight: '700' }}>Start a learning plan</Text>
-                <Text style={{ color: c.muted, fontSize: 13 }}>Create one or import your plan JSON.</Text>
-              </View>
-              <View style={{ gap: space.xs }}>
-                <Pressable onPress={() => router.push('/plans')} accessibilityRole="button" accessibilityLabel="Browse plans">
-                  <Ionicons name="arrow-forward" size={20} color={c.primary} />
-                </Pressable>
-                {!data.paired ? <Button title="Pair" kind="secondary" onPress={() => router.push('/pair')} /> : null}
-              </View>
-            </Card>
-          ) : plans.slice(0, 5).map((plan) => (
-            <Pressable key={plan.id} onPress={() => openPlan(plan)} accessibilityRole="button"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}>
-              <PlanCover name={plan.name} width={48} height={62} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: c.text, fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{plan.name}</Text>
-                <Text style={{ color: c.muted, fontSize: 12 }}>{plan.progress.completed} of {plan.progress.total} topics · {plan.progress.percent ?? 0}%</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={c.faint} />
-            </Pressable>
-          ))}
+            <View style={{ paddingHorizontal: space.lg }}>
+              <Card style={{ gap: space.md, alignItems: 'flex-start' }}>
+                <Text style={{ ...type.bookTitle, color: c.text }}>Your shelf is empty</Text>
+                <Text style={{ ...type.body, color: c.muted }}>Pair with your computer to bring your plans and notes here, or start a new plan.</Text>
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  {!data.paired ? <Button title="Pair" onPress={() => router.push('/pair')} /> : null}
+                  <Button title="Browse plans" kind="secondary" onPress={() => router.push('/plans')} />
+                </View>
+              </Card>
+            </View>
+          ) : (
+            <FlatList
+              horizontal
+              data={plans}
+              keyExtractor={(p) => String(p.id)}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}
+              renderItem={({ item }) => <ShelfBook plan={item} />}
+            />
+          )}
         </View>
 
       </ScrollView>
@@ -261,27 +158,123 @@ export default function HomeScreen() {
   )
 }
 
-function MetricTile({ icon, label, value, onPress }: {
-  icon: keyof typeof Ionicons.glyphMap
-  label: string
-  value: string
-  onPress?: () => void
-}) {
+/** One calm line about today: streak, goal ring, minutes. */
+function TodayStrip({ streak, actions, goal, minutes, message }: { streak: number; actions: number; goal: number; minutes: number; message: string }) {
   const c = useColors()
-  const content = (
-    <Card style={{ flex: 1, gap: space.xs, padding: space.md }}>
-      <Ionicons name={icon} size={21} color={c.primary} />
-      <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }}>{value}</Text>
-      <Text style={{ color: c.muted, fontSize: 12 }}>{label}</Text>
-    </Card>
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card, backgroundColor: c.card, borderWidth: 1, borderColor: c.border }}>
+      <GoalRing value={actions} goal={goal} size={52}>
+        <Text style={{ color: c.text, fontSize: 13, fontWeight: '800' }}>{actions}</Text>
+      </GoalRing>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="flame" size={15} color={streak > 0 ? '#e8833a' : c.faint} />
+            <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{streak} day{streak === 1 ? '' : 's'}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="time-outline" size={15} color={c.muted} />
+            <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{minutes} min</Text>
+          </View>
+          <Text style={{ color: c.muted, fontSize: 13 }}>{actions}/{goal} today</Text>
+        </View>
+        <Text style={{ ...type.caption, color: c.muted }} numberOfLines={1}>{message}</Text>
+      </View>
+    </View>
   )
-  return onPress
-    ? <Pressable style={{ width: '47%' }} onPress={onPress} accessibilityRole="button">{content}</Pressable>
-    : <View style={{ width: '47%' }}>{content}</View>
 }
 
-function formatTime(hour: number, minute: number): string {
-  const date = new Date()
-  date.setHours(hour, minute, 0, 0)
-  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+/** Where you left off, front and centre, like an open book on the table. */
+function ContinueReading({ last }: { last: LastRead }) {
+  const c = useColors()
+  const pct = Math.round(last.progress * 100)
+  const left = Math.max(1, Math.round(last.minutes * (1 - last.progress)))
+  const open = () => (last.hasNote ? openReader(last.id) : openItem(last.id))
+  return (
+    <View style={{ paddingHorizontal: space.lg }}>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Continue reading ${last.name}, ${pct}% read`}
+        style={({ pressed }) => ({
+          flexDirection: 'row', gap: space.lg, padding: space.lg, borderRadius: radius.lg, backgroundColor: c.hero,
+          overflow: 'hidden', transform: [{ scale: pressed ? 0.985 : 1 }],
+        })}>
+        <View pointerEvents="none" style={{ position: 'absolute', right: -50, top: -60, width: 180, height: 180, borderRadius: 90, backgroundColor: c.heroAccent, opacity: 0.1 }} />
+        <PlanCover name={last.planName} width={76} height={104} />
+        <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
+          <Text style={{ ...type.overline, color: c.heroAccent }}>CONTINUE READING</Text>
+          <Text style={{ ...type.bookTitle, fontSize: 19, lineHeight: 24, color: c.heroText }} numberOfLines={2}>{last.name}</Text>
+          <Text style={{ ...type.caption, color: c.heroMuted }} numberOfLines={1}>{last.planName}</Text>
+          {last.hasNote ? (
+            <View style={{ gap: 6, marginTop: 4 }}>
+              <View style={{ height: 4, borderRadius: 2, backgroundColor: '#ffffff22', overflow: 'hidden' }}>
+                <View style={{ width: `${Math.max(3, pct)}%`, height: '100%', backgroundColor: c.heroAccent }} />
+              </View>
+              <Text style={{ ...type.caption, color: c.heroMuted }}>
+                {pct >= 97 ? 'Finished' : `${pct}% · ${left} min left`}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+    </View>
+  )
+}
+
+/** A random unread note from Short Read; tapping it opens reading mode straight away. */
+function SuggestedRead({ item }: { item: ShortReadCandidate | null }) {
+  const c = useColors()
+  if (!item) {
+    return (
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <Ionicons name="checkmark-done-circle-outline" size={28} color={c.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ ...type.heading, color: c.text }}>All caught up</Text>
+          <Text style={{ ...type.caption, color: c.muted }}>Every note on your active plans has been read.</Text>
+        </View>
+      </Card>
+    )
+  }
+  return (
+    <Pressable
+      onPress={() => openReader(item.itemId)}
+      accessibilityRole="button"
+      accessibilityLabel={`Read ${item.name}, ${item.minutes} minutes`}
+      style={({ pressed }) => ({
+        borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden',
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
+    >
+      <ArticleCover seed={item.planName} height={110} radiusTop={radius.lg}>
+        <View style={{ position: 'absolute', left: space.lg, top: space.lg, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: '#00000033' }}>
+          <Ionicons name="time-outline" size={12} color="#ffffff" />
+          <Text style={{ color: '#ffffff', fontSize: 11, fontWeight: '800' }}>{item.minutes} MIN READ</Text>
+        </View>
+      </ArticleCover>
+      <View style={{ padding: space.lg, gap: space.sm }}>
+        <Text style={{ ...type.overline, color: c.primary }} numberOfLines={1}>{item.planName.toUpperCase()}</Text>
+        <Text style={{ ...type.title, color: c.text }} numberOfLines={3}>{item.name}</Text>
+        {item.excerpt ? <Text style={{ ...type.body, color: c.muted }} numberOfLines={3}>{item.excerpt}</Text> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space.xs }}>
+          <Text style={{ color: c.primary, fontWeight: '800' }}>Start reading</Text>
+          <Ionicons name="arrow-forward" size={16} color={c.primary} />
+        </View>
+      </View>
+    </Pressable>
+  )
+}
+
+/** A plan as a book on the shelf: cover, title, progress. */
+function ShelfBook({ plan }: { plan: Plan }) {
+  const c = useColors()
+  const pct = plan.progress.percent ?? 0
+  return (
+    <Pressable onPress={() => openPlan(plan)} accessibilityRole="button" accessibilityLabel={`${plan.name}, ${pct}% done`}
+      style={({ pressed }) => ({ width: 112, gap: space.sm, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <PlanCover name={plan.name} width={112} height={152} />
+      <View style={{ height: 3, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
+        <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.primary }} />
+      </View>
+      <Text style={{ ...type.bookTitle, fontSize: 14, lineHeight: 18, color: c.text }} numberOfLines={2}>{plan.name}</Text>
+      <Text style={{ ...type.caption, color: c.muted }}>{pct}% · {plan.progress.total - plan.progress.completed} left</Text>
+    </Pressable>
+  )
 }

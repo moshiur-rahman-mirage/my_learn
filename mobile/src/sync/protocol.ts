@@ -27,7 +27,25 @@ export interface SyncRequest {
   changes: Change[]
   /** If set, only sync changes belonging to these plan UUIDs. */
   planKeys?: string[]
+  /** "Send this plan to the computer": whole-plan copies that replace the computer's (§8) */
+  forcePlans?: ForcedPlan[]
+  /** ids of plans the computer sent that this phone has applied */
+  forceAck?: string[]
 }
+
+/**
+ * A whole plan sent with "Send this plan": the receiver makes its copy identical to it (every row
+ * overwritten, rows missing from `changes` deleted), whatever the timestamps say.
+ */
+export interface ForcedPlan {
+  planKey: string
+  planName: string
+  requestedAt: string
+  changes: Change[]
+}
+
+/** The id a received plan is acknowledged by (backend SyncDtos.ForcedPlan.id). */
+export const forcedId = (f: Pick<ForcedPlan, 'planKey' | 'requestedAt'>): string => `${f.planKey}@${f.requestedAt}`
 
 export interface SyncResponse {
   protocol: number
@@ -40,6 +58,8 @@ export interface SyncResponse {
   skipped: { entity: string; key: string; reason: string }[]
   conflicts: { entity: string; key: string; resolution: string }[]
   changes: Change[]
+  /** plans the computer sent to this phone (only on the last page) */
+  forcePlans?: ForcedPlan[]
 }
 
 export interface Ping {

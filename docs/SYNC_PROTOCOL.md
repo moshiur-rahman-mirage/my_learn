@@ -197,3 +197,36 @@ with `since = 0`. Then the phone rebuilds from the server's full history.
 - Tombstones are never pruned (small rows). A future version may prune lines older than the oldest device's last sync.
 - An item edited on the phone whose parent was deleted on the desktop is skipped and reported, not resurrected.
 - Moving an item between plans isn't supported by the app, so it isn't handled by sync.
+
+## 8. "Send this plan" (whole-plan replace)
+
+Normal sync merges row by row (newest wins). **Send** is for "make the other side's copy of this plan exactly mine":
+every row of the plan is overwritten whatever the timestamps say, and rows the receiver has but the copy lacks are deleted
+(flashcard rows excepted: they follow their notes). Notes are not merged.
+
+> Analogy: normal sync swaps logbook pages; a send is a photocopy of the whole chapter. The receiver tears out its own
+> chapter and pastes the copy in.
+
+```jsonc
+// ForcedPlan: in the request (phone → desktop) and in the response (desktop → phone)
+{ "planKey": "…", "planName": "…", "requestedAt": "2026-11-30T08:00:00.000Z",
+  "changes": [ Change, … ] }        // plan row first, items parents first, then notes, links, time logs, tags,
+                                    // reviews, confidence, flashcard schedules. Must contain the plan row, or it is refused (INVALID).
+```
+Request gains `forcePlans: ForcedPlan[]` and `forceAck: string[]`; response gains `forcePlans: ForcedPlan[]`.
+A ForcedPlan's id is `planKey@requestedAt`.
+
+**Desktop → phone.** The phone can't be called, so the desktop queues the send: `POST /api/sync/send/{planId}` adds one
+`sync_force(plan_key, device_id, requested_at)` row (migration V8) per device in `sync_device`. `GET /api/sync/send` lists the queue,
+`DELETE /api/sync/send/{planKey}/{deviceId}` cancels one (these three are this-computer-only). On the phone's next sync:
+1. While a send is queued for that phone, the phone's ordinary changes to that plan are dropped (the copy decides).
+2. The copy rides on the **last page** only, so the phone applies it after the ordinary changes (`force`: also over rows edited during the sync),
+   deletes local rows the copy lacks, and marks the resulting lines `origin = 'server'`.
+3. The phone sends one more short request with `forceAck: [id]`; the server deletes the queue row. Until acknowledged the copy is re-sent;
+   the phone remembers applied ids (`app_meta.sync_force_applied`) and only acknowledges a repeat. A send of a deleted plan is dropped.
+
+**Phone → desktop.** Plan menu → *Send to computer* stores the plan key in `app_meta.sync_force_send` and syncs. The first request carries the
+copy in `forcePlans`; the server drops the phone's ordinary changes to that plan and any send queued for it on this phone, applies the copy
+with `force` (inside the same transaction), and marks those lines `origin = deviceId`, so nothing is echoed back. The phone clears the
+request after a successful first page; a failed sync keeps it for the next one.
+

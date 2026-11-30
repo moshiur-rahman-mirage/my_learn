@@ -3,6 +3,7 @@ package com.mylearn.tracker.sync;
 import com.mylearn.tracker.admin.AppSettings;
 import com.mylearn.tracker.common.web.ErrorResponse;
 import com.mylearn.tracker.sync.SyncDtos.Pairing;
+import com.mylearn.tracker.sync.SyncDtos.PendingSend;
 import com.mylearn.tracker.sync.SyncDtos.Ping;
 import com.mylearn.tracker.sync.SyncDtos.SyncRequest;
 import com.mylearn.tracker.sync.SyncDtos.SyncResponse;
@@ -11,7 +12,9 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -39,11 +42,13 @@ import java.util.List;
 public class SyncController {
 
     private final PhoneSyncService sync;
+    private final PlanSends sends;
     private final AppSettings settings;
     private final Environment env;
 
-    public SyncController(PhoneSyncService sync, AppSettings settings, Environment env) {
+    public SyncController(PhoneSyncService sync, PlanSends sends, AppSettings settings, Environment env) {
         this.sync = sync;
+        this.sends = sends;
         this.settings = settings;
         this.env = env;
     }
@@ -71,6 +76,25 @@ public class SyncController {
     public Pairing newToken() {
         settings.newSyncToken();
         return pairing();
+    }
+
+    /**
+     * "Send to phone": queues the whole plan for every paired phone; each phone's copy is replaced
+     * by this one on its next sync. This computer only (see {@link RemoteAccessFilter}).
+     */
+    @PostMapping("/send/{planId}")
+    public List<PendingSend> sendPlan(@PathVariable long planId) {
+        return sends.send(planId);
+    }
+
+    @GetMapping("/send")
+    public List<PendingSend> pendingSends() {
+        return sends.pending();
+    }
+
+    @DeleteMapping("/send/{planKey}/{deviceId}")
+    public void cancelSend(@PathVariable String planKey, @PathVariable String deviceId) {
+        sends.cancel(planKey, deviceId);
     }
 
     private void requireToken(String auth) {

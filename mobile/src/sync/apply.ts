@@ -22,7 +22,8 @@ class Skip extends Error {
   }
 }
 
-export async function applyServerChanges(db: Db, changes: Change[], pushedUpTo: number): Promise<ApplyOutcome> {
+/** `force`: a whole-plan copy ("Send this plan"); it overwrites even rows edited here during the sync. */
+export async function applyServerChanges(db: Db, changes: Change[], pushedUpTo: number, force = false): Promise<ApplyOutcome> {
   const out: ApplyOutcome = { applied: 0, skipped: [] }
   const touchedParents = new Map<string, [number, number | null]>()
 
@@ -30,7 +31,7 @@ export async function applyServerChanges(db: Db, changes: Change[], pushedUpTo: 
     try {
       if (!c.key || (!c.deleted && !c.data)) throw new Skip('INVALID')
       const line = await db.first<{ seq: number; origin: string | null }>('SELECT seq, origin FROM sync_change WHERE entity = ? AND key = ?', [c.entity, c.key])
-      if (line && line.origin === null && line.seq > pushedUpTo) return // edited here during the sync: pushed next time
+      if (!force && line && line.origin === null && line.seq > pushedUpTo) return // edited here during the sync: pushed next time
       await applyOne(db, c, touchedParents)
       out.applied++
     } catch (e) {

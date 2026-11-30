@@ -85,9 +85,12 @@ export function NoteView({
     pending.current = null
   }, [])
 
+  // compared by value: a reload hands over an equal but new array, which mustn't re-render the note
+  const namesKey = names.join('\u0000')
   // (re)render whenever the note or theme changes
   useEffect(() => {
     if (!ready) return
+    const names = namesKey ? namesKey.split('\u0000') : []
     const payload = JSON.stringify({
       content, format, dark, names, mode, font, lineHeight,
       fontScale: PixelRatio.getFontScale() * (mode === 'page' ? textScale : Math.min(textScale, 1.15)),
@@ -95,7 +98,7 @@ export function NoteView({
       readingTheme: mode === 'page' ? readingTheme : 'auto',
     })
     web.current?.injectJavaScript(`window.renderNote(${payload}); true;`)
-  }, [ready, content, format, dark, names, mode, font, textScale, lineHeight, readingTheme])
+  }, [ready, content, format, dark, namesKey, mode, font, textScale, lineHeight, readingTheme])
 
   useImperativeHandle(ref, () => ({
     toMarkdown: (html: string) =>

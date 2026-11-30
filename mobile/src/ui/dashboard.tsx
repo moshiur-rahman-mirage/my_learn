@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Svg, { Circle } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -36,29 +36,106 @@ export function GoalRing({ value, goal, size = 184, children }: { value: number;
 
 const WEEKDAY = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short' }).slice(0, 3)
 
-/** The last seven days: a filled circle when the goal was reached, a partial fill otherwise. */
-export function WeekRow({ week, goal }: { week: DayActivity[]; goal: number }) {
+/** A compact calendar heatmap for one year, with one square per day. */
+export function YearHeatmap({ days, year, onChangeYear }: { days: DayActivity[]; year: number; onChangeYear: (year: number) => void }) {
   const c = useColors()
+  const maxActions = Math.max(0, ...days.map((day) => day.actions))
+  const firstWeekday = new Date(year, 0, 1).getDay()
+  const weekCount = Math.ceil((firstWeekday + days.length) / 7)
+  const totalActions = days.reduce((total, day) => total + day.actions, 0)
+  const currentYear = new Date().getFullYear()
+  const months = Array.from({ length: 12 }, (_, month) =>
+    new Date(year, month, 1).toLocaleDateString(undefined, { month: 'short' }),
+  )
+  const intensityOpacity = [0.3, 0.5, 0.75, 1]
+
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {week.map((d, i) => {
-        const isToday = i === week.length - 1
-        const reached = d.actions >= goal
-        const some = d.actions > 0
-        return (
-          <View key={d.day} style={{ alignItems: 'center', gap: 6 }} accessible accessibilityLabel={`${WEEKDAY(d.day)}: ${d.actions} actions${reached ? ', goal reached' : ''}`}>
-            <View style={{
-              width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: reached ? c.primary : some ? c.chipOn : 'transparent',
-              borderWidth: isToday && !reached ? 2 : reached || some ? 0 : 1, borderColor: isToday ? c.primary : c.border,
-            }}>
-              {reached ? <Ionicons name="checkmark" size={20} color={c.primaryText} />
-                : some ? <Text style={{ color: c.primary, fontWeight: '800', fontSize: 13 }}>{d.actions}</Text> : null}
-            </View>
-            <Text style={{ color: isToday ? c.primary : c.muted, fontSize: 11, fontWeight: isToday ? '800' : '500' }}>{WEEKDAY(d.day)}</Text>
+    <View style={{ gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Previous year"
+          accessibilityState={{ disabled: year <= 1 }}
+          disabled={year <= 1}
+          onPress={() => onChangeYear(year - 1)}
+          hitSlop={8}
+          style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', opacity: year <= 1 ? 0.4 : 1 }}
+        >
+          <Ionicons name="chevron-back" size={18} color={c.muted} />
+        </Pressable>
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ color: c.text, fontSize: 14, fontWeight: '800' }}>{year}</Text>
+          <Text style={{ color: c.muted, fontSize: 10 }}>{totalActions.toLocaleString()} actions</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Next year"
+          accessibilityState={{ disabled: year >= currentYear }}
+          disabled={year >= currentYear}
+          onPress={() => onChangeYear(year + 1)}
+          hitSlop={8}
+          style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', opacity: year >= currentYear ? 0.4 : 1 }}
+        >
+          <Ionicons name="chevron-forward" size={18} color={c.muted} />
+        </Pressable>
+      </View>
+
+      <View style={{ flexDirection: 'row' }}>
+        {months.map((month, index) => (
+          <Text key={`${year}-${index}`} numberOfLines={1} style={{ flex: 1, color: c.faint, fontSize: 8, textAlign: 'center' }}>{month}</Text>
+        ))}
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 1 }}>
+        {Array.from({ length: weekCount }, (_, week) => (
+          <View key={week} style={{ flex: 1, gap: 1 }}>
+            {Array.from({ length: 7 }, (_, weekday) => {
+              const dayIndex = week * 7 + weekday - firstWeekday
+              const day = dayIndex >= 0 && dayIndex < days.length ? days[dayIndex] : null
+              const level = day && day.actions > 0 && maxActions > 0
+                ? Math.max(1, Math.ceil((day.actions / maxActions) * intensityOpacity.length))
+                : 0
+              return (
+                <View
+                  key={weekday}
+                  accessible={day !== null}
+                  accessibilityRole={day ? 'image' : undefined}
+                  accessibilityLabel={day ? `${day.day}: ${day.actions} actions` : undefined}
+                  style={{
+                    width: '100%',
+                    aspectRatio: 1,
+                    borderRadius: 1,
+                    backgroundColor: !day ? 'transparent' : level === 0 ? c.track : c.primary,
+                    opacity: level === 0 ? 1 : intensityOpacity[level - 1],
+                  }}
+                />
+              )
+            })}
           </View>
-        )
-      })}
+        ))}
+      </View>
+
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel="Activity scale from less activity to more activity"
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}
+      >
+        <Text style={{ color: c.faint, fontSize: 9 }}>Less</Text>
+        {[0, ...intensityOpacity].map((opacity, index) => (
+          <View
+            key={index}
+            style={{
+              width: 7,
+              height: 7,
+              borderRadius: 2,
+              backgroundColor: index === 0 ? c.track : c.primary,
+              opacity: index === 0 ? 1 : opacity,
+            }}
+          />
+        ))}
+        <Text style={{ color: c.faint, fontSize: 9 }}>More</Text>
+      </View>
     </View>
   )
 }

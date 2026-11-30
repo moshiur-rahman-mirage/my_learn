@@ -15,7 +15,7 @@ import { Button, Card, EmptyState, ErrorText, Loading, PriorityBadge } from '@/u
 import { itemActions } from '@/ui/itemActions'
 import { ConfidenceCard, LinksCard, TagsCard, TimeCard } from '@/ui/itemTools'
 import { PlanCover } from '@/ui/PlanCover'
-import { radius, space, useColors } from '@/ui/theme'
+import { radius, SERIF, space, useColors } from '@/ui/theme'
 
 function minutesLabel(m: number): string {
   if (m < 60) return `${m} min`
@@ -86,7 +86,7 @@ export default function ItemScreen() {
             </Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
-            <Text selectable style={{ color: c.text, fontSize: 24, fontWeight: '800', flexShrink: 1, fontFamily: 'serif' }}>{item.name}</Text>
+            <Text selectable style={{ color: c.text, fontSize: 24, flexShrink: 1, fontFamily: SERIF }}>{item.name}</Text>
             <PriorityBadge priority={item.priority} />
           </View>
           {meta.length ? (

@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
-import { Pressable, type ColorValue } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Pressable, View, type ColorValue } from 'react-native'
 import { useSync } from '@/sync/useSync'
-import { useColors } from '@/ui/theme'
+import { SERIF, useColors } from '@/ui/theme'
 
 type IconName = keyof typeof Ionicons.glyphMap
 
@@ -18,23 +17,18 @@ function icon(active: IconName, inactive: IconName) {
 
 export default function TabsLayout() {
   const c = useColors()
-  const insets = useSafeAreaInsets()
   const syncError = useSync((s) => s.lastError)
   return (
     <Tabs
+      // the bottom navigation is drawn by the root layout (ui/BottomNav), so it also shows on pushed screens
+      tabBar={() => null}
       screenOptions={{
         headerStyle: { backgroundColor: c.bg },
         headerShadowVisible: false,
-        headerTitleStyle: { fontWeight: '800', fontSize: 22 },
+        headerTitleStyle: { fontFamily: SERIF, fontSize: 24 },
         headerTintColor: c.text,
-        tabBarStyle: {
-          backgroundColor: c.card, borderTopColor: c.border, elevation: 12,
-          height: 64 + insets.bottom, paddingTop: 8, paddingBottom: insets.bottom + 6,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
-        tabBarActiveTintColor: c.primary,
-        tabBarInactiveTintColor: c.faint,
         sceneStyle: { backgroundColor: c.bg },
+        freezeOnBlur: true,
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarAccessibilityLabel: 'Home', tabBarIcon: icon('home', 'home-outline') }} />
@@ -45,9 +39,14 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: 'Plans',
           tabBarIcon: icon('library', 'library-outline'),
           headerRight: () => (
-            <Pressable onPress={() => router.push('/plan-form')} hitSlop={12} style={{ marginRight: 16 }} accessibilityRole="button" accessibilityLabel="New plan">
-              <Ionicons name="add-circle" size={30} color={c.primary} />
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, marginRight: 16 }}>
+              <Pressable onPress={() => router.push('/import')} hitSlop={12} accessibilityRole="button" accessibilityLabel="Import a plan from CSV or Excel">
+                <Ionicons name="cloud-download-outline" size={26} color={c.text} />
+              </Pressable>
+              <Pressable onPress={() => router.push('/plan-form')} hitSlop={12} accessibilityRole="button" accessibilityLabel="New plan">
+                <Ionicons name="add-circle" size={30} color={c.primary} />
+              </Pressable>
+            </View>
           ),
         }}
       />
@@ -59,7 +58,6 @@ export default function TabsLayout() {
           tabBarIcon: icon('book', 'book-outline'),
         }}
       />
-      <Tabs.Screen name="search" options={{ title: 'Search', tabBarAccessibilityLabel: 'Search', tabBarIcon: icon('search', 'search-outline') }} />
       <Tabs.Screen name="cards" options={{ title: 'Flashcards', headerShown: false, tabBarAccessibilityLabel: 'Flashcards', tabBarIcon: icon('albums', 'albums-outline') }} />
       <Tabs.Screen
         name="profile"

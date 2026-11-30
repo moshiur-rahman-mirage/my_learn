@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { Copy, Eye, EyeOff, KeyRound, LoaderCircle, RefreshCw, Smartphone } from 'lucide-vue-next'
+import { Copy, Eye, EyeOff, KeyRound, LoaderCircle, RefreshCw, Smartphone, X } from 'lucide-vue-next'
 import QRCode from 'qrcode'
 import { phoneSyncApi } from '../api'
 import { errorMessage } from '../api/client'
-import type { SyncPairing } from '../types/api'
+import type { PendingPlanSend, SyncPairing } from '../types/api'
 import { relativeTime } from '../lib/format'
 import { useToast } from '../composables/useToast'
 import { useConfirm } from '../composables/useConfirm'
@@ -18,6 +18,7 @@ const address = ref<string>('')
 const showToken = ref(false)
 const qr = ref<string | null>(null)
 const resetting = ref(false)
+const sends = ref<PendingPlanSend[]>([])
 
 /** The URL the phone connects to; the user picks the address if the PC has several networks. */
 const url = computed(() => (pairing.value && address.value ? `http://${address.value}:${pairing.value.port}` : ''))
@@ -31,6 +32,7 @@ watch(qrPayload, async (payload) => {
 async function load() {
   try {
     pairing.value = await phoneSyncApi.pairing()
+    sends.value = await phoneSyncApi.pendingSends()
     loadError.value = null
     if (!pairing.value.addresses.includes(address.value)) address.value = pairing.value.addresses[0] ?? ''
   } catch (e) {
@@ -44,6 +46,15 @@ async function copy(text: string, what: string) {
     toast.success(`${what} copied`)
   } catch {
     toast.error(`Couldn't copy; select the text and copy it yourself.`)
+  }
+}
+
+async function cancelSend(s: PendingPlanSend) {
+  try {
+    await phoneSyncApi.cancelSend(s.planKey, s.deviceId)
+    sends.value = sends.value.filter((x) => x !== s)
+  } catch (e) {
+    toast.error(errorMessage(e))
   }
 }
 
@@ -132,6 +143,20 @@ onMounted(load)
           <li v-for="d in pairing.devices" :key="d.deviceId" class="flex justify-between gap-4">
             <span>{{ d.name || 'Phone' }}</span>
             <span class="muted" :title="d.lastSyncAt">last sync {{ relativeTime(d.lastSyncAt) }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <div v-if="sends.length">
+        <h3 class="mb-1 text-sm font-medium">Plans waiting to be sent</h3>
+        <p class="muted mb-1 text-xs">Each replaces the phone's copy of that plan when the phone next syncs (plan menu → Send to phone).</p>
+        <ul class="space-y-1 text-sm">
+          <li v-for="s in sends" :key="s.planKey + s.deviceId" class="flex items-center justify-between gap-4">
+            <span>{{ s.planName || 'Deleted plan' }} → {{ s.deviceName || 'Phone' }}</span>
+            <span class="flex items-center gap-2">
+              <span class="muted" :title="s.requestedAt">{{ relativeTime(s.requestedAt) }}</span>
+              <button class="btn-ghost p-1" title="Cancel this send" @click="cancelSend(s)"><X class="size-4" /></button>
+            </span>
           </li>
         </ul>
       </div>

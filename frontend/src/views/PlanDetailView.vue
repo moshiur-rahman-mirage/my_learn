@@ -15,11 +15,12 @@ import {
   Pencil,
   RefreshCw,
   Search,
+  Smartphone,
   Trash2,
   Upload,
   X,
 } from 'lucide-vue-next'
-import { itemsApi, plansApi, tagsApi } from '../api'
+import { itemsApi, phoneSyncApi, plansApi, tagsApi } from '../api'
 import { ApiError, errorMessage } from '../api/client'
 import type { ItemType, Plan, Priority, TreeNode } from '../types/api'
 import {
@@ -402,6 +403,25 @@ async function deletePlan() {
   }
 }
 
+async function sendToPhone() {
+  if (!plan.value) return
+  const ok = await confirm({
+    title: 'Send this plan to your phone?',
+    message: `On its next sync, each paired phone's copy of “${plan.value.name}” becomes exactly this one: topics, ticks, notes and schedules. `
+      + 'Changes made only on the phone are overwritten, and topics that exist only there are deleted.',
+    confirmLabel: 'Send and replace',
+    danger: true,
+  })
+  if (!ok) return
+  try {
+    const queued = await phoneSyncApi.sendPlan(plan.value.id)
+    const phones = queued.map((q) => q.deviceName ?? 'phone').join(', ')
+    toast.success(`Queued for ${phones}. It arrives when the phone syncs (pull down on the phone, or tap Sync).`)
+  } catch (e) {
+    toast.error(errorMessage(e))
+  }
+}
+
 function download(url: string) {
   window.location.href = url
 }
@@ -413,6 +433,7 @@ const planActions = computed<MenuAction[]>(() => [
   { label: 'Full backup (JSON)', icon: Download, run: () => download(plansApi.backupUrl(planId.value)) },
   { label: 'Study flashcards', icon: Layers, run: () => router.push({ name: 'flashcards', query: { plan: planId.value } }) },
   { label: 'Sync from edited file…', icon: RefreshCw, run: () => router.push(`/plans/${planId.value}/sync`) },
+  { label: 'Send to phone (replace its copy)…', icon: Smartphone, run: sendToPhone },
   {
     label: plan.value?.status === 'ACTIVE' ? 'Archive' : 'Activate',
     icon: plan.value?.status === 'ACTIVE' ? Archive : ArchiveRestore,

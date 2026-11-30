@@ -1,156 +1,172 @@
-import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
-import { loadUnreadShortReads } from '@/data/shortRead'
-import { recommendRandomShortReads, type ShortReadCandidate } from '@/domain/shortRead'
+import { useDb } from '@/db/DbProvider'
+import { unreadAmong } from '@/data/shortRead'
+import type { ShortReadCandidate } from '@/domain/shortRead'
+import { useShortReadPicks } from '@/state/shortReadPicks'
 import { useQuery } from '@/state/useQuery'
 import { Card, EmptyState, ErrorText, Loading } from '@/ui/components'
-import { radius, space, useColors } from '@/ui/theme'
+import { ArticleCover } from '@/ui/PlanCover'
+import { radius, SERIF_TEXT, space, type, useColors } from '@/ui/theme'
 
 const openReader = (id: number) => router.push({ pathname: '/read/[id]', params: { id: String(id) } })
 
+/**
+ * Daily Three: three random unread notes as cards you swipe through. They stay the same while
+ * you come and go; the shuffle button swaps them for three others.
+ */
 export default function ShortReadScreen() {
+  const db = useDb()
   const c = useColors()
-  const [minutes, setMinutes] = useState(15)
-  const [refreshVersion, setRefreshVersion] = useState(0)
-  const [recommendations, setRecommendations] = useState<ShortReadCandidate[]>([])
-  const firstItemId = useRef<number | null>(null)
-  const { data, error } = useQuery(loadUnreadShortReads, 'short-read')
+  const { width } = useWindowDimensions()
+  const picks = useShortReadPicks((s) => s.picks)
+  const ensurePicks = useShortReadPicks((s) => s.ensurePicks)
+  const refreshPicks = useShortReadPicks((s) => s.refreshPicks)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
 
   useEffect(() => {
-    if (!data) return
-    const next = recommendRandomShortReads(data, minutes, firstItemId.current)
-    firstItemId.current = next[0]?.itemId ?? null
-    setRecommendations(next)
-  }, [data, minutes, refreshVersion])
+    ensurePicks(db).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+  }, [db, ensurePicks])
 
-  if (!data) return error ? <ErrorText message={error} /> : <Loading />
-  const totalMinutes = recommendations.reduce((total, item) => total + item.minutes, 0)
+  // which picks are still unread (three ids: cheap), so finished ones show a tick
+  const ids = (picks ?? []).map((p) => p.itemId)
+  const { data: unread } = useQuery((d) => unreadAmong(d, ids), `short-read-unread:${ids.join(',')}`)
+
+  const refresh = async () => {
+    setRefreshing(true)
+    setError(null)
+    try {
+      await refreshPicks(db)
+      setPage(0)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
+  if (!picks) return error ? <ErrorText message={error} /> : <Loading />
+  const readCount = unread ? picks.filter((p) => !unread.has(p.itemId)).length : 0
+  const totalMinutes = picks.reduce((sum, p) => sum + p.minutes, 0)
+  const cardWidth = width - space.lg * 2
+  const gap = space.md
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
-      contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: space.xl * 2 }}
-    >
-      {data.length === 0 ? (
-        <Card style={{ padding: space.lg }}>
-          <EmptyState
-            title="All caught up"
-            message="New or updated notes will appear here."
-            action={<Ionicons name="checkmark-done" size={28} color={c.primary} />}
-          />
-        </Card>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={{ ...type.overline, color: c.primary }}>DAILY THREE</Text>
+          <Text style={{ ...type.title, color: c.text }}>
+            {picks.length === 0 ? 'You’re all caught up' : `${totalMinutes} minutes of reading`}
+          </Text>
+          {picks.length > 0 ? (
+            <Text style={{ ...type.caption, color: c.muted }}>{readCount} of {picks.length} read · swipe to browse</Text>
+          ) : null}
+        </View>
+        <Pressable onPress={() => void refresh()} disabled={refreshing} accessibilityRole="button" accessibilityLabel="Refresh picks"
+          style={({ pressed }) => ({
+            flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: radius.pill,
+            backgroundColor: c.chipOn, opacity: pressed ? 0.7 : 1,
+          })}>
+          {refreshing ? <ActivityIndicator size="small" color={c.primary} /> : <Ionicons name="shuffle" size={18} color={c.primary} />}
+          <Text style={{ color: c.primary, fontWeight: '800' }}>Refresh picks</Text>
+        </Pressable>
+      </View>
+
+      {picks.length === 0 ? (
+        <View style={{ paddingHorizontal: space.lg }}>
+          <Card style={{ padding: space.lg }}>
+            <EmptyState
+              title="Nothing unread"
+              message="New or updated notes will appear here."
+              action={<Ionicons name="checkmark-done" size={28} color={c.primary} />}
+            />
+          </Card>
+        </View>
       ) : (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: c.chipOn }}>
-            <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="library-outline" size={23} color={c.primary} />
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={{ color: c.text, fontWeight: '800' }}>Read with the time you have</Text>
-              <Text style={{ color: c.muted, fontSize: 12 }}>A steady set of unread notes sized to your time.</Text>
-            </View>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={cardWidth + gap}
+            decelerationRate="fast"
+            disableIntervalMomentum
+            contentContainerStyle={{ paddingHorizontal: space.lg, gap }}
+            onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / (cardWidth + gap)))}
+            style={{ flexGrow: 0 }}
+          >
+            {picks.map((item, index) => (
+              <PickCard key={item.itemId} item={item} index={index} count={picks.length} width={cardWidth}
+                read={unread ? !unread.has(item.itemId) : false} />
+            ))}
+          </ScrollView>
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: space.lg }} accessibilityLabel={`Card ${page + 1} of ${picks.length}`}>
+            {picks.map((p, i) => (
+              <View key={p.itemId} style={{ width: i === page ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: i === page ? c.primary : c.track }} />
+            ))}
           </View>
-
-          <Card style={{ gap: space.xs, paddingHorizontal: space.lg, paddingVertical: space.md }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-              <Ionicons name="time-outline" size={20} color={c.text} />
-              <Text style={{ color: c.text, fontWeight: '800', flex: 1 }}>Time available</Text>
-              <Text style={{ color: c.primary, fontWeight: '800' }}>{minutes} min</Text>
-            </View>
-            <BudgetSlider value={minutes} onChange={setMinutes} />
-            <Pressable
-              onPress={() => setRefreshVersion((version) => version + 1)}
-              disabled={data.length === 0}
-              accessibilityRole="button"
-              accessibilityLabel="Refresh picks"
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: space.xs, padding: space.sm, opacity: pressed ? 0.65 : 1 })}
-            >
-              <Ionicons name="shuffle" size={18} color={c.primary} />
-              <Text style={{ color: c.primary, fontWeight: '700' }}>Refresh picks</Text>
-            </Pressable>
-          </Card>
-
-          {recommendations.length === 0 ? (
-            <Card style={{ padding: space.lg }}>
-              <EmptyState
-                title="No short notes available"
-                message={`No unread note fits within ${minutes} minutes.`}
-                action={<Ionicons name="timer-outline" size={26} color={c.muted} />}
-              />
-            </Card>
-          ) : (
-            <View style={{ gap: space.sm }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Picked for you</Text>
-                <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: c.chipOn }}>
-                  <Text style={{ color: c.primary, fontWeight: '800' }}>{recommendations.length}</Text>
-                </View>
-              </View>
-              <Text style={{ color: c.muted, fontSize: 13 }}>{totalMinutes} of {minutes} minutes planned</Text>
-              {recommendations.map((item) => (
-                <Pressable
-                  key={item.itemId}
-                  onPress={() => openReader(item.itemId)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Read ${item.name}, ${item.minutes} minutes, ${item.wordCount} words`}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, backgroundColor: c.card, opacity: pressed ? 0.8 : 1 })}
-                >
-                  <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: c.chipOn, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="book-outline" size={21} color={c.primary} />
-                  </View>
-                  <View style={{ flex: 1, gap: 4 }}>
-                    <Text style={{ color: c.text, fontSize: 15, fontWeight: '800' }} numberOfLines={2}>{item.name}</Text>
-                    <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
-                      {item.planName}{item.parentName ? ` · ${item.parentName}` : ''}
-                    </Text>
-                    <Text style={{ color: c.primary, fontSize: 12, fontWeight: '700' }}>{item.minutes} min · {item.wordCount.toLocaleString()} words</Text>
-                  </View>
-                  <Ionicons name="arrow-forward" size={19} color={c.faint} />
-                </Pressable>
-              ))}
-            </View>
-          )}
         </>
       )}
-      <ErrorText message={error} />
-    </ScrollView>
+      <View style={{ paddingHorizontal: space.lg }}>
+        <ErrorText message={error} />
+      </View>
+    </View>
   )
 }
 
-function BudgetSlider({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function PickCard({ item, index, count, width, read }: { item: ShortReadCandidate; index: number; count: number; width: number; read: boolean }) {
   const c = useColors()
-  const [width, setWidth] = useState(0)
-  const fraction = (value - 5) / 25
-  const update = (x: number) => {
-    if (width <= 0) return
-    const step = Math.round(Math.max(0, Math.min(1, x / width)) * 5)
-    onChange(5 + step * 5)
-  }
-
   return (
-    <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={{ height: 40, justifyContent: 'center' }}>
-      <View
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onResponderGrant={(event) => update(event.nativeEvent.locationX)}
-        onResponderMove={(event) => update(event.nativeEvent.locationX)}
-        accessibilityRole="adjustable"
-        accessibilityLabel="Reading time available"
-        accessibilityValue={{ min: 5, max: 30, now: value, text: `${value} minutes` }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === 'increment') onChange(Math.min(30, value + 5))
-          if (event.nativeEvent.actionName === 'decrement') onChange(Math.max(5, value - 5))
-        }}
-        style={{ height: 32, justifyContent: 'center' }}
-      >
-        <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: c.track }}>
-          <View style={{ width: `${fraction * 100}%`, height: 4, borderRadius: 2, backgroundColor: c.primary }} />
+    <Pressable
+      onPress={() => openReader(item.itemId)}
+      accessibilityRole="button"
+      accessibilityLabel={`Read ${item.name}, ${item.minutes} minutes${read ? ', already read' : ''}`}
+      style={({ pressed }) => ({
+        width, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, overflow: 'hidden',
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
+    >
+      <ArticleCover seed={item.planName} height={170} radiusTop={radius.lg}>
+        <View style={{ position: 'absolute', left: space.lg, top: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between' }}>
+          <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: '#00000038' }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{index + 1} / {count}</Text>
+          </View>
+          {read ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: '#ffffffe6' }}>
+              <Ionicons name="checkmark" size={12} color={c.primary} />
+              <Text style={{ color: c.primary, fontSize: 11, fontWeight: '800' }}>READ</Text>
+            </View>
+          ) : null}
         </View>
-        <View pointerEvents="none" style={{ position: 'absolute', left: `${fraction * 100}%`, width: 22, height: 22, marginLeft: -11, borderRadius: 11, backgroundColor: c.primary, elevation: 2 }} />
+        <Text style={{ position: 'absolute', left: space.lg, bottom: space.md, ...type.display, fontSize: 56, lineHeight: 60, color: '#ffffff40' }}>
+          {String(index + 1).padStart(2, '0')}
+        </Text>
+      </ArticleCover>
+      <View style={{ padding: space.lg, gap: space.sm, minHeight: 250 }}>
+        <Text style={{ ...type.overline, color: c.primary }} numberOfLines={1}>
+          {item.planName.toUpperCase()}{item.parentName ? `  ·  ${item.parentName.toUpperCase()}` : ''}
+        </Text>
+        <Text style={{ ...type.title, fontSize: 24, lineHeight: 30, color: read ? c.muted : c.text }} numberOfLines={3}>{item.name}</Text>
+        {item.excerpt ? (
+          <Text style={{ fontFamily: SERIF_TEXT, fontSize: 15, lineHeight: 23, color: c.muted }} numberOfLines={4}>{item.excerpt}</Text>
+        ) : null}
+        <View style={{ flex: 1 }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="time-outline" size={14} color={c.muted} />
+            <Text style={{ ...type.caption, color: c.muted }}>{item.minutes} min · {item.wordCount.toLocaleString()} words</Text>
+          </View>
+          <View style={{ flex: 1 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 38, borderRadius: radius.pill, backgroundColor: c.primary }}>
+            <Text style={{ color: c.primaryText, fontWeight: '800' }}>{read ? 'Read again' : 'Read'}</Text>
+            <Ionicons name="arrow-forward" size={16} color={c.primaryText} />
+          </View>
+        </View>
       </View>
-    </View>
+    </Pressable>
   )
 }

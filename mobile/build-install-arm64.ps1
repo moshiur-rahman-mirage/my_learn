@@ -60,7 +60,7 @@ if (-not $adb) {
   return
 }
 
-$deviceLines = & $adb devices
+$deviceLines = & $adb devices -l
 if ($LASTEXITCODE -ne 0) {
   Write-Warning 'Could not query ADB devices. The APK was built but not installed.'
   return
@@ -68,30 +68,58 @@ if ($LASTEXITCODE -ne 0) {
 
 $connectedDevices = @(
   foreach ($line in $deviceLines) {
-    if ($line -match '^\s*(\S+)\s+device\s*$') {
-      $Matches[1]
+    if ($line -match '^\s*(\S+)\s+device(?:\s|$)') {
+      [PSCustomObject]@{
+        Serial = $Matches[1]
+        PhysicalSerial = $null
+      }
     }
   }
 )
 
 if ($DeviceSerial) {
-  if ($connectedDevices -notcontains $DeviceSerial) {
+  if ($connectedDevices.Serial -notcontains $DeviceSerial) {
     Write-Warning "ADB device '$DeviceSerial' is not connected and authorized. The APK was built but not installed."
     return
   }
   $target = $DeviceSerial
 }
-elseif ($connectedDevices.Count -eq 1) {
-  $target = $connectedDevices[0]
-}
-elseif ($connectedDevices.Count -gt 1) {
-  Write-Warning 'Multiple ADB devices are connected. Install was skipped; rerun with -DeviceSerial.'
-  $connectedDevices | ForEach-Object { Write-Host "  $_" }
-  return
-}
 else {
-  Write-Host 'No authorized Android device is connected. The APK was built but not installed.'
-  return
+  foreach ($device in $connectedDevices) {
+    $physicalSerial = (& $adb -s $device.Serial shell getprop ro.serialno | Out-String).Trim()
+    if ($LASTEXITCODE -eq 0 -and $physicalSerial) {
+      $device.PhysicalSerial = $physicalSerial
+    }
+  }
+
+  $deviceGroups = @{}
+  foreach ($device in $connectedDevices) {
+    $identity = if ($device.PhysicalSerial) { "physical:$($device.PhysicalSerial)" } else { "adb:$($device.Serial)" }
+    if (-not $deviceGroups.ContainsKey($identity)) {
+      $deviceGroups[$identity] = @()
+    }
+    $deviceGroups[$identity] += $device.Serial
+  }
+
+  $uniqueDevices = @(
+    foreach ($group in $deviceGroups.Values) {
+      $wifiEndpoint = @($group | Where-Object { $_ -match '^\d{1,3}(?:\.\d{1,3}){3}:\d+$' } | Select-Object -First 1)
+      if ($wifiEndpoint.Count -gt 0) { $wifiEndpoint[0] } else { $group[0] }
+    }
+  )
+
+  if ($uniqueDevices.Count -eq 1) {
+    $target = $uniqueDevices[0]
+  }
+  elseif ($uniqueDevices.Count -gt 1) {
+    Write-Warning 'Multiple Android devices are connected. Install was skipped; rerun with -DeviceSerial.'
+    $uniqueDevices | ForEach-Object { Write-Host "  $_" }
+    return
+  }
+  else {
+    Write-Host 'No authorized Android device is connected. The APK was built but not installed.'
+    return
+  }
 }
 
 Write-Host "Installing on $target..."

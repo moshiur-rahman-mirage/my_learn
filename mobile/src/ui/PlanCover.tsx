@@ -1,3 +1,4 @@
+import type React from 'react'
 import { Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -65,9 +66,42 @@ export function PlanCover({ name, width = 64, height = 86 }: { name: string; wid
         <Rect x="0" y="0" width={5} height={height} fill="#00000022" />
       </Svg>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-        <Ionicons name={icon} size={Math.round(width * 0.38)} color="#ffffffee" />
-        <Text style={{ color: '#ffffffcc', fontWeight: '900', fontSize: Math.round(width * 0.17), letterSpacing: 1 }}>{initials(name)}</Text>
+        <Ionicons name={icon} size={Math.min(52, Math.round(width * 0.38))} color="#ffffffee" />
+        <Text style={{ color: '#ffffffcc', fontWeight: '900', fontSize: Math.min(24, Math.round(width * 0.17)), letterSpacing: 1.5 }}>{initials(name)}</Text>
       </View>
+    </View>
+  )
+}
+
+/**
+ * A wide cover for a note or article: its plan's gradient and icon, with soft shapes, so notes
+ * from one plan look like they belong together. Children sit on top (labels, numbers).
+ */
+export function ArticleCover({ seed, height, radiusTop = 18, children }: {
+  seed: string
+  height: number
+  radiusTop?: number
+  children?: React.ReactNode
+}) {
+  const { from, to, icon } = coverFor(seed)
+  const id = `a${hashOf(seed)}`
+  return (
+    <View style={{ height, borderTopLeftRadius: radiusTop, borderTopRightRadius: radiusTop, overflow: 'hidden' }}>
+      <Svg width="100%" height={height} style={{ position: 'absolute' }}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height={height} fill={`url(#${id})`} />
+      </Svg>
+      <View pointerEvents="none" style={{ position: 'absolute', right: -40, top: -50, width: 180, height: 180, borderRadius: 90, backgroundColor: '#ffffff14' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: -30, bottom: -70, width: 150, height: 150, borderRadius: 75, backgroundColor: '#0000001a' }} />
+      <View pointerEvents="none" style={{ position: 'absolute', right: 18, bottom: 14 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name={icon} size={Math.min(64, height * 0.4)} color="#ffffff38" />
+      </View>
+      {children}
     </View>
   )
 }

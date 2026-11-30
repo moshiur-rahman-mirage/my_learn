@@ -1,123 +1,322 @@
-import { useState } from 'react'
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Animated, PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDb } from '@/db/DbProvider'
-import { dueCards, retireCard, reviewCard, type DueCard } from '@/data/flashcards'
+import { FLASHCARD_BATCH_SIZE, flashcardPlans, randomUnreadCards, retireCard, reviewCard, type DueCard } from '@/data/flashcards'
 import { NoteView } from '@/note/NoteView'
+import { haptic } from '@/platform/haptics'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
-import { Button, Card, EmptyState, ErrorText, Loading } from '@/ui/components'
-import { space, useColors } from '@/ui/theme'
+import { Button, Chip, ErrorText, Loading } from '@/ui/components'
 import { StatusBarShade } from '@/ui/dashboard'
+import { radius, SERIF, space, type, useColors } from '@/ui/theme'
+
+/** How far a card must be dragged to count as an answer. */
+const SWIPE = 110
 
 /**
- * Flashcard study: due cards from every active plan, one at a time. Cards come from "Q: / A:"
- * lines in notes; Remembered spaces them out (1, 3, 7, 14, 30, 60, 120 days), Forgot brings
- * them back today.
+ * Flashcard study: a random batch of unread cards from one active plan, one at a time. Tap to flip; once the answer
+ * shows, swipe right for "Got it" or left for "Again" (or use the buttons). Remembered spaces a
+ * card out (1, 3, 7, 14, 30, 60, 120 days), Again brings it back later today.
+ *
+ * The batch loads once into a local queue, so answering is instant: the write happens in the
+ * background instead of reloading thousands of cards after every answer.
  */
 export default function CardsScreen() {
   const db = useDb()
   const c = useColors()
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
   const bump = useDataVersion((s) => s.bump)
-  const { data, error } = useQuery((d) => dueCards(d), 'cards')
+  const { data: plans, error: plansError } = useQuery((d) => flashcardPlans(d), 'flashcard-plans')
+  const [selectedPlanChoice, setSelectedPlanId] = useState<number | null>(null)
+  const selectedPlanId = selectedPlanChoice === null
+    ? plans?.[0]?.id ?? null
+    : plans?.some((plan) => plan.id === selectedPlanChoice) ? selectedPlanChoice : null
+  const { data: batch, error: cardsError, reload: reloadBatch } = useQuery(
+    async (d) => ({
+      planId: selectedPlanId,
+      cards: selectedPlanId === null ? [] : await randomUnreadCards(d, selectedPlanId),
+    }),
+    `flashcards:${selectedPlanId}`,
+    { live: false },
+  )
+  const [queue, setQueue] = useState<DueCard[] | null>(null)
+  const [queuePlanId, setQueuePlanId] = useState<number | null>(null)
+  const [source, setSource] = useState<typeof batch>()
   const [shown, setShown] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [doneCount, setDoneCount] = useState(0)
 
-  if (!data) return error ? <ErrorText message={error} /> : <Loading />
-  const card: DueCard | undefined = data[0]
-
-  const answer = async (remembered: boolean) => {
-    if (!card) return
-    setBusy(true)
-    try {
-      await reviewCard(db, card.id, remembered)
-      setShown(false)
-      setDoneCount((n) => n + 1)
-      bump() // reloads: the next due card comes first (a forgotten one goes to the back of today's queue)
-    } finally {
-      setBusy(false)
-    }
+  if (batch && batch !== source && batch.planId === selectedPlanId) {
+    setSource(batch)
+    setQueue(batch.cards)
+    setQueuePlanId(batch.planId)
+    setShown(false)
+    setDoneCount(0)
   }
 
-  const retireCurrent = async () => {
-    if (!card) return
-    setBusy(true)
-    try {
-      await retireCard(db, card.id)
+  const [flip] = useState(() => new Animated.Value(0))
+  const [drag] = useState(() => new Animated.ValueXY())
+  const card: DueCard | undefined = queue?.[0]
+  const selectedPlan = plans?.find((plan) => plan.id === selectedPlanId)
+
+  const choosePlan = (planId: number) => {
+    if (planId === selectedPlanId) {
+      setQueue(null)
+      setQueuePlanId(null)
       setShown(false)
-      bump()
-    } catch (e) {
-      Alert.alert('Could not retire card', e instanceof Error ? e.message : String(e))
-    } finally {
-      setBusy(false)
+      setDoneCount(0)
+      void reloadBatch()
+      return
     }
+    setSelectedPlanId(planId)
+    setQueue(null)
+    setQueuePlanId(null)
+    setShown(false)
+    setDoneCount(0)
   }
+  const planSelector = plans?.length ? (
+    <View style={{ gap: space.sm }}>
+      <Text style={{ ...type.overline, color: c.muted }}>CHOOSE A PLAN</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
+        {plans.map((plan) => (
+          <Chip key={plan.id} label={plan.name} on={plan.id === selectedPlanId} onPress={() => choosePlan(plan.id)} />
+        ))}
+      </ScrollView>
+    </View>
+  ) : null
+
+  const reveal = () => {
+    if (shown || !card) return
+    haptic.tap()
+    Animated.timing(flip, { toValue: 1, duration: 140, useNativeDriver: true }).start(() => {
+      setShown(true)
+      flip.setValue(-1)
+      Animated.timing(flip, { toValue: 0, duration: 160, useNativeDriver: true }).start()
+    })
+  }
+
+  const commit = (remembered: boolean) => {
+    if (!card) return
+    if (remembered) haptic.success()
+    else haptic.soft()
+    // a forgotten card comes back at the end of today's queue
+    setQueue((q) => (q ? (remembered ? q.slice(1) : [...q.slice(1), q[0]]) : q))
+    setShown(false)
+    setDoneCount((n) => n + 1)
+    drag.setValue({ x: 0, y: 0 })
+    reviewCard(db, card.id, remembered)
+      .then(() => bump())
+      .catch((e: unknown) => Alert.alert('Could not save the review', e instanceof Error ? e.message : String(e)))
+  }
+
+  const answer = (remembered: boolean) => {
+    if (!card || !shown) return
+    Animated.timing(drag, { toValue: { x: (remembered ? 1 : -1) * width * 1.2, y: 0 }, duration: 200, useNativeDriver: true })
+      .start(() => commit(remembered))
+  }
+
+  // the gesture reads the latest state through a ref (it's created once)
+  const latest = useRef({ shown, answer })
+  useEffect(() => {
+    latest.current = { shown, answer }
+  })
+  // the callbacks read `latest` only when a gesture happens, never while rendering
+  // eslint-disable-next-line react-hooks/refs
+  const [pan] = useState(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_e, g) => latest.current.shown && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+    onMoveShouldSetPanResponderCapture: (_e, g) => latest.current.shown && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+    onPanResponderMove: (_e, g) => drag.setValue({ x: g.dx, y: g.dy * 0.15 }),
+    onPanResponderRelease: (_e, g) => {
+      if (Math.abs(g.dx) > SWIPE) latest.current.answer(g.dx > 0)
+      else Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: true, friction: 6 }).start()
+    },
+    onPanResponderTerminate: () => Animated.spring(drag, { toValue: { x: 0, y: 0 }, useNativeDriver: true }).start(),
+  }))
 
   const retire = () => {
     if (!card) return
-    Alert.alert(
-      'Stop reviewing this card?',
-      'It will no longer appear in your flashcard queue on this phone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: "Don't show again",
-          style: 'destructive',
-          onPress: () => void retireCurrent(),
+    Alert.alert('Stop reviewing this card?', 'It will no longer appear in your flashcard queue on this phone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: "Don't show again",
+        style: 'destructive',
+        onPress: () => {
+          setQueue((q) => (q ? q.slice(1) : q))
+          setShown(false)
+          retireCard(db, card.id)
+            .then(() => bump())
+            .catch((e: unknown) => Alert.alert('Could not retire card', e instanceof Error ? e.message : String(e)))
         },
-      ],
+      },
+    ])
+  }
+
+  if (!plans) return plansError ? <ErrorText message={plansError} /> : <Loading />
+
+  if (plans.length === 0) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.lg }}>
+        <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>No unread flashcards</Text>
+        <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>All active plans are caught up. Add new flashcards to study more.</Text>
+        <Button title="Browse plans" onPress={() => router.push('/plans')} />
+      </View>
+    )
+  }
+
+  if (selectedPlanId === null) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.lg, gap: space.lg }}>
+        {planSelector}
+        <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>Choose a plan with unread flashcards to continue.</Text>
+      </View>
+    )
+  }
+
+  if (!batch || batch.planId !== selectedPlanId || queuePlanId !== selectedPlanId || !queue) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.lg, gap: space.lg }}>
+        {planSelector}
+        {cardsError ? <ErrorText message={cardsError} /> : <Loading />}
+      </View>
     )
   }
 
   if (!card) {
     return (
-      <EmptyState
-        title={doneCount ? `Done: ${doneCount} card${doneCount === 1 ? '' : 's'} reviewed` : 'No flashcards due'}
-        message={doneCount
-          ? 'Nice work. Cards will appear here again when they are due.'
-          : 'Add these lines to a topic note to make a flashcard:\nQ: What does JVM do?\nA: Runs Java bytecode.'}
-        action={!doneCount ? <Button title="Browse plans" onPress={() => router.push('/plans')} /> : undefined}
-      />
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.lg }}>
+        {planSelector}
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.lg }}>
+          <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.chipOn, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={doneCount ? 'trophy' : 'albums-outline'} size={44} color={c.primary} />
+          </View>
+          <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>
+            {doneCount ? `${doneCount} card${doneCount === 1 ? '' : 's'} reviewed` : 'No unread flashcards'}
+          </Text>
+          <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>
+            {doneCount
+              ? `You finished this batch from ${selectedPlan?.name ?? 'this plan'}.`
+              : `No unread flashcards in ${selectedPlan?.name ?? 'this plan'}.`}
+          </Text>
+          {doneCount ? (
+            <Button
+              title={`Load another ${FLASHCARD_BATCH_SIZE}`}
+              onPress={() => {
+                setQueue(null)
+                setQueuePlanId(null)
+                setShown(false)
+                setDoneCount(0)
+                void reloadBatch()
+              }}
+            />
+          ) : null}
+          {!doneCount ? <Button title="Browse plans" onPress={() => router.push('/plans')} /> : null}
+        </View>
+      </View>
     )
   }
 
+  const total = queue.length + doneCount
+  const rotateY = flip.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] })
+  const tilt = drag.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-12deg', '0deg', '12deg'] })
+  const gotIt = drag.x.interpolate({ inputRange: [0, SWIPE], outputRange: [0, 1], extrapolate: 'clamp' })
+  const again = drag.x.interpolate({ inputRange: [-SWIPE, 0], outputRange: [1, 0], extrapolate: 'clamp' })
+
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.md, gap: space.lg, flexGrow: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: c.text, fontSize: 24, fontWeight: '800' }}>Flashcards</Text>
-          <Text style={{ color: c.primary, fontSize: 13, fontWeight: '700', backgroundColor: c.chipOn, borderRadius: 999, paddingHorizontal: space.md, paddingVertical: space.xs }}>
-            {data.length} due{doneCount ? ` · ${doneCount} done` : ''}
+    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.lg }}>
+      <View style={{ gap: space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <Text style={{ ...type.display, fontSize: 28, color: c.text }}>Flashcards</Text>
+          <Text style={{ ...type.caption, color: c.muted }}>
+            <Text style={{ color: c.primary, fontWeight: '800' }}>{doneCount}</Text> done · {queue.length.toLocaleString()} left
           </Text>
         </View>
-        <Card style={{ gap: space.lg, padding: space.xl }}>
-          <Pressable onPress={() => router.push({ pathname: '/item/[id]', params: { id: String(card.itemId) } })} accessibilityRole="link">
-            <Text style={{ color: c.primary, fontSize: 12, fontWeight: '700' }}>
-              {card.planName} › {card.itemName}
-            </Text>
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
+          <View style={{ width: `${Math.round((doneCount / Math.max(1, total)) * 100)}%`, height: '100%', backgroundColor: c.primary }} />
+        </View>
+      </View>
+
+      {planSelector}
+
+      <View style={{ flex: 1 }}>
+        {/* the next card peeks out underneath, like a stack */}
+        {queue.length > 1 ? (
+          <View style={{ position: 'absolute', left: 14, right: 14, top: 14, bottom: -10, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, opacity: 0.7 }} />
+        ) : null}
+        <Animated.View
+          {...pan.panHandlers}
+          style={{
+            flex: 1,
+            transform: [{ translateX: drag.x }, { translateY: drag.y }, { rotate: tilt }, { perspective: 1000 }, { rotateY }],
+          }}
+        >
+          <Pressable
+            onPress={reveal}
+            disabled={shown}
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'Answer shown' : `Question: ${card.question}. Tap to show the answer`}
+            style={{ flex: 1, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, padding: space.xl, gap: space.lg, overflow: 'hidden', elevation: 4, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}
+          >
+            <Pressable onPress={() => router.push({ pathname: '/item/[id]', params: { id: String(card.itemId) } })} accessibilityRole="link" hitSlop={8}>
+              <Text style={{ ...type.overline, color: c.primary }} numberOfLines={1}>{card.planName.toUpperCase()} › {card.itemName.toUpperCase()}</Text>
+            </Pressable>
+
+            {shown ? (
+              <>
+                <Text selectable style={{ fontFamily: SERIF, fontSize: 17, lineHeight: 23, color: c.muted }}>{card.question}</Text>
+                <View style={{ height: 1, backgroundColor: c.border }} />
+                <View style={{ flex: 1 }}>
+                  {/* answers are Markdown in Markdown notes; HTML notes' answers are plain lines */}
+                  <NoteView content={card.answer} format="MARKDOWN" names={[]} />
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={{ flex: 1, justifyContent: 'center' }}>
+                  <Text selectable style={{ fontFamily: SERIF, fontSize: 26, lineHeight: 34, color: c.text, textAlign: 'center' }}>{card.question}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  <Ionicons name="sync-outline" size={14} color={c.faint} />
+                  <Text style={{ ...type.caption, color: c.faint }}>Tap to flip</Text>
+                </View>
+              </>
+            )}
+
+            {/* swipe labels */}
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: space.xl, right: space.xl, opacity: gotIt, transform: [{ rotate: '12deg' }], borderWidth: 2, borderColor: c.primary, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: c.primary, fontWeight: '900', letterSpacing: 1 }}>GOT IT</Text>
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={{ position: 'absolute', top: space.xl, left: space.xl, opacity: again, transform: [{ rotate: '-12deg' }], borderWidth: 2, borderColor: c.warn, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 4 }}>
+              <Text style={{ color: c.warn, fontWeight: '900', letterSpacing: 1 }}>AGAIN</Text>
+            </Animated.View>
           </Pressable>
-          <Text selectable style={{ color: c.text, fontSize: 22, lineHeight: 30, fontWeight: '700' }}>{card.question}</Text>
-          {shown ? (
-            <View style={{ borderTopColor: c.border, borderTopWidth: 1, paddingTop: space.md }}>
-              {/* answers are Markdown in Markdown notes; HTML notes' answers are plain lines */}
-              <NoteView content={card.answer} format="MARKDOWN" names={[]} />
-            </View>
-          ) : null}
-        </Card>
-        <View style={{ flex: 1 }} />
-        {shown ? (
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <Button style={{ flex: 1 }} kind="secondary" title="Forgot" busy={busy} onPress={() => answer(false)} />
-            <Button style={{ flex: 1 }} title="Remembered" busy={busy} onPress={() => answer(true)} />
-          </View>
-        ) : (
-          <Button title="Show answer" onPress={() => setShown(true)} />
-        )}
-        <Button kind="secondary" title="Don't show again" onPress={retire} busy={busy} />
-      </ScrollView>
+        </Animated.View>
+      </View>
+
+      {shown ? (
+        <View style={{ flexDirection: 'row', gap: space.md }}>
+          <Pressable onPress={() => answer(false)} accessibilityRole="button" accessibilityLabel="Again: show this card later today"
+            style={({ pressed }) => ({ flex: 1, minHeight: 56, borderRadius: radius.pill, borderWidth: 1.5, borderColor: c.warn, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.75 : 1 })}>
+            <Ionicons name="refresh" size={18} color={c.warn} />
+            <Text style={{ color: c.warn, fontWeight: '800', fontSize: 16 }}>Again</Text>
+          </Pressable>
+          <Pressable onPress={() => answer(true)} accessibilityRole="button" accessibilityLabel="Got it"
+            style={({ pressed }) => ({ flex: 1, minHeight: 56, borderRadius: radius.pill, backgroundColor: c.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.85 : 1 })}>
+            <Ionicons name="checkmark" size={20} color={c.primaryText} />
+            <Text style={{ color: c.primaryText, fontWeight: '800', fontSize: 16 }}>Got it</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable onPress={reveal} accessibilityRole="button"
+          style={({ pressed }) => ({ minHeight: 56, borderRadius: radius.pill, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+          <Text style={{ color: c.primaryText, fontWeight: '800', fontSize: 16 }}>Show answer</Text>
+        </Pressable>
+      )}
+      <Pressable onPress={retire} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
+        <Text style={{ ...type.caption, color: c.faint }}>Don’t show this card again</Text>
+      </Pressable>
       <StatusBarShade />
     </View>
   )

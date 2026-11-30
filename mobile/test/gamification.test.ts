@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { reviewCard } from '../src/data/flashcards'
 import { setCompletion } from '../src/data/items'
 import { saveNote } from '../src/data/notes'
-import { loadStats } from '../src/data/stats'
+import { loadStats, loadYearActivity } from '../src/data/stats'
 import { createItem, createPlan } from '../src/data/structure'
 import { article, badgesOf, encouragement, levelOf, xpOf, type LearningTotals } from '../src/domain/gamification'
 import { migratedDb } from './nodeDb'
@@ -42,6 +42,28 @@ describe('levels and XP', () => {
 })
 
 describe('loadStats', () => {
+  it('builds a day cell for every date and counts retained activity in its local year', async () => {
+    const db = await migratedDb()
+    const planId = await createPlan(db, { name: 'P' })
+    const topicId = await createItem(db, planId, { name: 'Topic', type: 'TOPIC', parentId: null })
+    const createdAt = new Date(2023, 0, 1, 12).toISOString()
+    const completedAt = new Date(2024, 1, 29, 12).toISOString()
+    const reviewedAt = new Date(2024, 2, 1, 12).toISOString()
+    await db.run('UPDATE learning_item SET created_at = ? WHERE id = ?', [createdAt, topicId])
+    await setCompletion(db, topicId, true)
+    await db.run('UPDATE learning_item SET completed_at = ? WHERE id = ?', [completedAt, topicId])
+    await saveNote(db, topicId, 'Q: q\nA: a')
+    const card = (await db.first<{ id: number }>('SELECT id FROM flashcard WHERE item_id = ?', [topicId]))!
+    await reviewCard(db, card.id, true)
+    await db.run('UPDATE flashcard SET last_reviewed_at = ? WHERE id = ?', [reviewedAt, card.id])
+
+    const leapYear = await loadYearActivity(db, 2024)
+    expect(await loadYearActivity(db, 2023)).toHaveLength(365)
+    expect(leapYear).toHaveLength(366)
+    expect(leapYear.find((day) => day.day === '2024-02-29')?.actions).toBe(1)
+    expect(leapYear.find((day) => day.day === '2024-03-01')?.actions).toBe(1)
+  })
+
   it('counts today’s actions (ticks, cards), the week and XP; imports earn nothing', async () => {
     const db = await migratedDb()
     const p = await createPlan(db, { name: 'P' })

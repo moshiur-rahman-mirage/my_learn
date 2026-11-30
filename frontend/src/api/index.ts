@@ -36,6 +36,7 @@ import type {
   SyncPreview,
   SyncResult,
   SyncPairing,
+  PendingPlanSend,
   TagCount,
   TimeEntry,
   Today,
@@ -248,4 +249,9 @@ export const phoneSyncApi = {
   pairing: () => request<SyncPairing>('GET', '/api/sync/pairing'),
   /** A new token unpairs every phone. */
   newToken: () => request<SyncPairing>('POST', '/api/sync/pairing/token'),
+  /** Queues the whole plan for every paired phone; each phone's copy is replaced on its next sync. */
+  sendPlan: (planId: number) => request<PendingPlanSend[]>('POST', `/api/sync/send/${planId}`),
+  pendingSends: () => request<PendingPlanSend[]>('GET', '/api/sync/send'),
+  cancelSend: (planKey: string, deviceId: string) =>
+    request<void>('DELETE', `/api/sync/send/${encodeURIComponent(planKey)}/${encodeURIComponent(deviceId)}`),
 }

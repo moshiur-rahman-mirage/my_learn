@@ -165,6 +165,12 @@ export default function SyncScreen() {
             <Text style={{ color: c.text }}>This phone now holds a fresh copy of your computer’s plans.</Text>
           ) : null}
           <Text style={{ color: c.text }}>Sent {lastReport.pushed} · received {lastReport.pulled}</Text>
+          {lastReport.sentPlans.length > 0 ? (
+            <Text style={{ color: c.text }}>Replaced on your computer: {lastReport.sentPlans.map((n) => `“${n}”`).join(', ')}</Text>
+          ) : null}
+          {lastReport.receivedPlans.length > 0 ? (
+            <Text style={{ color: c.text }}>Replaced from your computer: {lastReport.receivedPlans.map((n) => `“${n}”`).join(', ')}</Text>
+          ) : null}
           {lastReport.conflicts.length > 0 ? (
             <Text style={{ color: c.text }}>
               {lastReport.conflicts.length} note(s) were edited on both devices. Both versions were kept in the note, marked

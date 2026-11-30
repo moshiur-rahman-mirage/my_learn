@@ -1,8 +1,9 @@
 import type { Db } from '@/db/types'
 import { nowIso } from '@/domain/dates'
 import { applyServerChanges } from './apply'
+import { applyForcedPlan, clearPlanSends, markApplied, pendingPlanSends, planCopy, wasApplied } from './force'
 import { readSnapshot } from './snapshots'
-import { PROTOCOL, type Change, type Entity, type Ping, type SyncRequest, type SyncResponse } from './protocol'
+import { forcedId, PROTOCOL, type Change, type Entity, type ForcedPlan, type Ping, type SyncRequest, type SyncResponse } from './protocol'
 
 /**
  * Phone side of two-way sync (docs/SYNC_PROTOCOL.md §4).
@@ -57,6 +58,10 @@ export interface SyncReport {
   /** this phone's data was replaced by the computer's (new computer, or "Download everything again") */
   rebuilt: boolean
   pages: number
+  /** plans this phone sent to replace the computer's copy ("Send this plan") */
+  sentPlans: string[]
+  /** plans the computer sent that replaced this phone's copy */
+  receivedPlans: string[]
 }
 
 /** Sends one request; throws {@link SyncError} for HTTP and network failures. */
@@ -309,14 +314,30 @@ async function performSync(
   const rebuild = cfg.rebuild
   const pushedUpTo = await maxSeq(db)
   const changes = rebuild ? [] : await localChanges(db, cfg.pushedSeq, planKeys)
-  const report: SyncReport = { pushed: changes.length, pulled: 0, appliedOnServer: 0, skipped: [], conflicts: [], reset: false, rebuilt: false, pages: 0 }
+  // "Send this plan": whole-plan copies that replace the computer's (not when starting fresh)
+  const sendKeys = await pendingPlanSends(db)
+  const forcePlans: ForcedPlan[] = []
+  if (!rebuild) {
+    const requestedAt = nowIso()
+    for (const key of sendKeys) {
+      const copy = await planCopy(db, key, requestedAt)
+      if (copy) forcePlans.push(copy)
+    }
+  }
+  const report: SyncReport = {
+    pushed: changes.length, pulled: 0, appliedOnServer: 0, skipped: [], conflicts: [], reset: false, rebuilt: false, pages: 0,
+    sentPlans: forcePlans.map((f) => f.planName), receivedPlans: [],
+  }
 
   let request: SyncRequest = {
     protocol: PROTOCOL, deviceId: cfg.deviceId, deviceName,
     epoch: rebuild ? null : cfg.serverEpoch, since: rebuild ? 0 : cfg.since, clientNow: nowIso(), changes,
     ...(planKeys ? { planKeys } : {}),
+    ...(forcePlans.length ? { forcePlans } : {}),
   }
   let deferred: Change[] = []
+  let acks: string[] = []
+  let ackRounds = 0
   for (;;) {
     const res = await transport<SyncResponse>(`${cfg.url}/api/sync`, { method: 'POST', token: cfg.token, body: request })
     if (res.protocol !== PROTOCOL) throw new SyncError('The computer answered with another sync protocol version.', 'protocol')
@@ -347,7 +368,32 @@ async function performSync(
       report.pulled += outcome.applied
       report.skipped.push(...outcome.skipped.filter((skip) =>
         skip.reason !== 'PARENT_DELETED' && skip.reason !== 'PLAN_DELETED'))
+
+      // plans the computer sent: they replace this phone's copy, after the ordinary changes
+      if (res.forcePlans?.length) {
+        const beforeForce = await maxSeq(db)
+        for (const f of res.forcePlans) {
+          const id = forcedId(f)
+          if (!(await wasApplied(db, id))) {
+            const forced = await applyForcedPlan(db, f)
+            report.pulled += forced.applied
+            report.skipped.push(...forced.skipped)
+            report.receivedPlans.push(f.planName)
+            await markApplied(db, id)
+          }
+          acks.push(id)
+        }
+        await db.run("UPDATE sync_change SET origin = 'server' WHERE seq > ?", [beforeForce])
+      }
       if (first) {
+        // the computer took the copies sent with this request: they are done, as are their rows
+        await clearPlanSends(db, sendKeys)
+        for (const f of forcePlans) {
+          for (const change of f.changes) {
+            await db.run("UPDATE sync_change SET origin = 'server' WHERE origin IS NULL AND seq <= ? AND entity = ? AND key = ?",
+              [pushedUpTo, change.entity, change.key])
+          }
+        }
         report.appliedOnServer = res.applied
         report.skipped.push(...res.skipped)
         report.conflicts.push(...res.conflicts)
@@ -368,8 +414,17 @@ async function performSync(
       }
     })
     onProgress?.({ pages: report.pages, received: report.pulled, more: res.more })
-    if (!res.more) return report
-    request = { ...request, epoch: res.epoch, since: res.cursor, clientNow: nowIso(), changes: [] }
+    // tell the computer which sent plans arrived, so it stops sending them (one short extra request)
+    const ack = acks.length > 0 && ackRounds < 3
+    if (!res.more && !ack) return report
+    if (!res.more) ackRounds++
+    request = {
+      protocol: request.protocol, deviceId: request.deviceId, deviceName: request.deviceName,
+      epoch: res.epoch, since: res.cursor, clientNow: nowIso(), changes: [],
+      ...(planKeys ? { planKeys } : {}),
+      ...(acks.length ? { forceAck: acks } : {}),
+    }
+    acks = []
   }
 }
 

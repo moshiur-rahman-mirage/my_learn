@@ -8,6 +8,7 @@ import com.mylearn.tracker.sync.SyncApplier.Run;
 import com.mylearn.tracker.sync.SyncApplier.Winner;
 import com.mylearn.tracker.sync.SyncDtos.Change;
 import com.mylearn.tracker.sync.SyncDtos.Device;
+import com.mylearn.tracker.sync.SyncDtos.ForcedPlan;
 import com.mylearn.tracker.sync.SyncDtos.SyncRequest;
 import com.mylearn.tracker.sync.SyncDtos.SyncResponse;
 import jakarta.persistence.EntityManager;
@@ -44,12 +45,14 @@ public class PhoneSyncService {
     private final EntityManager em;
     private final SyncApplier applier;
     private final SyncSnapshots snapshots;
+    private final PlanSends sends;
 
-    public PhoneSyncService(JdbcTemplate jdbc, EntityManager em, SyncApplier applier, SyncSnapshots snapshots) {
+    public PhoneSyncService(JdbcTemplate jdbc, EntityManager em, SyncApplier applier, SyncSnapshots snapshots, PlanSends sends) {
         this.jdbc = jdbc;
         this.em = em;
         this.applier = applier;
         this.snapshots = snapshots;
+        this.sends = sends;
     }
 
     @Transactional
@@ -64,10 +67,25 @@ public class PhoneSyncService {
         List<Change> incoming = req.changes() == null ? List.of() : req.changes();
         Set<String> planKeys = req.planKeys() == null ? null : new HashSet<>(req.planKeys());
         if (planKeys != null) {
-            incoming = incoming.stream().filter(c -> incomingBelongsToPlan(c, planKeys)).toList();
+            incoming = incoming.stream().filter(c -> belongsTo(c, planKeys, Set.of())).toList();
         }
-        if (incoming.size() > MAX_INCOMING) {
-            throw new BusinessRuleException("Too many changes in one sync (" + incoming.size() + "); the limit is " + MAX_INCOMING);
+        List<ForcedPlan> forcedIn = req.forcePlans() == null ? List.of() : req.forcePlans();
+        int incomingCount = incoming.size() + forcedIn.stream().mapToInt(f -> f.changes() == null ? 0 : f.changes().size()).sum();
+        if (incomingCount > MAX_INCOMING) {
+            throw new BusinessRuleException("Too many changes in one sync (" + incomingCount + "); the limit is " + MAX_INCOMING);
+        }
+
+        // "Send this plan" (section 8). Acknowledged sends leave the queue; a plan the phone sends now
+        // wins over one queued for it here. The phone's ordinary edits to a plan that is being
+        // replaced (in either direction) are dropped: the whole-plan copy decides.
+        sends.acknowledge(req.deviceId(), req.forceAck());
+        forcedIn.forEach(f -> sends.drop(req.deviceId(), f.planKey()));
+        Set<String> replaced = new HashSet<>(sends.pendingKeys(req.deviceId()));
+        forcedIn.forEach(f -> replaced.add(f.planKey()));
+        if (!replaced.isEmpty()) {
+            Set<String> newItems = new HashSet<>();
+            forcedIn.forEach(f -> newItems.addAll(itemKeysOf(f)));
+            incoming = incoming.stream().filter(c -> !belongsTo(c, replaced, newItems)).toList();
         }
         em.flush();
         em.clear(); // we write with JDBC; nothing cached may go stale
@@ -80,6 +98,9 @@ public class PhoneSyncService {
         long before = maxSeq();
         Run run = new Run(since, skew(req.clientNow(), now), req.deviceId(), req.deviceName());
         applier.apply(incoming, run);
+        for (ForcedPlan f : forcedIn) {
+            applyForced(f, run, now);
+        }
 
         // what the phone sent is not echoed back to it ...
         jdbc.update("UPDATE sync_change SET origin = ? WHERE seq > ?", req.deviceId(), before);
@@ -102,31 +123,98 @@ public class PhoneSyncService {
         // After a reset the phone wipes its data, so "already came from this phone" no longer holds:
         // send everything, including what it pushed in this very request.
         Page page = pull(since, reset ? null : req.deviceId(), planKeys);
+        // queued sends ride on the last page, so the phone applies them after the ordinary changes
+        List<ForcedPlan> forcedOut = page.more ? List.of() : sends.outgoing(req.deviceId(), InstantText.format(now));
+        if (!forcedIn.isEmpty() || !forcedOut.isEmpty()) {
+            log.info("Sync with {}: plan(s) received {}, sent {}", deviceLabel(req),
+                    forcedIn.stream().map(ForcedPlan::planName).toList(), forcedOut.stream().map(ForcedPlan::planName).toList());
+        }
         if (!incoming.isEmpty() || !run.skipped.isEmpty()) {
             log.info("Sync with {}: applied {}, skipped {}, conflicts {}, sending {}{}", deviceLabel(req), run.applied,
                     run.skipped.size(), run.conflicts.size(), page.changes.size(), page.more ? " (more pages)" : "");
         }
         return new SyncResponse(SyncDtos.PROTOCOL, epoch, reset, page.cursor, page.more, InstantText.format(now),
-                run.applied, run.skipped, run.conflicts, page.changes);
+                run.applied, run.skipped, run.conflicts, page.changes, forcedOut);
     }
 
     private record Page(List<Change> changes, long cursor, boolean more) {
     }
 
-    private boolean incomingBelongsToPlan(Change c, Set<String> planKeys) {
-        if ("plan".equals(c.entity())) return planKeys.contains(c.key());
+    /**
+     * Makes this computer's copy of the plan identical to the phone's: every row of the copy is
+     * written whatever the timestamps say, and rows the copy lacks are deleted.
+     */
+    private void applyForced(ForcedPlan f, Run run, Instant now) {
+        if (f.planKey() == null || f.changes() == null) {
+            return;
+        }
+        Set<String> items = itemKeysOf(f);
+        List<Change> rows = new ArrayList<>(f.changes().stream()
+                .filter(c -> !c.deleted() && belongsTo(c, Set.of(f.planKey()), items)).toList());
+        if (rows.stream().noneMatch(c -> "plan".equals(c.entity()) && f.planKey().equals(c.key()))) {
+            run.skipped.add(new SyncDtos.Skipped("plan", f.planKey(), "INVALID"));
+            return; // a copy without its plan row would wipe the plan
+        }
+        Set<String> keep = new HashSet<>();
+        rows.forEach(c -> keep.add(c.entity() + "\u0000" + c.key()));
+        String at = InstantText.format(now);
+        rows.addAll(sends.deletionsFor(f.planKey(), keep, at));
+        Run forced = new Run(run.since, 0, run.deviceId, run.deviceName);
+        forced.force = true;
+        applier.apply(rows.stream().map(c -> new Change(c.entity(), c.key(), at, c.deleted(), c.data())).toList(), forced);
+        run.applied += forced.applied;
+        run.skipped.addAll(forced.skipped);
+        run.touchedParents.addAll(forced.touchedParents);
+    }
+
+    /** Item keys of a whole-plan copy (they may not exist here yet). */
+    private static Set<String> itemKeysOf(ForcedPlan f) {
+        Set<String> keys = new HashSet<>();
+        if (f.changes() != null && f.planKey() != null) {
+            f.changes().stream()
+                    .filter(c -> "item".equals(c.entity()) && c.data() != null && f.planKey().equals(c.data().get("planKey")))
+                    .forEach(c -> keys.add(c.key()));
+        }
+        return keys;
+    }
+
+    /**
+     * Whether an incoming change concerns one of the plans: by its plan key, or by its item, which
+     * is either one of {@code knownItems} or an item that belongs to the plan here.
+     */
+    private boolean belongsTo(Change c, Set<String> planKeys, Set<String> knownItems) {
+        String entity = c.entity();
+        if (entity == null || c.key() == null) {
+            return false;
+        }
+        if ("plan".equals(entity)) {
+            return planKeys.contains(c.key());
+        }
         Map<String, Object> data = c.data();
-        String itemKey = data == null ? null : (String) data.get("itemKey");
-        if (itemKey == null && ("item".equals(c.entity()) || "itemTag".equals(c.entity()) || "flashcard".equals(c.entity()))) {
-            itemKey = c.key();
-            if (itemKey.contains("|")) itemKey = itemKey.substring(0, itemKey.indexOf('|'));
+        if ("item".equals(entity) && data != null && data.get("planKey") instanceof String planKey) {
+            return planKeys.contains(planKey);
         }
-        if ("item".equals(c.entity()) && data != null) {
-            Object planKey = data.get("planKey");
-            if (planKey instanceof String s) return planKeys.contains(s);
+        String itemKey = switch (entity) {
+            case "item", "note", "review", "confidence" -> c.key();
+            case "itemTag", "flashcard" -> c.key().contains("|") ? c.key().substring(0, c.key().indexOf('|')) : null;
+            case "link", "timeLog" -> data != null && data.get("itemKey") instanceof String k ? k : itemOfRow(entity, c.key());
+            default -> null;
+        };
+        if (itemKey == null) {
+            return false;
         }
-        if (itemKey == null) return false;
-        return planKeyForItem(itemKey) != null && planKeys.contains(planKeyForItem(itemKey));
+        if (knownItems.contains(itemKey)) {
+            return true;
+        }
+        String planKey = planKeyForItem(itemKey);
+        return planKey != null && planKeys.contains(planKey);
+    }
+
+    private String itemOfRow(String entity, String key) {
+        String table = "link".equals(entity) ? "item_link" : "time_log";
+        List<String> found = jdbc.queryForList("SELECT i.external_id FROM " + table
+                + " x JOIN learning_item i ON i.id = x.item_id WHERE x.external_id = ?", String.class, key);
+        return found.isEmpty() ? null : found.getFirst();
     }
 
     private boolean changeBelongsToPlan(String entity, String key, Set<String> planKeys) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardCounts, dueCards, retireCard, reviewCard } from '../src/data/flashcards'
+import { cardCounts, dueCards, flashcardPlans, randomUnreadCards, retireCard, reviewCard } from '../src/data/flashcards'
 import { RuleError, setCompletion } from '../src/data/items'
 import { backlinks, getNote, isEmptyNote, resolveLink, saveNote } from '../src/data/notes'
 import { dueReviews, reviewTopic } from '../src/data/reviews'
@@ -169,6 +169,32 @@ describe('flashcards (FlashcardService): 1, 3, 7, 14, 30, 60, 120 days', () => {
 
     expect(await dueCards(db)).toEqual([])
     expect(await db.first('SELECT COUNT(*) AS count FROM flashcard WHERE item_id = ?', [topicId])).toEqual({ count: 1 })
+  })
+
+  it('lists only plans with unread cards and loads at most 15 from the selected plan', async () => {
+    const { db, planId, topicId } = await setup()
+    const otherPlanId = await insertPlan(db, 'Other plan')
+    const otherTopicId = await insertItem(db, otherPlanId, 'Other topic', 'TOPIC')
+    const readPlanId = await insertPlan(db, 'Read only plan')
+    const readTopicId = await insertItem(db, readPlanId, 'Read topic', 'TOPIC')
+    await saveNote(db, topicId, Array.from({ length: 20 }, (_, i) => `Q: q${i}\nA: a${i}`).join('\n\n'))
+    await saveNote(db, otherTopicId, 'Q: other\nA: answer')
+    await saveNote(db, readTopicId, 'Q: read\nA: answer')
+    const [readCard] = await dueCards(db, readPlanId)
+    await reviewCard(db, readCard.id, true)
+
+    const ids = await db.all<{ id: number; question: string }>('SELECT id, question FROM flashcard WHERE item_id = ?', [topicId])
+    const reviewedId = ids.find((card) => card.question === 'q0')!.id
+    const retiredId = ids.find((card) => card.question === 'q1')!.id
+    await reviewCard(db, reviewedId, true)
+    await retireCard(db, retiredId)
+
+    const cards = await randomUnreadCards(db, planId)
+    expect(cards).toHaveLength(15)
+    expect(cards.every((card) => card.planId === planId)).toBe(true)
+    expect(cards.some((card) => card.id === reviewedId || card.id === retiredId)).toBe(false)
+    expect((await flashcardPlans(db)).map((plan) => plan.id)).toEqual([otherPlanId, planId])
+    expect((await randomUnreadCards(db, otherPlanId)).map((card) => card.question)).toEqual(['other'])
   })
 })
 

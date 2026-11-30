@@ -19,11 +19,33 @@ public final class SyncDtos {
             Long since,
             String clientNow,
             List<Change> changes,
-            List<String> planKeys) {
+            List<String> planKeys,
+            List<ForcedPlan> forcePlans,
+            List<String> forceAck) {
         public SyncRequest(Integer protocol, String deviceId, String deviceName, String epoch, Long since,
                            String clientNow, List<Change> changes) {
-            this(protocol, deviceId, deviceName, epoch, since, clientNow, changes, null);
+            this(protocol, deviceId, deviceName, epoch, since, clientNow, changes, null, null, null);
         }
+
+        public SyncRequest(Integer protocol, String deviceId, String deviceName, String epoch, Long since,
+                           String clientNow, List<Change> changes, List<String> planKeys) {
+            this(protocol, deviceId, deviceName, epoch, since, clientNow, changes, planKeys, null, null);
+        }
+    }
+
+    /**
+     * A whole plan sent with "Send this plan": the receiver makes its copy identical to it (every
+     * row overwritten, rows missing from {@code changes} deleted), whatever the timestamps say.
+     * {@code id()} = planKey@requestedAt; the phone acknowledges a received one by that id.
+     */
+    public record ForcedPlan(String planKey, String planName, String requestedAt, List<Change> changes) {
+        public String id() {
+            return planKey + "@" + requestedAt;
+        }
+    }
+
+    /** A desktop → phone send waiting for that phone's next sync. */
+    public record PendingSend(String planKey, String planName, String deviceId, String deviceName, String requestedAt) {
     }
 
     /** One changed row; {@code data} is null when {@code deleted}. */
@@ -40,7 +62,8 @@ public final class SyncDtos {
             int applied,
             List<Skipped> skipped,
             List<Conflict> conflicts,
-            List<Change> changes) {
+            List<Change> changes,
+            List<ForcedPlan> forcePlans) {
     }
 
     public record Skipped(String entity, String key, String reason) {

@@ -468,6 +468,15 @@ export interface SyncDevice {
   lastSyncAt: string
 }
 
+/** A plan queued for a phone ("Send to phone"); it replaces the phone's copy on its next sync. */
+export interface PendingPlanSend {
+  planKey: string
+  planName: string | null
+  deviceId: string
+  deviceName: string | null
+  requestedAt: string
+}
+
 /** What the phone needs to pair: this computer's address(es), port and the sync token. */
 export interface SyncPairing {
   token: string

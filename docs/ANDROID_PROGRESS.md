@@ -364,7 +364,8 @@ Design references: `docs/Screenshot 2026-11-25 222136.png` (reading app: dark "C
   - **Install:** skipped (phone not reachable).
   - Note: one vitest run stalled for 5 minutes (system short of memory); the rerun took 0.7 s. Use `timeout` on test commands.
 - 2026-11-26: **S8 done: data export.**
-  - `src/data/exportCsv.ts`: plan CSV in the **desktop's ExportService format** (id, level, type, name, description, priority, completed, version, note_format, note; tree order; RFC quoting; UTF-8 BOM; `
+  - `src/data/exportCsv.ts`: plan CSV in the **desktop's ExportService format** (id, level, type, name, description, priority, completed, version, note_format, note; tree order; RFC quoting; UTF-8 BOM; `
+
 `), so the desktop can import or sync it. 3 tests, including a strict RFC parser round-trip.
   - **Slug fix on BOTH sides:** `[^\p{L}\p{M}\p{N}]+`. Without `\p{M}`, Bangla vowel signs were stripped ("বাংলা" became "ব-ল"); the desktop `ExportService` had the same bug. Desktop `ImportExportIntegrationTest` passes (9).
   - `src/platform/share.ts`: `shareTextFile` (expo-file-system `File` in `Paths.cache` + expo-sharing) and `sharePhoneBackup` (`VACUUM INTO` a cache file, then share as application/vnd.sqlite3).
@@ -388,3 +389,32 @@ Design references: `docs/Screenshot 2026-11-25 222136.png` (reading app: dark "C
   - `test/palette.test.ts`: WCAG checks for every accent in both modes — text ≥7:1 (AAA) on bg and card, muted ≥4.5, button text ≥4.5, accent on card ≥3, hero text ≥7, hero accent ≥4.5 — and dark text below 17:1 (softer than white on black). **11 pass.**
   - Mobile **137 tests passing**; tsc and lint clean. Built and installed on the phone (install only, no screen input).
   - **Not changed:** the splash screen colours in app.json (`#f8fafc` / dark `#020617`). Changing them needs a prebuild and a full native rebuild; do it with the next native change: light `#f6f7f5`, dark `#111315`.
+- 2026-11-30: Speed and UI pass.
+  - **Short Read:** shows 3 random unread notes, picked with `ORDER BY RANDOM()` on ids only. Only the picked notes are read and sized, where before every note was word-counted. Picks live in `state/shortReadPicks.ts` and only change on "Refresh picks". The time slider and knapsack logic are gone.
+  - **Bottom nav everywhere except reading mode:** `ui/BottomNav.tsx` sits in the root layout below the Stack. The Tabs' own bar is hidden (`tabBar={() => null}`). It also hides while the keyboard is open.
+  - **`useQuery` is lazy:** a bump reloads only the focused screen. Background screens mark themselves stale and reload on focus, or after 5 min. `{ live: false }` is for optimistic screens (the reader).
+  - **Mark as read / done** is optimistic in the reader and no longer re-renders the note: NoteView compares `names` by value. The daily reminder no longer reschedules after every write (start-up and Settings only).
+  - **Home:** removed "Due for review" and the reminder card. Added a "Suggested read" card that opens the reader directly. It uses light loaders (`loadHomeCounts`, `lastReadSummary`) in place of `loadToday` and `getItemDetail`.
+  - Also: memoized `colorsFor`, memoized plan tree rows, `freezeOnBlur`. 148 tests pass; tsc and lint clean. Installed on the phone.
+- 2026-11-30: Reading-first redesign.
+  - **Design system:** warm paper palette (contrast tests pass), `type` scale and `SERIF` in `ui/theme.ts`, flatter cards, `SectionHeader`, skeleton `Loading`, `ArticleCover`.
+  - **Home ("Library"):** greeting, one-line today strip, Continue reading card (% read and minutes left from the saved position `read_progress_<id>`), a Suggested read card with an excerpt, flashcards nudge, a horizontal shelf and the week.
+  - **Plans:** two-column bookshelf. Its search bar now also finds topics and notes (FTS), and the **Search tab is gone**.
+  - **Plan:** cover header, facts row, table of contents with numbered chapters, round checkboxes, and a floating Continue button for the next unfinished topic. Tapping a topic with a note opens the reader; details are in the long-press menu. "Include in Short Read" moved to the plan menu.
+  - **Reader:** Aa sheet (size, typeface, spacing, page), minutes left, saved position, auto mark-as-read at the end with a finish card (mark done or next note), and a bookmark button for notes too short to scroll.
+  - **Short Read:** "Daily Three" swipeable cards with cover, excerpt and page dots.
+  - 148 tests pass; tsc and lint clean; installed.
+- 2026-11-30: Finished redesign phases 1, 3 and 4 (phase 5, highlights, dropped by the user).
+  - **Fonts:** Literata bundled via `@expo-google-fonts/literata` and loaded in the root layout. `SERIF` = `Literata_700Bold`, `SERIF_TEXT` = `Literata_400Regular`; never add fontWeight to them.
+  - **Haptics:** `platform/haptics.ts` (`expo-haptics`) fires on ticks, reads, tab taps and cards. Pushed screens use `ios_from_right`, modals `slide_from_bottom`.
+  - **Reading speed:** measured from notes read to the end with active time only (`data/readingSpeed.ts`, `nextWpm`, 30% blend). Used by every estimate.
+  - **Concept peek:** `[[links]]` in the reader open a preview sheet (`peekItem`) with Keep reading or Open note.
+  - **Flashcards:** a local queue (answers no longer reload ~2.7k cards), tap to flip, swipe right for Got it and left for Again, a stacked card behind, haptics and a finished screen.
+  - 150 tests pass; tsc and lint clean; installed.
+- 2026-11-30: **Import on the phone, and "Send this plan" both ways.**
+  - **Import (phone):** `app/import.tsx` (Plans header ⤓ button, and plan menu → "Import rows from CSV / Excel"). Same flow as the desktop's Import page: target (new / existing / one plan per sheet), file (`expo-document-picker`, **new native module → needs a native rebuild**) or pasted CSV, preview with column mapping, header row, sheet picker, errors, warnings, duplicate check, tree, Import.
+    - `domain/importParser.ts` is a rule-for-rule port of `ImportParser` (same aliases and messages); `domain/spreadsheet.ts` ports `SpreadsheetReader` (CSV like Commons CSV DEFAULT + trim, UTF-8 or Windows-1252; XLSX via `fflate` unzip + a small XML reader; date cells come through as serial numbers). `data/importer.ts` ports `ImportService` (append-only, `import_batch` for duplicates, ids of existing items refused).
+  - **Send this plan:** protocol §8 in `docs/SYNC_PROTOCOL.md`. Backend `sync/PlanSends` + migration **V8__sync_force.sql** (phone runs it too, table stays empty); `PhoneSyncService` applies/sends copies; `SyncApplier.Run.force`. Desktop: plan menu → "Send to phone (replace its copy)…", queue shown in Settings → Phone sync with cancel. Phone: plan menu → "Send to computer (replace its copy)…" (`sync/force.ts`, client changes); the Sync screen lists replaced plans.
+  - A desktop send arrives on the phone's **next sync** (the phone isn't reachable from the desktop).
+  - Tests: mobile **170 pass** (new `importer.test.ts` 13, `planSend.test.ts` 4); backend **177 pass** (new `PlanSendIntegrationTest` 5; `BackupRestoreIntegrationTest` also undoes V8). tsc, lint, frontend build clean. **APK not rebuilt yet; desktop app not restarted.**
+

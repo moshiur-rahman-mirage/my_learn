@@ -1,46 +1,47 @@
 import type { Accent } from '@/state/prefs'
 
 /**
- * A crisp, study-friendly palette: cool paper surfaces by day, deep blue slate at night, and one
- * confident accent the user can choose in Settings. Dark accents stay luminous without glowing.
+ * A calm, reading-first palette: warm paper by day, soft ink at night (never pure white on
+ * black), and one accent the user chooses in Settings. Colour is kept for meaning: progress,
+ * done, the thing to tap.
  */
 const lightBase = {
-  bg: '#f8fafc',
+  bg: '#f7f5f0',
   card: '#ffffff',
-  border: '#e2e8f0',
-  text: '#0f172a',
-  muted: '#64748b',
-  faint: '#94a3b8',
-  track: '#e2e8f0',
-  danger: '#dc2626',
-  warn: '#d97706',
-  link: '#059669',
-  must: '#dc2626',
-  should: '#d97706',
+  border: '#e9e4da',
+  text: '#1c1a17',
+  muted: '#6b645a',
+  faint: '#a39b8f',
+  track: '#ece7dd',
+  danger: '#c62828',
+  warn: '#b45309',
+  link: '#047857',
+  must: '#c62828',
+  should: '#b45309',
   nice: '#0369a1',
-  /** the dark feature cards (Continue reading, library header, focus timer) */
-  hero: '#0f172a',
-  heroText: '#f8fafc',
-  heroMuted: '#94a3b8',
+  /** the dark feature surfaces (Continue reading, focus timer) */
+  hero: '#22201c',
+  heroText: '#f7f5f0',
+  heroMuted: '#b8b0a4',
 }
 
 const darkBase: typeof lightBase = {
-  bg: '#020617',
-  card: '#0f172a',
-  border: '#1e293b',
-  text: '#f1f5f9',
-  muted: '#94a3b8',
-  faint: '#64748b',
-  track: '#1e293b',
+  bg: '#131211',
+  card: '#1d1c1a',
+  border: '#2d2b28',
+  text: '#ece8e1',
+  muted: '#a8a196',
+  faint: '#79736a',
+  track: '#2d2b28',
   danger: '#f87171',
   warn: '#fbbf24',
   link: '#34d399',
   must: '#f87171',
   should: '#fbbf24',
   nice: '#38bdf8',
-  hero: '#0f172a',
-  heroText: '#f8fafc',
-  heroMuted: '#94a3b8',
+  hero: '#262421',
+  heroText: '#f3efe8',
+  heroMuted: '#b0a89c',
 }
 
 interface AccentShades {
@@ -86,8 +87,16 @@ export type Colors = typeof lightBase & AccentShades & {
   heroAccent: string
 }
 
+const cache = new Map<string, Colors>()
+
+/** The colours for a scheme and accent; the same object is returned each time (cheap in render). */
 export function colorsFor(dark: boolean, accent: Accent): Colors {
+  const key = `${dark ? 'd' : 'l'}:${accent}`
+  const hit = cache.get(key)
+  if (hit) return hit
   const base = dark ? darkBase : lightBase
   const shades = (ACCENTS[accent] ?? ACCENTS.teal)[dark ? 'dark' : 'light']
-  return { ...base, ...shades, done: shades.primary, heroAccent: (ACCENTS[accent] ?? ACCENTS.teal).dark.primary }
+  const colors = { ...base, ...shades, done: shades.primary, heroAccent: (ACCENTS[accent] ?? ACCENTS.teal).dark.primary }
+  cache.set(key, colors)
+  return colors
 }

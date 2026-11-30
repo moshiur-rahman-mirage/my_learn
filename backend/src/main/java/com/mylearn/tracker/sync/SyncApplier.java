@@ -52,6 +52,8 @@ class SyncApplier {
         final long skewMillis;
         final String deviceId;
         final String deviceName;
+        /** "Send this plan": the incoming rows win whatever the timestamps, and notes are not merged. */
+        boolean force;
         int applied;
         final List<Skipped> skipped = new ArrayList<>();
         final List<Conflict> conflicts = new ArrayList<>();
@@ -131,7 +133,7 @@ class SyncApplier {
             }
             Instant shifted = shiftedTime(c, run);
             Line line = line(c.entity(), c.key());
-            boolean incomingWins = line == null || !Instant.parse(line.changedAt).isAfter(shifted);
+            boolean incomingWins = run.force || line == null || !Instant.parse(line.changedAt).isAfter(shifted);
             if (c.entity().equals("note")) {
                 applyNote(c, line, incomingWins, shifted, run);
                 return;
@@ -309,7 +311,7 @@ class SyncApplier {
         if (!c.deleted() && (incomingContent == null || incomingContent.isBlank())) {
             throw new Skip("INVALID"); // an empty note travels as a delete
         }
-        boolean changedHereSinceLastSync = line != null && line.deleted == 0 && line.seq > run.since
+        boolean changedHereSinceLastSync = !run.force && line != null && line.deleted == 0 && line.seq > run.since
                 && !run.deviceId.equals(line.origin);
         boolean differ = current != null && !Objects.equals(current.get("content"), incomingContent);
 

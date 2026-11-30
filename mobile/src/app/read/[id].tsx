@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Alert, Pressable, StatusBar, Text, View, useColorScheme } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, AppState, Modal, Pressable, StatusBar, Text, View, useColorScheme } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -7,45 +7,51 @@ import { useDb } from '@/db/DbProvider'
 import { getItemDetail } from '@/data/itemDetail'
 import { RuleError, setCompletion } from '@/data/items'
 import { resolveLink } from '@/data/notes'
-import { readingNav, rememberReading } from '@/data/reading'
+import { peekItem, readingNav, rememberReading, saveReadingProgress, type Peek } from '@/data/reading'
+import { readingWpm, recordReading } from '@/data/readingSpeed'
 import { isShortReadRead, markShortRead } from '@/data/shortRead'
+import { estimateReadingTime } from '@/domain/shortRead'
+import { haptic } from '@/platform/haptics'
 import { NoteView } from '@/note/NoteView'
-import { TEXT_SCALES, usePrefs, type Accent, type ReadingTheme } from '@/state/prefs'
+import { LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type ReadingFont, type ReadingTheme } from '@/state/prefs'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
 import { EmptyState, ErrorText, Loading } from '@/ui/components'
-import { colorsFor, radius, space } from '@/ui/theme'
+import { colorsFor, radius, space, SERIF, SERIF_TEXT } from '@/ui/theme'
+
+type Theme = Exclude<ReadingTheme, 'auto'>
+interface Chrome { bg: string; fg: string; muted: string; bar: string; line: string; panel: string }
 
 /** Colours of the reader's controls on each reading background; the progress bar follows the accent. */
-function chromeFor(accent: Accent): Record<Exclude<ReadingTheme, 'auto'>, { bg: string; fg: string; muted: string; bar: string }> {
+function chromeFor(accent: Accent): Record<Theme, Chrome> {
   return {
-    paper: { bg: '#ffffff', fg: '#1c2321', muted: '#5f6b67', bar: colorsFor(false, accent).primary },
-    sepia: { bg: '#f6ecd9', fg: '#433422', muted: '#7a6650', bar: '#a8742a' },
-    night: { bg: '#15181b', fg: '#e6e9eb', muted: '#9ba4aa', bar: colorsFor(true, accent).primary },
+    paper: { bg: '#ffffff', fg: '#1c1a17', muted: '#6b645a', bar: colorsFor(false, accent).primary, line: '#0000000f', panel: '#f7f5f0' },
+    sepia: { bg: '#f6ecd9', fg: '#433422', muted: '#7a6650', bar: '#9c6a22', line: '#4334221a', panel: '#efe2c9' },
+    night: { bg: '#15181b', fg: '#e6e9eb', muted: '#9ba4aa', bar: colorsFor(true, accent).primary, line: '#ffffff14', panel: '#1f2327' },
   }
 }
-const NEXT_THEME: Record<Exclude<ReadingTheme, 'auto'>, ReadingTheme> = { paper: 'sepia', sepia: 'night', night: 'paper' }
 
-interface IconButtonProps {
+/** The point where a note counts as read to the end. */
+const END = 0.97
+
+function IconButton({ name, label, onPress, disabled, color }: {
   name: keyof typeof Ionicons.glyphMap
   label: string
   onPress: () => void
   disabled?: boolean
   color: string
-}
-
-function IconButton({ name, label, onPress, disabled, color }: IconButtonProps) {
+}) {
   return (
     <Pressable onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : 1 }}>
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       <Ionicons name={name} size={22} color={color} />
     </Pressable>
   )
 }
 
 /**
- * Reading mode: a topic's note on a full, distraction-free page, in the reading font and
- * background from Settings. Tap the page to show or hide the controls.
+ * Reading mode: a topic's note on a full, distraction-free page. Tap the page to show or hide the
+ * controls; "Aa" sets type and background; reaching the end marks the note read and offers the next.
  */
 export default function ReaderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -57,53 +63,118 @@ export default function ReaderScreen() {
   const prefs = usePrefs()
   const [read, setRead] = useState({ itemId, fraction: 0 })
   const progress = read.itemId === itemId ? read.fraction : 0
-  const setProgress = (fraction: number) => setRead({ itemId, fraction })
   const [chrome, setChrome] = useState(true)
+  const [panel, setPanel] = useState(false)
+  // taps update these at once; the database write follows (no reload of the page or the note)
+  const [overrides, setOverrides] = useState<{ itemId: number; completed?: boolean; read?: boolean }>({ itemId })
+  const local = overrides.itemId === itemId ? overrides : { itemId }
+  const patch = (change: { completed?: boolean; read?: boolean }) =>
+    setOverrides((o) => ({ ...(o.itemId === itemId ? o : { itemId }), ...change }))
+  // not live: this screen's own taps are applied optimistically, so a write needn't reload it
   const { data, error } = useQuery(async (d) => ({
     detail: await getItemDetail(d, itemId),
-    nav: await readingNav(d, itemId),
     shortReadRead: await isShortReadRead(d, itemId),
-  }), `read:${itemId}`)
+    wpm: await readingWpm(d),
+  }), `read:${itemId}`, { live: false })
+  // the neighbours need the whole plan tree, so they load after the note is on screen
+  const { data: nav } = useQuery((d) => readingNav(d, itemId), `read-nav:${itemId}`, { live: false })
+
+  const content = data?.detail?.note.content ?? null
+  const format = data?.detail?.note.format ?? null
+  const wpm = data?.wpm
+  const estimate = useMemo(() => (content && format ? estimateReadingTime(content, format, wpm) : { minutes: 0, wordCount: 0 }), [content, format, wpm])
+  const minutes = estimate.minutes
+  const [peek, setPeek] = useState<Peek | null>(null)
+
+  // time actually spent on this note (paused while the app is in the background), to learn your speed
+  const session = useRef({ itemId, activeMs: 0, since: null as number | null, recorded: false })
+  useEffect(() => {
+    session.current = { itemId, activeMs: 0, since: Date.now(), recorded: false }
+    const sub = AppState.addEventListener('change', (state) => {
+      const s = session.current
+      if (state === 'active') s.since ??= Date.now()
+      else if (s.since !== null) {
+        s.activeMs += Date.now() - s.since
+        s.since = null
+      }
+    })
+    return () => sub.remove()
+  }, [itemId])
+  const recordSpeed = () => {
+    const s = session.current
+    if (s.recorded || s.itemId !== itemId || estimate.wordCount === 0) return
+    s.recorded = true
+    const ms = s.activeMs + (s.since !== null ? Date.now() - s.since : 0)
+    void recordReading(db, estimate.wordCount, ms / 1000)
+  }
 
   useEffect(() => {
-    void rememberReading(db, itemId)
+    // "Continue reading" on Home follows the last opened note
+    void rememberReading(db, itemId).then(() => useDataVersion.getState().bump())
   }, [db, itemId])
 
+  const isRead = local.read ?? data?.shortReadRead ?? false
+  const atEnd = !!content && progress >= END
+
+  const markAsRead = async () => {
+    patch({ read: true })
+    haptic.success()
+    try {
+      await markShortRead(db, itemId)
+      bump()
+    } catch (e) {
+      patch({ read: false })
+      Alert.alert('Can’t mark as read', e instanceof Error ? e.message : String(e))
+    }
+  }
+
+
+  // remember how far you got, a moment after you stop scrolling
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+  }, [])
+  const onProgress = (fraction: number) => {
+    setRead({ itemId, fraction })
+    // reaching the end of a note marks it read
+    if (fraction >= END && content) {
+      if (!isRead) void markAsRead()
+      recordSpeed()
+    }
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => void saveReadingProgress(db, itemId, fraction), 1200)
+  }
+
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
-  const { detail, nav } = data
+  const { detail } = data
   if (!detail) return <EmptyState title="This topic is gone" />
 
-  const theme = prefs.readingTheme === 'auto' ? (scheme === 'dark' ? 'night' : 'paper') : prefs.readingTheme
+  const theme: Theme = prefs.readingTheme === 'auto' ? (scheme === 'dark' ? 'night' : 'paper') : prefs.readingTheme
   const ui = chromeFor(prefs.accent)[theme]
-  const { item } = detail
+  const item = { ...detail.item, completed: local.completed ?? detail.item.completed }
+  const minutesLeft = Math.max(1, Math.round(minutes * (1 - progress)))
 
   const go = (target: number | null) => {
     if (target !== null) router.replace({ pathname: '/read/[id]', params: { id: String(target) } })
   }
   const openWiki = async (target: string) => {
     const found = await resolveLink(db, item.planId, target)
-    if (found) router.push({ pathname: '/read/[id]', params: { id: String(found) } })
-    else Alert.alert('No such topic', `There’s no item named “${target}” in this plan.`)
-  }
-  const sizeStep = (delta: number) => {
-    const i = TEXT_SCALES.indexOf(prefs.textScale)
-    const next = TEXT_SCALES[Math.min(TEXT_SCALES.length - 1, Math.max(0, (i < 0 ? 1 : i) + delta))]
-    void prefs.set(db, 'textScale', next)
+    const preview = found ? await peekItem(db, found) : null
+    if (preview) {
+      haptic.tap()
+      setPeek(preview)
+    } else Alert.alert('No such topic', `There’s no item named “${target}” in this plan.`)
   }
   const markDone = async () => {
+    const was = item.completed
+    patch({ completed: !was })
+    if (!was) haptic.success()
     try {
-      await setCompletion(db, item.id, !item.completed)
+      await setCompletion(db, item.id, !was)
       bump()
     } catch (e) {
+      patch({ completed: was })
       Alert.alert('Can’t tick this', e instanceof RuleError ? e.message : String(e))
-    }
-  }
-  const markAsRead = async () => {
-    try {
-      await markShortRead(db, item.id)
-      bump()
-    } catch (e) {
-      Alert.alert('Can’t mark as read', e instanceof Error ? e.message : String(e))
     }
   }
 
@@ -112,86 +183,283 @@ export default function ReaderScreen() {
       <StatusBar barStyle={theme === 'night' ? 'light-content' : 'dark-content'} hidden={!chrome} />
 
       {/* reading progress */}
-      <View style={{ height: 3, backgroundColor: 'transparent', marginTop: chrome ? insets.top : 0 }}>
-        <View style={{ height: 3, width: `${Math.round(progress * 100)}%`, backgroundColor: ui.bar }} />
+      <View style={{ height: 3, marginTop: chrome ? insets.top : 0 }}>
+        <View style={{ height: 3, width: `${Math.round(progress * 100)}%`, backgroundColor: ui.bar, borderRadius: 2 }} />
       </View>
 
       {chrome ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, gap: space.xs }}>
-          <IconButton color={ui.fg} name="arrow-back" label="Back" onPress={() => router.back()} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, gap: space.xs }}>
+          <IconButton color={ui.fg} name="chevron-back" label="Back" onPress={() => router.back()} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: ui.muted, fontSize: 11 }} numberOfLines={1}>
               {[detail.planName, ...detail.path].join(' › ')}
             </Text>
-            <Text style={{ color: ui.fg, fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{item.name}</Text>
+            <Text style={{ color: ui.fg, fontSize: 15, fontFamily: SERIF }} numberOfLines={1}>{item.name}</Text>
           </View>
-          <IconButton color={ui.fg} name="remove" label="Smaller text" onPress={() => sizeStep(-1)} />
-          <IconButton color={ui.fg} name="add" label="Larger text" onPress={() => sizeStep(1)} />
-          <IconButton color={ui.fg} name={theme === 'night' ? 'moon' : theme === 'sepia' ? 'cafe-outline' : 'sunny-outline'} label="Change background"
-            onPress={() => void prefs.set(db, 'readingTheme', NEXT_THEME[theme])} />
+          <Pressable onPress={() => setPanel(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Text and page settings"
+            style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: ui.line, alignItems: 'center', justifyContent: 'center', marginRight: space.sm }}>
+            <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 16 }}>Aa</Text>
+          </Pressable>
         </View>
       ) : null}
 
       <View style={{ flex: 1 }}>
-        {detail.note.content && detail.note.format ? (
-          <NoteView content={detail.note.content} format={detail.note.format} names={detail.planNames} mode="page"
-            onWikiLink={openWiki} onProgress={setProgress} onTap={() => setChrome((v) => !v)} />
+        {content && format ? (
+          <NoteView content={content} format={format} names={detail.planNames} mode="page"
+            onWikiLink={openWiki} onProgress={onProgress} onTap={() => setChrome((v) => !v)} />
         ) : (
           <EmptyState title="No notes for this topic yet" message="Write one from the topic screen; it appears here as a full page." />
         )}
       </View>
 
-      {chrome ? (
+      {atEnd ? (
+        <FinishedCard
+          ui={ui}
+          bottom={insets.bottom}
+          minutes={minutes}
+          checkable={detail.checkable}
+          completed={item.completed}
+          onDone={() => void markDone()}
+          nextId={nav?.nextId ?? null}
+          onNext={() => go(nav?.nextId ?? null)}
+        />
+      ) : chrome ? (
         <View style={{
-          gap: space.xs, paddingHorizontal: space.md, paddingTop: space.sm,
-          paddingBottom: insets.bottom + space.sm, borderTopWidth: 1, borderTopColor: theme === 'night' ? '#2a2638' : '#00000012',
+          flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingTop: space.xs,
+          paddingBottom: insets.bottom + space.xs, borderTopWidth: 1, borderTopColor: ui.line,
         }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <IconButton color={ui.fg} name="chevron-back" label="Previous note" onPress={() => go(nav?.prevId ?? null)} disabled={!nav?.prevId} />
-            <Text style={{ color: ui.muted, fontSize: 12, minWidth: 56, textAlign: 'center' }}>
-              {nav && nav.index > 0 ? `${nav.index} / ${nav.count}` : ''}
+          <IconButton color={ui.fg} name="chevron-back-circle-outline" label="Previous note" onPress={() => go(nav?.prevId ?? null)} disabled={!nav?.prevId} />
+          <View style={{ flex: 1, alignItems: 'center' }}>
+            {content ? (
+              <Text style={{ color: ui.fg, fontSize: 13, fontWeight: '700' }}>
+                {progress > 0.01 ? `${minutesLeft} min left` : `${minutes} min read`}
+              </Text>
+            ) : null}
+            <Text style={{ color: ui.muted, fontSize: 11 }}>
+              {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count}` : ' '}
+              {isRead ? ' · read' : ''}
             </Text>
-            <IconButton color={ui.fg} name="chevron-forward" label="Next note" onPress={() => go(nav?.nextId ?? null)} disabled={!nav?.nextId} />
-            <View style={{ flex: 1 }} />
           </View>
-          {detail.note.content ? (
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              <Pressable onPress={() => void markAsRead()} disabled={data.shortReadRead} accessibilityRole="button"
-                accessibilityState={{ disabled: data.shortReadRead }}
-                accessibilityLabel={data.shortReadRead ? 'Note marked as read' : 'Mark note as read'}
-                style={{
-                  flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-                  paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: ui.bar,
-                  opacity: data.shortReadRead ? 0.75 : 1,
-                }}>
-                <Ionicons name={data.shortReadRead ? 'checkmark-circle' : 'book-outline'} size={18} color={ui.bar} />
-                <Text style={{ color: ui.bar, fontWeight: '700' }}>{data.shortReadRead ? 'Read' : 'Mark as read'}</Text>
-              </Pressable>
-              {detail.checkable ? (
-                <Pressable onPress={markDone} accessibilityRole="checkbox" accessibilityState={{ checked: item.completed }}
-                  style={{
-                    flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-                    paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: item.completed ? 'transparent' : ui.bar,
-                    borderWidth: item.completed ? 1 : 0, borderColor: ui.bar,
-                  }}>
-                  <Ionicons name={item.completed ? 'checkmark-circle' : 'checkmark'} size={18} color={item.completed ? ui.bar : ui.bg} />
-                  <Text style={{ color: item.completed ? ui.bar : ui.bg, fontWeight: '700' }}>{item.completed ? 'Done' : 'Mark as done'}</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : detail.checkable ? (
-            <Pressable onPress={markDone} accessibilityRole="checkbox" accessibilityState={{ checked: item.completed }}
-              style={{
-                alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg,
-                minHeight: 44, borderRadius: radius.pill, backgroundColor: item.completed ? 'transparent' : ui.bar,
-                borderWidth: item.completed ? 1 : 0, borderColor: ui.bar,
-              }}>
-              <Ionicons name={item.completed ? 'checkmark-circle' : 'checkmark'} size={18} color={item.completed ? ui.bar : ui.bg} />
-              <Text style={{ color: item.completed ? ui.bar : ui.bg, fontWeight: '700' }}>{item.completed ? 'Done' : 'Mark as done'}</Text>
-            </Pressable>
+          {content ? (
+            <IconButton color={isRead ? ui.bar : ui.fg} name={isRead ? 'bookmark' : 'bookmark-outline'}
+              label={isRead ? 'Note marked as read' : 'Mark note as read'} onPress={() => void markAsRead()} disabled={isRead} />
           ) : null}
+          {detail.checkable ? (
+            <IconButton color={item.completed ? ui.bar : ui.fg} name={item.completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
+              label={item.completed ? 'Done, tap to undo' : 'Mark as done'} onPress={() => void markDone()} />
+          ) : null}
+          <IconButton color={ui.fg} name="chevron-forward-circle-outline" label="Next note" onPress={() => go(nav?.nextId ?? null)} disabled={!nav?.nextId} />
         </View>
       ) : null}
+
+      <PeekSheet peek={peek} ui={ui} bottom={insets.bottom} onClose={() => setPeek(null)} />
+      <ReadingPanel visible={panel} onClose={() => setPanel(false)} ui={ui} theme={theme} bottom={insets.bottom} />
     </View>
+  )
+}
+
+/** The end of a note: a quiet moment of done, then where to go next. */
+function FinishedCard({ ui, bottom, minutes, checkable, completed, onDone, nextId, onNext }: {
+  ui: Chrome
+  bottom: number
+  minutes: number
+  checkable: boolean
+  completed: boolean
+  onDone: () => void
+  nextId: number | null
+  onNext: () => void
+}) {
+  return (
+    <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: bottom + space.md, gap: space.md, backgroundColor: ui.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: ui.bar, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="checkmark" size={24} color={ui.bg} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 20 }}>You finished this note</Text>
+          <Text style={{ color: ui.muted, fontSize: 12 }}>About {minutes} min · marked as read</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        {checkable ? (
+          <Pressable onPress={onDone} accessibilityRole="checkbox" accessibilityState={{ checked: completed }}
+            style={{
+              flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+              borderRadius: radius.pill, borderWidth: 1.5, borderColor: ui.bar, backgroundColor: 'transparent',
+            }}>
+            <Ionicons name={completed ? 'checkmark-circle' : 'checkmark-done-outline'} size={18} color={ui.bar} />
+            <Text style={{ color: ui.bar, fontWeight: '800' }}>{completed ? 'Topic done' : 'Mark topic done'}</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={nextId ? onNext : () => router.back()} accessibilityRole="button"
+          style={{
+            flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+            borderRadius: radius.pill, backgroundColor: ui.bar,
+          }}>
+          <Text style={{ color: ui.bg, fontWeight: '800' }}>{nextId ? 'Next note' : 'Back'}</Text>
+          <Ionicons name={nextId ? 'arrow-forward' : 'arrow-undo'} size={18} color={ui.bg} />
+        </Pressable>
+      </View>
+    </View>
+  )
+}
+
+/**
+ * A [[link]] previewed in place: where it lives, how long it is and how it starts, so you can
+ * glance at a concept without losing your page.
+ */
+function PeekSheet({ peek, ui, bottom, onClose }: { peek: Peek | null; ui: Chrome; bottom: number; onClose: () => void }) {
+  const open = () => {
+    if (!peek) return
+    onClose()
+    if (peek.excerpt !== null) router.push({ pathname: '/read/[id]', params: { id: String(peek.id) } })
+    else router.push({ pathname: '/item/[id]', params: { id: String(peek.id) } })
+  }
+  return (
+    <Modal visible={peek !== null} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={{ flex: 1, backgroundColor: '#00000040' }} onPress={onClose} accessibilityLabel="Close preview" />
+      {peek ? (
+        <View style={{ backgroundColor: ui.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.lg, paddingBottom: bottom + space.lg, gap: space.md }}>
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: ui.line }} />
+          <Text style={{ color: ui.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 }} numberOfLines={1}>
+            {[peek.planName, ...peek.path].join(' › ').toUpperCase()}
+          </Text>
+          <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 24, lineHeight: 30 }}>{peek.name}</Text>
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            {peek.excerpt !== null ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="time-outline" size={14} color={ui.muted} />
+                <Text style={{ color: ui.muted, fontSize: 12 }}>{peek.minutes} min read</Text>
+              </View>
+            ) : null}
+            {peek.completed ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="checkmark-circle" size={14} color={ui.bar} />
+                <Text style={{ color: ui.bar, fontSize: 12, fontWeight: '700' }}>Done</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text style={{ color: ui.fg, fontFamily: SERIF_TEXT, fontSize: 16, lineHeight: 25 }} numberOfLines={8}>
+            {peek.excerpt ?? 'This topic has no note yet.'}
+          </Text>
+          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
+            <Pressable onPress={onClose} accessibilityRole="button"
+              style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1.5, borderColor: ui.line }}>
+              <Text style={{ color: ui.fg, fontWeight: '700' }}>Keep reading</Text>
+            </Pressable>
+            <Pressable onPress={open} accessibilityRole="button"
+              style={{ flex: 1, minHeight: 48, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: ui.bar }}>
+              <Text style={{ color: ui.bg, fontWeight: '800' }}>{peek.excerpt !== null ? 'Open note' : 'Open topic'}</Text>
+              <Ionicons name="arrow-forward" size={16} color={ui.bg} />
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+    </Modal>
+  )
+}
+
+const FONTS: { value: ReadingFont; label: string; family: string | undefined }[] = [
+  { value: 'serif', label: 'Serif', family: SERIF_TEXT },
+  { value: 'sans', label: 'Sans', family: undefined },
+  { value: 'mono', label: 'Mono', family: 'monospace' },
+]
+const THEMES: { value: Theme; label: string }[] = [
+  { value: 'paper', label: 'Paper' },
+  { value: 'sepia', label: 'Sepia' },
+  { value: 'night', label: 'Night' },
+]
+const SPACING = ['Compact', 'Normal', 'Airy']
+
+function Segment({ ui, on, label, onPress, family }: { ui: Chrome; on: boolean; label: string; onPress: () => void; family?: string }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}
+      style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: on ? ui.bg : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: ui.bar }}>
+      <Text style={{ color: ui.fg, fontWeight: on ? '800' : '500', fontFamily: family }}>{label}</Text>
+    </Pressable>
+  )
+}
+
+function Label({ ui, text }: { ui: Chrome; text: string }) {
+  return <Text style={{ color: ui.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 }}>{text}</Text>
+}
+
+/** "Aa": text size, typeface, line spacing and page colour, in one sheet. */
+function ReadingPanel({ visible, onClose, ui, theme, bottom }: { visible: boolean; onClose: () => void; ui: Chrome; theme: Theme; bottom: number }) {
+  const db = useDb()
+  const prefs = usePrefs()
+  const all = chromeFor(prefs.accent)
+  const sizeIndex = Math.max(0, TEXT_SCALES.indexOf(prefs.textScale))
+  const setSize = (i: number) => void prefs.set(db, 'textScale', TEXT_SCALES[Math.min(TEXT_SCALES.length - 1, Math.max(0, i))])
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable style={{ flex: 1, backgroundColor: '#00000040' }} onPress={onClose} accessibilityLabel="Close settings" />
+      <View style={{ backgroundColor: ui.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.lg, paddingBottom: bottom + space.lg, gap: space.lg }}>
+        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: ui.line }} />
+
+        <View style={{ gap: space.sm }}>
+          <Label ui={ui} text="TEXT SIZE" />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Pressable onPress={() => setSize(sizeIndex - 1)} accessibilityRole="button" accessibilityLabel="Smaller text"
+              style={{ width: 48, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: ui.bg }}>
+              <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 14 }}>A</Text>
+            </Pressable>
+            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              {TEXT_SCALES.map((s, i) => (
+                <Pressable key={s} onPress={() => setSize(i)} hitSlop={8} accessibilityRole="radio" accessibilityState={{ checked: i === sizeIndex }} accessibilityLabel={`Text size ${i + 1}`}>
+                  <View style={{ width: i === sizeIndex ? 14 : 8, height: i === sizeIndex ? 14 : 8, borderRadius: 7, backgroundColor: i <= sizeIndex ? ui.bar : ui.line }} />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={() => setSize(sizeIndex + 1)} accessibilityRole="button" accessibilityLabel="Larger text"
+              style={{ width: 48, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: ui.bg }}>
+              <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 22 }}>A</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <Label ui={ui} text="TYPEFACE" />
+          <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
+            {FONTS.map((f) => (
+              <Segment ui={ui} key={f.value} on={prefs.readingFont === f.value} label={f.label} family={f.family} onPress={() => void prefs.set(db, 'readingFont', f.value)} />
+            ))}
+          </View>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <Label ui={ui} text="LINE SPACING" />
+          <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
+            {LINE_HEIGHTS.map((h, i) => (
+              <Segment ui={ui} key={h} on={prefs.lineHeight === h} label={SPACING[i] ?? String(h)} onPress={() => void prefs.set(db, 'lineHeight', h)} />
+            ))}
+          </View>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <Label ui={ui} text="PAGE" />
+          <View style={{ flexDirection: 'row', gap: space.md }} accessibilityRole="radiogroup">
+            {THEMES.map((t) => {
+              const on = theme === t.value
+              return (
+                <Pressable key={t.value} onPress={() => void prefs.set(db, 'readingTheme', t.value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                  style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+                  <View style={{ width: '100%', height: 52, borderRadius: radius.md, backgroundColor: all[t.value].bg, borderWidth: on ? 2 : 1, borderColor: on ? ui.bar : ui.line, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ color: all[t.value].fg, fontFamily: SERIF, fontSize: 18 }}>Aa</Text>
+                  </View>
+                  <Text style={{ color: ui.fg, fontSize: 12, fontWeight: on ? '800' : '500' }}>{t.label}</Text>
+                </Pressable>
+              )
+            })}
+          </View>
+          <Pressable onPress={() => void prefs.set(db, 'readingTheme', 'auto')} accessibilityRole="checkbox" accessibilityState={{ checked: prefs.readingTheme === 'auto' }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs }}>
+            <Ionicons name={prefs.readingTheme === 'auto' ? 'checkbox' : 'square-outline'} size={20} color={ui.bar} />
+            <Text style={{ color: ui.fg }}>Match the phone (paper by day, night when dark)</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   )
 }
