@@ -1,8 +1,9 @@
 import '@/platform/crypto'
-import { Stack } from 'expo-router'
+import { Stack, useRootNavigationState } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { DbProvider } from '@/db/DbProvider'
+import { DbProvider, useDb } from '@/db/DbProvider'
 import { PrefsLoader } from '@/state/PrefsLoader'
+import { useDailyReminder } from '@/state/useDailyReminder'
 import { PomodoroBar } from '@/ui/PomodoroBar'
 import { useColors } from '@/ui/theme'
 
@@ -17,7 +18,10 @@ export default function RootLayout() {
 }
 
 function AppStack() {
+  const db = useDb()
+  const navigationState = useRootNavigationState()
   const c = useColors()
+  useDailyReminder(db, Boolean(navigationState?.key))
   return (
     <>
       <StatusBar style="auto" />

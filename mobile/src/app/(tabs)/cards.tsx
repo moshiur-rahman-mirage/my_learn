@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDb } from '@/db/DbProvider'
-import { dueCards, reviewCard, type DueCard } from '@/data/flashcards'
+import { dueCards, retireCard, reviewCard, type DueCard } from '@/data/flashcards'
 import { NoteView } from '@/note/NoteView'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
@@ -40,6 +40,36 @@ export default function CardsScreen() {
     } finally {
       setBusy(false)
     }
+  }
+
+  const retireCurrent = async () => {
+    if (!card) return
+    setBusy(true)
+    try {
+      await retireCard(db, card.id)
+      setShown(false)
+      bump()
+    } catch (e) {
+      Alert.alert('Could not retire card', e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const retire = () => {
+    if (!card) return
+    Alert.alert(
+      'Stop reviewing this card?',
+      'It will no longer appear in your flashcard queue on this phone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: "Don't show again",
+          style: 'destructive',
+          onPress: () => void retireCurrent(),
+        },
+      ],
+    )
   }
 
   if (!card) {
@@ -86,6 +116,7 @@ export default function CardsScreen() {
         ) : (
           <Button title="Show answer" onPress={() => setShown(true)} />
         )}
+        <Button kind="secondary" title="Don't show again" onPress={retire} busy={busy} />
       </ScrollView>
       <StatusBarShade />
     </View>

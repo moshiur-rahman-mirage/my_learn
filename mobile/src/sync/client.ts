@@ -203,7 +203,7 @@ export async function unpair(db: Db): Promise<void> {
 }
 
 /** Local changes not yet sent: lines changed on this phone after the last successful push. */
-async function localChanges(db: Db, pushedSeq: number): Promise<Change[]> {
+async function localChanges(db: Db, pushedSeq: number, planKeys: string[] | null = null): Promise<Change[]> {
   const lines = await db.all<{ entity: Entity; key: string; changed_at: string; deleted: number }>(
     'SELECT entity, key, changed_at, deleted FROM sync_change WHERE origin IS NULL AND seq > ? ORDER BY seq',
     [pushedSeq],
@@ -211,9 +211,40 @@ async function localChanges(db: Db, pushedSeq: number): Promise<Change[]> {
   const changes: Change[] = []
   for (const l of lines) {
     const data = l.deleted ? null : await readSnapshot(db, l.entity, l.key)
+    if (planKeys && !(await changeBelongsToPlan(db, l.entity, l.key, data, planKeys))) continue
     changes.push({ entity: l.entity, key: l.key, changedAt: l.changed_at, deleted: data === null, data })
   }
   return changes
+}
+
+async function changeBelongsToPlan(
+  db: Db,
+  entity: Entity,
+  key: string,
+  data: import('./protocol').Snapshot | null,
+  planKeys: string[],
+): Promise<boolean> {
+  if (entity === 'plan') return planKeys.includes(key)
+  const itemKey = entity === 'item'
+    ? key
+    : entity === 'itemTag' || entity === 'flashcard'
+      ? key.substring(0, key.indexOf('|'))
+      : typeof data?.itemKey === 'string'
+        ? data.itemKey
+        : await db.first<{ key: string }>(
+          entity === 'link'
+            ? 'SELECT i.external_id AS key FROM item_link x JOIN learning_item i ON i.id = x.item_id WHERE x.external_id = ?'
+            : entity === 'timeLog'
+              ? 'SELECT i.external_id AS key FROM time_log x JOIN learning_item i ON i.id = x.item_id WHERE x.external_id = ?'
+              : 'SELECT i.external_id AS key FROM learning_item i WHERE i.external_id = ?',
+          [key],
+        ).then((row) => row?.key) ?? null
+  if (!itemKey) return false
+  const plan = await db.first<{ key: string }>(
+    'SELECT p.external_id AS key FROM learning_item i JOIN learning_plan p ON p.id = i.plan_id WHERE i.external_id = ?',
+    [itemKey],
+  )
+  return plan !== null && plan !== undefined && planKeys.includes(plan.key)
 }
 
 /** Number of local changes waiting to be synced (shown on the Sync button). */
@@ -250,11 +281,12 @@ export async function syncNow(
   transport: Transport,
   deviceName: string | null = null,
   onProgress?: (p: SyncProgress) => void,
+  planKeys: string[] | null = null,
 ): Promise<SyncReport> {
   const active = activeSyncs.get(db)
   if (active) return active
 
-  const run = performSync(db, transport, deviceName, onProgress)
+  const run = performSync(db, transport, deviceName, onProgress, planKeys)
   activeSyncs.set(db, run)
   try {
     return await run
@@ -268,6 +300,7 @@ async function performSync(
   transport: Transport,
   deviceName: string | null,
   onProgress?: (p: SyncProgress) => void,
+  planKeys: string[] | null = null,
 ): Promise<SyncReport> {
   const cfg = await readConfig(db)
   if (!cfg.url || !cfg.token) throw new SyncError('Pair with your computer first (Sync → Pair).', 'not-paired')
@@ -275,13 +308,15 @@ async function performSync(
   // starting fresh: push nothing, pull everything, and replace the local data with it
   const rebuild = cfg.rebuild
   const pushedUpTo = await maxSeq(db)
-  const changes = rebuild ? [] : await localChanges(db, cfg.pushedSeq)
+  const changes = rebuild ? [] : await localChanges(db, cfg.pushedSeq, planKeys)
   const report: SyncReport = { pushed: changes.length, pulled: 0, appliedOnServer: 0, skipped: [], conflicts: [], reset: false, rebuilt: false, pages: 0 }
 
   let request: SyncRequest = {
     protocol: PROTOCOL, deviceId: cfg.deviceId, deviceName,
     epoch: rebuild ? null : cfg.serverEpoch, since: rebuild ? 0 : cfg.since, clientNow: nowIso(), changes,
+    ...(planKeys ? { planKeys } : {}),
   }
+  let deferred: Change[] = []
   for (;;) {
     const res = await transport<SyncResponse>(`${cfg.url}/api/sync`, { method: 'POST', token: cfg.token, body: request })
     if (res.protocol !== PROTOCOL) throw new SyncError('The computer answered with another sync protocol version.', 'protocol')
@@ -294,19 +329,37 @@ async function performSync(
         await wipe(db)
       }
       const before = await maxSeq(db)
-      const outcome = await applyServerChanges(db, res.changes, first && (res.reset || rebuild) ? 0 : pushedUpTo)
+      const combined = [...deferred, ...res.changes].filter((change, index, all) =>
+        all.findIndex((candidate) => candidate.entity === change.entity && candidate.key === change.key) === index)
+      const outcome = await applyServerChanges(db, combined, first && (res.reset || rebuild) ? 0 : pushedUpTo)
+      deferred = outcome.skipped
+        .filter((skip) => skip.reason === 'PARENT_DELETED' || skip.reason === 'PLAN_DELETED')
+        .map((skip) => combined.find((change) => change.entity === skip.entity && change.key === skip.key))
+        .filter((change): change is Change => change !== undefined)
       // what came from the server is not ours to push back
-      await db.run("UPDATE sync_change SET origin = 'server' WHERE seq > ?", [before])
+      if (planKeys) {
+        for (const change of changes) {
+          await db.run("UPDATE sync_change SET origin = 'server' WHERE origin IS NULL AND entity = ? AND key = ?", [change.entity, change.key])
+        }
+      } else {
+        await db.run("UPDATE sync_change SET origin = 'server' WHERE seq > ?", [before])
+      }
       report.pulled += outcome.applied
-      report.skipped.push(...outcome.skipped)
+      report.skipped.push(...outcome.skipped.filter((skip) =>
+        skip.reason !== 'PARENT_DELETED' && skip.reason !== 'PLAN_DELETED'))
       if (first) {
         report.appliedOnServer = res.applied
         report.skipped.push(...res.skipped)
         report.conflicts.push(...res.conflicts)
-        await setMeta(db, K.pushedSeq, String(first && (res.reset || rebuild) ? await maxSeq(db) : pushedUpTo))
+        if (planKeys) {
+          // A plan-only sync must not mark unrelated local changes or advance the global cursor.
+          await setMeta(db, K.pushedSeq, String(cfg.pushedSeq))
+        } else {
+          await setMeta(db, K.pushedSeq, String(first && (res.reset || rebuild) ? await maxSeq(db) : pushedUpTo))
+        }
       }
       if (!res.more) {
-        await setMeta(db, K.since, String(res.cursor))
+        if (!planKeys) await setMeta(db, K.since, String(res.cursor))
         await setMeta(db, K.serverEpoch, res.epoch)
         await setMeta(db, K.lastSyncAt, nowIso())
         await setMeta(db, K.historyUrl, cfg.url)

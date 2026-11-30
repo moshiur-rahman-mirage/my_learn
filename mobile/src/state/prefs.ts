@@ -26,7 +26,7 @@ export interface Prefs {
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'system',
-  accent: 'teal',
+  accent: 'green',
   readingFont: 'serif',
   textScale: 1,
   lineHeight: 1.7,

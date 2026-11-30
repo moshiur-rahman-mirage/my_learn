@@ -1,0 +1,1594 @@
+{
+  "format": "learning-tracker-plan",
+  "version": 1,
+  "exportedAt": "2026-11-29T06:36:32Z",
+  "plan": {
+    "name": "Software Architect Learning Plan",
+    "status": "ACTIVE",
+    "createdAt": "2026-11-10T02:55:01.249Z",
+    "description": "A senior-level software architecture roadmap with original explanations, practical examples, benefits, trade-offs, architect practices, and exercises across architecture fundamentals, engineering principles, software styles, security, data, integration, networks, operations, delivery, and enterprise platforms. Compare legacy and overlapping topics by their underlying concepts and verify current vendor product lifecycle before adoption."
+  },
+  "items": [
+    {
+      "id": "17c594c4-aa9f-4e2e-97f3-c0da31a74991",
+      "type": "MODULE",
+      "name": "Phase 1 — Understand the Basics",
+      "description": "What architecture is and what an architect does",
+      "completed": false,
+      "createdAt": "2026-11-10T02:55:01.254Z",
+      "children": [
+        {
+          "id": "128a8e9c-42f7-41f6-a067-af3e4316d249",
+          "type": "MODULE",
+          "name": "Software Architecture",
+          "description": "How an application is built: components, interactions and environment",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.258Z",
+          "children": [
+            {
+              "id": "6b6dcd5f-a6e9-48ee-b159-a207e0a0d4f8",
+              "type": "TOPIC",
+              "name": "What is Software Architecture",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.259Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# What is Software Architecture\n\n## Explanation\n\nArchitecture is the set of structures, boundaries, and consequential decisions that shape a system?s behavior and quality attributes over time. It includes runtime, deployment, data, and team-facing structures?not just diagrams or framework choice.\n\n## Example\n\nA payments platform uses synchronous authorization for immediate decisions but records settlement asynchronously; the design makes latency, recovery, and reconciliation explicit.\n\n## Pros\n\nA clear architecture creates shared reasoning about change, quality goals, and risk.\n\n## Cons and limitations\n\nArchitecture is not a one-time blueprint; overdesign, fashionable patterns, or treating diagrams as truth can slow delivery.\n\n## Senior architect practice\n\nDescribe users, dependencies, boundaries, quality attributes, and important decisions. Revisit the model when evidence changes.\n\n## Practice prompt\n\nIdentify three decisions that most constrain future change in a system you know and state the requirement behind each.\n"
+              }
+            },
+            {
+              "id": "f966a99f-28ba-4f75-9c67-da9100402c14",
+              "type": "TOPIC",
+              "name": "What is a Software Architect",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.260Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# What is a Software Architect\n\n## Explanation\n\nA software architect enables a coherent, secure, operable system by guiding consequential decisions and helping teams own implementation. It is an accountability, not necessarily a job title or sole design authority.\n\n## Example\n\nFor a multi-team migration, the architect sets boundary and compatibility principles, facilitates options and risks, and lets teams design within guardrails.\n\n## Pros\n\nGood architecture leadership aligns teams around outcomes while preserving delivery autonomy.\n\n## Cons and limitations\n\nA central architect can become a bottleneck; local ownership without shared constraints can fragment the system.\n\n## Senior architect practice\n\nClarify decision ownership, build trust with delivery and operations, and review outcomes rather than preferences.\n\n## Practice prompt\n\nMap a recent design decision to its owner, affected teams, evidence, and follow-up signal.\n"
+              }
+            },
+            {
+              "id": "bafaa315-d2f2-43af-b3ed-00afad9e9b3b",
+              "type": "TOPIC",
+              "name": "Levels of Architecture",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.261Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Levels of Architecture\n\n## Explanation\n\nArchitecture can be reasoned about at enterprise, portfolio, solution, application, and component scopes. These are overlapping views, not a mandatory hierarchy or claim that one person designs all levels.\n\n## Example\n\nA shared identity capability is an enterprise concern; a customer-onboarding solution composes it across systems; an application defines its internal modules.\n\n## Pros\n\nExplicit scope distinguishes strategic constraints from implementation choices.\n\n## Cons and limitations\n\nRigid level definitions create hand-offs; one concern may need coordinated decisions across levels.\n\n## Senior architect practice\n\nFor each decision state scope, owner, impacted systems, and delegated choices.\n\n## Practice prompt\n\nShow how one architectural concern changes across enterprise, solution, application, and component scopes.\n"
+              }
+            },
+            {
+              "id": "c508da4a-0865-4405-8557-e8a4344cdfe8",
+              "type": "TOPIC",
+              "name": "Application Architecture",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.262Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Application Architecture\n\n## Explanation\n\nApplication architecture defines one application's responsibilities, internal boundaries, dependencies, runtime behavior, and deployment shape. It connects workflows to qualities such as security, resilience, accessibility, and performance.\n\n## Example\n\nAn order application separates pricing, lifecycle, and payment integration behind interfaces while starting as one modular service.\n\n## Pros\n\nIntentional boundaries make changes easier to test, assign, and evolve.\n\n## Cons and limitations\n\nLayer diagrams can hide shared state, cyclic dependencies, or unowned operations.\n\n## Senior architect practice\n\nDocument context, components, data ownership, critical flows, failure behavior, and deployment; automate boundary checks.\n\n## Practice prompt\n\nTrace one user request through the components, stores, and external calls of an application you know.\n"
+              }
+            },
+            {
+              "id": "5db15101-4746-45cf-81d7-edc85fadce00",
+              "type": "TOPIC",
+              "name": "Solution Architecture",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.264Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Solution Architecture\n\n## Explanation\n\nSolution architecture coordinates applications, data, integrations, processes, and operational responsibilities to meet a business outcome. It covers both target design and a feasible transition from current systems.\n\n## Example\n\nA claims workflow combines a portal, policy system, document store, and payment provider; specify ownership, identity propagation, retries, and recovery.\n\n## Pros\n\nA whole-solution view reveals cross-system gaps and duplicated capabilities.\n\n## Cons and limitations\n\nLarge diagrams disconnected from delivery or synchronized assumptions about system timelines quickly become misleading.\n\n## Senior architect practice\n\nMaintain context and interaction views, data ownership, quality requirements, deployment constraints, and migration increments.\n\n## Practice prompt\n\nFor one workflow across three systems, identify ownership and failure/recovery at every boundary.\n"
+              }
+            },
+            {
+              "id": "8ae8240e-b4b8-403d-99ad-9aed70238ec5",
+              "type": "TOPIC",
+              "name": "Enterprise Architecture",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.265Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Enterprise Architecture\n\n## Explanation\n\nEnterprise architecture connects business capabilities, processes, information, applications, and technology. It guides investment and change while respecting local product needs and regulatory obligations.\n\n## Example\n\nA portfolio review finds five teams implementing customer identity independently; a shared capability is funded after comparing migration cost, ownership, and product differences.\n\n## Pros\n\nA portfolio view exposes duplication, strategic dependencies, and retirement opportunities.\n\n## Cons and limitations\n\nMaps become stale and governance can become approval theater or a universal-platform mandate.\n\n## Senior architect practice\n\nKeep models decision-focused and owned; tie target states to funded roadmaps, measures, exceptions, and retirement plans.\n\n## Practice prompt\n\nMap one capability's owner, data, applications, risks, and measurable improvement opportunity.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ef846285-9aed-4f83-b09d-2a2bcca3580c",
+          "type": "MODULE",
+          "name": "Responsibilities",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.266Z",
+          "children": [
+            {
+              "id": "fd880941-2258-4f7e-b0fa-e2028a90281e",
+              "type": "TOPIC",
+              "name": "Tech Decisions",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.267Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Tech Decisions\n\n## Explanation\n\nTechnical decisions select or constrain technologies, interfaces, deployment, data, and operations. Compare alternatives against requirements, constraints, uncertainty, lifecycle cost, and reversibility.\n\n## Example\n\nA team compares database options using query patterns, consistency, operations skills, restore objectives, growth, and a prototype.\n\n## Pros\n\nDecision records preserve rationale and expose assumptions early.\n\n## Cons and limitations\n\nAnalysis can be disproportionate to risk; logs without owners or review triggers become dead documentation.\n\n## Senior architect practice\n\nSeparate facts from assumptions, time-box investigation, record alternatives, and define evidence for reconsideration.\n\n## Practice prompt\n\nWrite a decision record for a real choice, with alternatives and a concrete revisit trigger.\n"
+              }
+            },
+            {
+              "id": "0d420b00-b512-4086-a005-93342b3c6f1e",
+              "type": "TOPIC",
+              "name": "Design & Architecture Decisions",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.268Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Design & Architecture Decisions\n\n## Explanation\n\nDesign decisions shape structures and interactions; architecture decisions are those with significant cross-cutting impact or costly reversal. Classify by impact and reversibility, not labels alone.\n\n## Example\n\nA local validation algorithm stays with its team; a company-wide event schema needs compatibility and ownership rules.\n\n## Pros\n\nProportional governance keeps routine implementation fast and reviews high-impact choices.\n\n## Cons and limitations\n\nCalling every preference architecture creates bureaucracy; missing a cross-team contract creates expensive coordination.\n\n## Senior architect practice\n\nDefine decision classes, rights, consultation, records, and escalation with delivery teams.\n\n## Practice prompt\n\nClassify five recent decisions by impact and reversibility, then choose a suitable process.\n"
+              }
+            },
+            {
+              "id": "3620cc4a-d870-49ee-bdbb-9f166a4c259e",
+              "type": "TOPIC",
+              "name": "Requirements Elicitation",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.269Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Requirements Elicitation\n\n## Explanation\n\nElicitation discovers stakeholder goals, workflows, constraints, quality attributes, risks, and success measures. Convert vague requests into testable scenarios and explicit trade-offs.\n\n## Example\n\nFor 'search must be fast,' ask which users, data volume, percentile latency, peak load, freshness, and degraded-mode behavior matter.\n\n## Pros\n\nSpecific requirements improve design, acceptance criteria, and prioritization.\n\n## Cons and limitations\n\nStakeholders may not know needs in advance; exhaustive upfront specification becomes stale and suppresses learning.\n\n## Senior architect practice\n\nUse interviews, observation, prototypes, and measurable scenarios; distinguish constraints from preferences.\n\n## Practice prompt\n\nTurn a vague request into a quality scenario with actor, stimulus, context, response, and target.\n"
+              }
+            },
+            {
+              "id": "60e3933f-ecfa-4afc-9ef5-75fcdd5026a8",
+              "type": "TOPIC",
+              "name": "Documentation",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.271Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Documentation\n\n## Explanation\n\nArchitecture documentation helps a defined audience understand context, structure, decisions, risks, and operations. Use views suited to questions; no single diagram captures every concern.\n\n## Example\n\nAn on-call engineer uses a deployment view and runbook; a product leader uses a capability context and migration milestones.\n\n## Pros\n\nGood documentation supports onboarding, incident response, and decision context.\n\n## Cons and limitations\n\nIt decays without ownership; excess detail obscures decisions.\n\n## Senior architect practice\n\nGive artifacts an audience, owner, source of truth, and review trigger; generate views from code where practical.\n\n## Practice prompt\n\nAsk a newcomer to answer a real question from system docs, then fix the most important gap.\n"
+              }
+            },
+            {
+              "id": "2918c580-728f-4adf-bf8b-3874efe34750",
+              "type": "TOPIC",
+              "name": "Enforcing Standards",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.272Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Enforcing Standards\n\n## Explanation\n\nStandards establish a minimum for security, interoperability, supportability, and consistency. Enforcement combines rationale, automated checks, supported defaults, and a safe exception path.\n\n## Example\n\nA platform template enables approved logging and identity by default; CI blocks secrets while an exception supports a legacy integration.\n\n## Pros\n\nStandards reduce repetitive decisions and prevent known failure classes.\n\n## Cons and limitations\n\nOne-size rules constrain legitimate needs; manual review of every deviation creates bottlenecks.\n\n## Senior architect practice\n\nPrefer paved roads and automated guardrails; measure adoption and friction; expire exceptions unless renewed.\n\n## Practice prompt\n\nReplace one manual standard approval with an automated check without weakening its intent.\n"
+              }
+            },
+            {
+              "id": "000878c4-463e-4121-ae78-c5f59a15b089",
+              "type": "TOPIC",
+              "name": "Collaborate with Others",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.273Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Collaborate with Others\n\n## Explanation\n\nArchitecture is cross-functional: product, engineering, security, data, operations, finance, legal, and users hold different evidence. Collaboration integrates that evidence without requiring consensus on every detail.\n\n## Example\n\nA data-retention design includes legal obligations, product recovery, security deletion, and backup behavior.\n\n## Pros\n\nEarly collaboration exposes incompatible assumptions and produces deliverable designs.\n\n## Cons and limitations\n\nUnstructured consultation diffuses accountability; late consultation makes change costly.\n\n## Senior architect practice\n\nIdentify decision owner, required input, and deadline; share concise options and publish outcomes.\n\n## Practice prompt\n\nFor a current decision, list who decides, advises, implements, and needs to know.\n"
+              }
+            },
+            {
+              "id": "02f0a44a-7e3e-4800-a86e-5285d1377570",
+              "type": "TOPIC",
+              "name": "Consult & Coach Developers",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.274Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Consult & Coach Developers\n\n## Explanation\n\nConsulting helps teams reason through decisions; coaching builds their ability to decide in future. Contribute expertise without permanently taking implementation ownership.\n\n## Example\n\nA team proposes a shared database; the architect asks about data ownership and failure coupling, then helps test a safer boundary.\n\n## Pros\n\nCoaching spreads judgment and reduces dependence on one expert.\n\n## Cons and limitations\n\nAdvice without context can seem like an order; excessive intervention undermines ownership.\n\n## Senior architect practice\n\nAsk before prescribing, explain constraints, pair on a design, and agree who owns the next decision.\n\n## Practice prompt\n\nWrite three questions that would help a team reason through a design you could otherwise decide for it.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "51bcc4a7-8243-4d7f-9992-619fa737a70c",
+          "type": "MODULE",
+          "name": "Important Skills to Learn",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.275Z",
+          "children": [
+            {
+              "id": "ecafa4e6-740c-4163-9caf-47a36e6b1eaf",
+              "type": "TOPIC",
+              "name": "Design & Architecture",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.276Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Design & Architecture\n\n## Explanation\n\nDesign combines decomposition, interfaces, data ownership, runtime, deployment, and quality attributes. Start from constraints and scenarios; use the simplest structure that meets them and can evolve safely.\n\n## Example\n\nA team starts with a modular monolith and explicit APIs rather than services before independent scaling is needed.\n\n## Pros\n\nA coherent design makes change impact and operational responsibilities understandable.\n\n## Cons and limitations\n\nElegant abstractions may not match real change; premature distribution adds latency and coordination.\n\n## Senior architect practice\n\nEvaluate use cases, quality scenarios, team boundaries, and operational maturity; test assumptions with evidence.\n\n## Practice prompt\n\nCompare two designs for a real change and identify which future changes each makes cheaper.\n"
+              }
+            },
+            {
+              "id": "cecab257-93b8-4eec-bcff-401a05a62e97",
+              "type": "TOPIC",
+              "name": "Decision Making",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.277Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Decision Making\n\n## Explanation\n\nDecision-making balances evidence, uncertainty, impact, and reversibility. Decide locally for low risk; seek broader review for shared contracts, safety, compliance, or large sunk cost.\n\n## Example\n\nA reversible UI library choice stays with a product team; a regulated identity standard gets security and legal review.\n\n## Pros\n\nProportional decisions preserve speed while scrutinizing irreversible choices.\n\n## Cons and limitations\n\nConsensus can conceal accountability; one expert's confidence can crowd out evidence.\n\n## Senior architect practice\n\nName owner, deadline, constraints, options, confidence, risks, and revisit trigger; invite dissent.\n\n## Practice prompt\n\nScore an unresolved decision by impact, reversibility, uncertainty, and delay cost.\n"
+              }
+            },
+            {
+              "id": "a3854c26-83b9-4efb-89b5-5d54a736a301",
+              "type": "TOPIC",
+              "name": "Simplifying Things",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.278Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Simplifying Things\n\n## Explanation\n\nSimplification removes unnecessary concepts, dependencies, states, and operational burden while preserving required behavior. It is not minimizing code or ignoring genuine domain complexity.\n\n## Example\n\nA team replaces a custom workflow engine for two stable transitions with explicit state changes and an audit log.\n\n## Pros\n\nFewer moving parts improve comprehension, testing, recovery, and delivery.\n\n## Cons and limitations\n\nPremature simplification can erase domain distinctions or create hidden coupling.\n\n## Senior architect practice\n\nDistinguish essential from accidental complexity and simplify incrementally with behavior tests and rollback.\n\n## Practice prompt\n\nChoose an abstraction that adds more concepts than value and propose a safe experiment to remove it.\n"
+              }
+            },
+            {
+              "id": "4739d1a5-75fe-4688-b8b7-09fa1a6a5ea7",
+              "type": "TOPIC",
+              "name": "How to Code",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.279Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# How to Code\n\n## Explanation\n\nArchitects need hands-on fluency to assess feasibility, read code and telemetry, prototype risk, and understand abstractions?not to control every implementation.\n\n## Example\n\nA spike measures memory, retries, and visibility for a proposed streaming design under representative load.\n\n## Pros\n\nCoding grounds architecture in real toolchains and reveals hidden complexity.\n\n## Cons and limitations\n\nAn architect who stops coding can detach from reality; one who writes critical code can become a bottleneck.\n\n## Senior architect practice\n\nStay current through reviews, prototypes, pairing, and incidents while keeping production teams as code owners.\n\n## Practice prompt\n\nBuild a small vertical slice and record what the code revealed that the diagram missed.\n"
+              }
+            },
+            {
+              "id": "6d55d775-9d99-4d05-b11c-c250d505fa12",
+              "type": "TOPIC",
+              "name": "Documentation",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.280Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Documentation\n\n## Explanation\n\nArchitectural writing makes complex decisions navigable for its readers and distinguishes facts, assumptions, decisions, consequences, and open questions.\n\n## Example\n\nAn executive summary gives outcome and cost; its linked ADR gives engineers options and operational consequences.\n\n## Pros\n\nClear writing scales communication asynchronously and preserves rationale.\n\n## Cons and limitations\n\nExcess detail costs maintenance; polished prose can still hide ownership or action.\n\n## Senior architect practice\n\nLead with the decision, use diagrams to clarify relationships, and link artifacts to code and owners.\n\n## Practice prompt\n\nReduce a long design discussion to its decision, two options, key trade-off, and next action.\n"
+              }
+            },
+            {
+              "id": "e255177a-7c1f-4309-b979-7035a6f28abe",
+              "type": "TOPIC",
+              "name": "Communication",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.281Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Communication\n\n## Explanation\n\nArchitecture communication adapts evidence and detail to an audience while keeping trade-offs consistent. It includes listening, facilitation, negotiation, and communicating uncertainty.\n\n## Example\n\nExplain a database migration to engineers through locking and rollback, and to executives through customer risk and investment.\n\n## Pros\n\nAudience-aware communication improves alignment and surfaces disagreement.\n\n## Cons and limitations\n\nOversimplifying or overwhelming an audience leads to poor decisions; persuasion without listening erodes trust.\n\n## Senior architect practice\n\nState audience, decision, evidence, confidence, and consequences; check understanding and invite counterarguments.\n\n## Practice prompt\n\nExplain one design choice to an engineer and business stakeholder without changing its factual claims.\n"
+              }
+            },
+            {
+              "id": "6ca0b649-b059-4f81-9b21-842fe6ce98e1",
+              "type": "TOPIC",
+              "name": "Estimate and Evaluate",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.282Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Estimate and Evaluate\n\n## Explanation\n\nEstimate ranges, uncertainty, dependencies, and lifecycle effects rather than false precision. Evaluate with prototypes, benchmarks, cost models, and operational evidence.\n\n## Example\n\nA migration estimate separates discovery, compatibility, conversion, dual running, rollback, and unknown dependencies.\n\n## Pros\n\nExplicit uncertainty improves planning and identifies high-value experiments.\n\n## Cons and limitations\n\nEarly ranges can be mistaken for commitments; microbenchmarks may not represent production.\n\n## Senior architect practice\n\nState assumptions and confidence drivers, validate critical constraints, and update estimates as evidence arrives.\n\n## Practice prompt\n\nEstimate a change with a range, three uncertainties, and the cheapest useful test for each.\n"
+              }
+            },
+            {
+              "id": "9390bb6f-4f5b-4338-b686-c58bbcb974ca",
+              "type": "TOPIC",
+              "name": "Balance",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.283Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Balance\n\n## Explanation\n\nArchitects balance security, reliability, speed, cost, usability, and adaptability under real constraints. There is rarely a universally optimal design.\n\n## Example\n\nA low-risk report may tolerate stale reads; account balances need stronger correctness and reconciliation.\n\n## Pros\n\nExplicit trade-offs prevent accidental optimization for one metric at customer expense.\n\n## Cons and limitations\n\nA vague 'balanced' design may satisfy no quality; optimizing hypothetical futures wastes resources.\n\n## Senior architect practice\n\nPrioritize quality attributes by scenario and risk; document what the design does not optimize.\n\n## Practice prompt\n\nRank a system's three key quality attributes and explain the intentional compromise.\n"
+              }
+            },
+            {
+              "id": "831908c6-a567-4702-80c0-ce2c821cf6ea",
+              "type": "TOPIC",
+              "name": "Consult & Coach",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.285Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Consult & Coach\n\n## Explanation\n\nConsulting gives expertise for a decision; coaching strengthens others' reasoning. Choose direct guidance when risk is urgent and questions when ownership and learning matter.\n\n## Example\n\nState a mandatory security control during a review; ask the team to compare failure isolation for a routine design.\n\n## Pros\n\nTogether these practices grow capability while keeping constraints clear.\n\n## Cons and limitations\n\nCoaching can feel evasive when a direct answer is needed; directive advice creates dependence.\n\n## Senior architect practice\n\nClarify your role, explain mandatory constraints, and hand the decision back with an owner.\n\n## Practice prompt\n\nRevisit a consultation and decide whether you should coach, advise, or decide directly.\n"
+              }
+            },
+            {
+              "id": "84b3700b-bb09-4f51-8c4d-8c56e3b72ef7",
+              "type": "TOPIC",
+              "name": "Marketing Skills",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.286Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Marketing Skills\n\n## Explanation\n\nFor an architect, marketing means communicating value, adoption path, and trade-offs of technical capabilities, not advertising. Connect an internal platform proposal to a customer or delivery problem.\n\n## Example\n\nA platform team earns adoption by showing that it cuts environment setup from days to minutes and supporting early teams.\n\n## Pros\n\nA credible value narrative helps secure sponsorship and sustained investment.\n\n## Cons and limitations\n\nOverselling benefits or hiding migration and support costs damages trust; a platform may lack real demand.\n\n## Senior architect practice\n\nState users, problem, measurable outcome, adoption cost, support model, and evidence; treat adoption as feedback.\n\n## Practice prompt\n\nWrite a value proposition for an architecture initiative, with a measurable outcome and its strongest limitation.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6e26a4d3-f0da-44b1-b1c3-684eaa51a8bc",
+      "type": "MODULE",
+      "name": "Phase 2 — Technical Skills",
+      "description": "Languages, principles and tooling",
+      "completed": false,
+      "createdAt": "2026-11-10T02:55:01.287Z",
+      "children": [
+        {
+          "id": "7bf1c745-c30a-4e58-9512-e5fe3640626f",
+          "type": "MODULE",
+          "name": "Programming Languages",
+          "description": "Be proficient in at least one or two",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.288Z",
+          "children": [
+            {
+              "id": "4e4a17f7-88bd-4f74-aee4-453af0c067a3",
+              "type": "TOPIC",
+              "name": "Java / Kotlin / Scala",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.289Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Java / Kotlin / Scala\n\n## Explanation\n\nThese JVM languages share a runtime but differ in type systems, syntax, interoperability, tooling, and idioms. Evaluate libraries, runtime behavior, team skills, deployment, and support?not language features alone.\n\n## Example\n\nA team chooses Kotlin for a new service because it interoperates with its Java estate, then validates framework and build-tool compatibility.\n\n## Pros\n\nJVM maturity, broad libraries, and language choice within one runtime support gradual adoption.\n\n## Cons and limitations\n\nMultiple languages increase hiring and operational complexity; JVM memory and startup behavior need workload-specific evaluation.\n\n## Senior architect practice\n\nAssess ecosystem maturity, compatibility, performance, observability, upgrade cadence, and ownership before standardizing.\n\n## Practice prompt\n\nCompare two JVM language options using team expertise, ecosystem, runtime, and maintenance criteria.\n"
+              }
+            },
+            {
+              "id": "071f8ced-5885-4b8f-b66f-9d63a21828ee",
+              "type": "TOPIC",
+              "name": "Python",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.290Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Python\n\n## Explanation\n\nPython favors readable, productive development and has strong automation, data, and service ecosystems. Its runtime and packaging affect concurrency, performance, and deployment.\n\n## Example\n\nA data API uses Python inference libraries, while CPU-heavy transformation is measured and moved to an optimized extension or worker.\n\n## Pros\n\nFast iteration and a rich package ecosystem suit many production workloads.\n\n## Cons and limitations\n\nDynamic typing and dependency sprawl raise defect and supply-chain risk; CPU throughput may need careful scaling.\n\n## Senior architect practice\n\nStandardize supported interpreters, locked dependencies, security scanning, useful type checking, and runtime measurements.\n\n## Practice prompt\n\nTrace a Python dependency from development to production and identify compatibility, patching, and performance risks.\n"
+              }
+            },
+            {
+              "id": "0bab8244-af10-4e86-9cc7-560a4d26dc28",
+              "type": "TOPIC",
+              "name": "Ruby",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.291Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Ruby\n\n## Explanation\n\nRuby emphasizes expressive syntax and productivity, commonly through mature web frameworks. Evaluate framework conventions, dependency health, scaling, and support capability.\n\n## Example\n\nA team keeps a stable Rails application while extracting only its independently scaling image-processing workload.\n\n## Pros\n\nMature conventions and frameworks can deliver business applications quickly.\n\n## Cons and limitations\n\nImplicit behavior and gem dependencies complicate upgrades or diagnosis when conventions are poorly understood.\n\n## Senior architect practice\n\nInspect framework lifecycle, supported runtime versions, dependency maintenance, tests, and production profiling.\n\n## Practice prompt\n\nFor an upgrade, identify framework hooks, native dependencies, and tests required to control risk.\n"
+              }
+            },
+            {
+              "id": "b0fe8dd1-cfc1-4886-a035-e04a1112ebb1",
+              "type": "TOPIC",
+              "name": "Go",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.292Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Go\n\n## Explanation\n\nGo is compiled, has a small language surface and strong tooling, and supports concurrent services. Suitability depends on workload, ecosystem, and error-handling needs.\n\n## Example\n\nA network proxy handles concurrent connections; load-test memory, tail latency, and graceful shutdown under deployment churn.\n\n## Pros\n\nSimple deployment artifacts and approachable concurrency can ease operations.\n\n## Cons and limitations\n\nRepetitive code can grow; concurrency still needs cancellation, backpressure, and lifecycle management.\n\n## Senior architect practice\n\nEvaluate context propagation, dependency support, observability, and shutdown behavior?not just throughput.\n\n## Practice prompt\n\nReview a Go service for unbounded goroutines and missing cancellation or timeout propagation.\n"
+              }
+            },
+            {
+              "id": "b0e9dc97-9f74-4610-98a6-74204c07d130",
+              "type": "TOPIC",
+              "name": "JavaScript / TypeScript",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.293Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# JavaScript / TypeScript\n\n## Explanation\n\nJavaScript is native to browsers and also runs on servers; TypeScript adds static analysis erased at runtime. Browser, server, and build environments have different security and performance boundaries.\n\n## Example\n\nA team shares validation schemas between client and API but treats server authorization as authoritative and runtime-validates input.\n\n## Pros\n\nA broad ecosystem and shared language reduce context switching; TypeScript catches many interface errors early.\n\n## Cons and limitations\n\nTypes do not validate untrusted runtime data; toolchain churn complicates builds and supply-chain security.\n\n## Senior architect practice\n\nDefine runtime boundaries, validate inputs, manage package risk, and assess rendering, bundle size, and server execution separately.\n\n## Practice prompt\n\nReplace a TypeScript boundary that trusts a type assertion with explicit runtime validation.\n"
+              }
+            },
+            {
+              "id": "eaefc657-60d1-47da-84fd-a11549e12ca5",
+              "type": "TOPIC",
+              "name": ".NET Framework Based",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.295Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# .NET Framework Based\n\n## Explanation\n\nThe .NET ecosystem includes multiple runtimes; legacy .NET Framework differs from modern cross-platform .NET. Distinguish compatibility, support lifecycle, deployment, and libraries before planning a migration.\n\n## Example\n\nA Windows-only integration depends on .NET Framework; a new cross-platform service targets supported .NET after verifying package compatibility.\n\n## Pros\n\nThe ecosystem offers mature tooling, enterprise libraries, and strong platform integration.\n\n## Cons and limitations\n\nConfusing runtime generations creates unsupported deployments; vendor-specific dependencies constrain portability.\n\n## Senior architect practice\n\nInventory target frameworks and packages, confirm support dates, test migrations, and standardize build and patch processes.\n\n## Practice prompt\n\nFor an application, identify its target runtime, support status, platform constraints, and safest modernization step.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fedc6b5d-17d4-4697-98f0-342ff1506fa0",
+          "type": "MODULE",
+          "name": "Patterns & Design Principles",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.295Z",
+          "children": [
+            {
+              "id": "4361102e-c924-43a1-8488-9cc8c84a7e4f",
+              "type": "TOPIC",
+              "name": "OOP",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.296Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# OOP\n\n## Explanation\n\nObject-oriented programming models behavior and state through objects, encapsulation, and composition or inheritance. Its value is controlling change behind meaningful interfaces, not making every noun a class.\n\n## Example\n\nA payment policy interface supports card and bank transfer while the transaction workflow depends on the contract.\n\n## Pros\n\nEncapsulation and polymorphism can localize variation when boundaries are well chosen.\n\n## Cons and limitations\n\nDeep inheritance, mutable shared objects, and excessive indirection obscure behavior and testing.\n\n## Senior architect practice\n\nPrefer composition for independent behavior, keep invariants near owned state, and make dependencies visible.\n\n## Practice prompt\n\nIdentify an inheritance tree that could use composition; state what change improves and what complexity remains.\n"
+              }
+            },
+            {
+              "id": "0c32f189-7a86-4719-ac0b-59043ce2d45f",
+              "type": "TOPIC",
+              "name": "SOLID",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.297Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# SOLID\n\n## Explanation\n\nSOLID summarizes object-design heuristics: single responsibility, open/closed, substitutability, interface segregation, and dependency inversion. Treat them as prompts for managing change, not laws requiring extra abstractions.\n\n## Example\n\nA report service depends on a small storage port, enabling a test fake and alternate backend without exposing database details.\n\n## Pros\n\nJudicious use reduces coupling and isolates change.\n\n## Cons and limitations\n\nLiteral use creates interface proliferation, speculative extension points, and fragmented code.\n\n## Senior architect practice\n\nTie each abstraction to real variation, testability, or ownership; remove indirection that no longer earns its cost.\n\n## Practice prompt\n\nApply one SOLID principle to a concrete scenario and describe the complexity it introduces.\n"
+              }
+            },
+            {
+              "id": "0685502a-df54-4811-a5c1-787521f30730",
+              "type": "TOPIC",
+              "name": "MVC, MVP, MVVM",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.298Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# MVC, MVP, MVVM\n\n## Explanation\n\nMVC, MVP, and MVVM separate presentation from application or domain behavior in different ways. Framework names vary; decide where state, interaction, rendering, and side effects belong.\n\n## Example\n\nA mobile screen renders declaratively, validates through a view model, and persists via an application service rather than UI-to-SQL callbacks.\n\n## Pros\n\nClear presentation boundaries improve testing, parallel work, and reuse of domain behavior.\n\n## Cons and limitations\n\nOver-layering small screens adds indirection; framework conventions blur textbook definitions.\n\n## Senior architect practice\n\nChoose a pattern suited to the UI framework, make state transitions explicit, and test behavior without rendering where practical.\n\n## Practice prompt\n\nTrace a user action through a UI feature and identify which layer owns state, validation, and persistence.\n"
+              }
+            },
+            {
+              "id": "57967b36-9500-4b26-a568-8c19658c3352",
+              "type": "TOPIC",
+              "name": "CQRS, Eventual Consistency",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.299Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# CQRS, Eventual Consistency\n\n## Explanation\n\nCQRS separates command handling from queries when needs materially differ; eventual consistency allows projections to converge after a delay. They are distinct ideas, not a required bundle.\n\n## Example\n\nAn order writes a reservation transactionally and updates search asynchronously; the UI exposes pending confirmation and reconciliation.\n\n## Pros\n\nSeparate models can optimize distinct workloads and isolate consumers from write-domain complexity.\n\n## Cons and limitations\n\nProjection lag, duplicate events, replay, and repair add correctness and operating obligations; CRUD may be better.\n\n## Senior architect practice\n\nDefine freshness by workflow, idempotency, ordering, replay, repair, and visibility of lag before deployment.\n\n## Practice prompt\n\nFor a read projection, define acceptable staleness and behavior when the bound is exceeded.\n"
+              }
+            },
+            {
+              "id": "0bdf30f5-33f1-4258-a253-920be8c4397d",
+              "type": "TOPIC",
+              "name": "ACID, CAP Theorem",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.300Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# ACID, CAP Theorem\n\n## Explanation\n\nACID describes database transaction properties; CAP explains a distributed system's partition trade-off between consistency and availability. They concern different scopes; CAP is not a blanket rule for normal operation.\n\n## Example\n\nA transfer uses an ACID transaction locally; a catalog accepts bounded stale reads during partition and reconciles later.\n\n## Pros\n\nThese ideas clarify transaction guarantees and failure behavior across data boundaries.\n\n## Cons and limitations\n\nUsing CAP as a product-selection slogan or assuming ACID covers external side effects creates unsafe designs.\n\n## Senior architect practice\n\nState transaction boundaries, isolation needs, partition behavior, and recovery for each critical workflow.\n\n## Practice prompt\n\nMark guarantees in a flow crossing services: which are local transactions and which need coordination?\n"
+              }
+            },
+            {
+              "id": "5636460e-74df-4b07-a0a2-c361bd4e4bc4",
+              "type": "TOPIC",
+              "name": "TDD",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.301Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# TDD\n\n## Explanation\n\nTest-driven development uses red-green-refactor: specify behavior with a failing test, implement, then improve structure with tests green. It is not a substitute for other test levels.\n\n## Example\n\nA team writes a failing test for duplicate payment requests, implements idempotency, and refactors after covering edge cases.\n\n## Pros\n\nFast feedback and behavior-focused tests can improve modularity and reduce regressions.\n\n## Cons and limitations\n\nTests mirroring implementation become brittle; TDD alone does not prove operational qualities.\n\n## Senior architect practice\n\nTest the cheapest meaningful boundary; complement it with integration and production checks.\n\n## Practice prompt\n\nOutline three tests for a risky behavior, including a boundary case that should fail before implementation.\n"
+              }
+            },
+            {
+              "id": "b76a3551-3360-459a-ad73-3e0a8f1c1566",
+              "type": "TOPIC",
+              "name": "DDD",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.302Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# DDD\n\n## Explanation\n\nDomain-driven design aligns software models and language with complex business domains. Strategic DDD clarifies bounded contexts; tactical patterns should enforce real invariants, not become ceremony.\n\n## Example\n\nBilling and subscription contexts use different meanings of 'account'; translation at the boundary prevents a contradictory shared schema.\n\n## Pros\n\nShared language and explicit boundaries help teams model complexity and limit change propagation.\n\n## Cons and limitations\n\nDDD patterns can be overused for simple CRUD; boundaries evolve as understanding improves.\n\n## Senior architect practice\n\nDiscover workflows with domain experts, map context relationships, protect invariants, and keep persistence from dictating the model.\n\n## Practice prompt\n\nFind a term with different meanings in two teams and propose a context boundary and translation.\n"
+              }
+            },
+            {
+              "id": "d553acff-d513-4ce9-8387-26844ce7911a",
+              "type": "TOPIC",
+              "name": "Actors",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.303Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Actors\n\n## Explanation\n\nThe actor model represents independent stateful entities communicating through messages, often processing one at a time. Delivery, ordering, supervision, and persistence depend on the runtime.\n\n## Example\n\nA device actor serializes commands for one device while unrelated devices run concurrently; critical state survives restart.\n\n## Pros\n\nIsolation and messaging can reduce shared-memory coordination.\n\n## Cons and limitations\n\nMailbox growth, duplicate or lost messages, lifecycle, and distributed debugging need policies.\n\n## Senior architect practice\n\nSpecify delivery guarantees, backpressure, supervision, recovery, and hot-key behavior; benchmark realistic loads.\n\n## Practice prompt\n\nDefine outcomes when actor messages are delayed, duplicated, or a worker crashes.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "04219d55-f849-4098-8bc7-27f47d440e11",
+          "type": "MODULE",
+          "name": "Tools",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.305Z",
+          "children": [
+            {
+              "id": "058e2d3c-e8ea-4a23-b9b8-3ecfcbb7d8b5",
+              "type": "TOPIC",
+              "name": "Git",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.306Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Git\n\n## Explanation\n\nGit tracks changes and collaboration history. Repository strategy, protections, reviews, and reproducible builds determine how it supports architecture governance.\n\n## Example\n\nShort-lived branches, protected main, code owners for sensitive interfaces, and tagged releases link change to artifacts.\n\n## Pros\n\nHistory supports collaboration, audit, rollback, and traceability.\n\n## Cons and limitations\n\nLong-lived branches, force-pushes, or unreviewed generated files obscure integration risk and provenance.\n\n## Senior architect practice\n\nSet ownership, review, secret scanning, release tagging, and artifact traceability proportional to risk.\n\n## Practice prompt\n\nTrace a production artifact to source commit, review, dependencies, and build; find missing links.\n"
+              }
+            },
+            {
+              "id": "93e154a4-7e8c-4d13-a165-0e5aa9ad6a60",
+              "type": "TOPIC",
+              "name": "GitHub",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.307Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# GitHub\n\n## Explanation\n\nGitHub hosts repositories and provides review, issues, automation, and security signals. It is a platform, not an architecture method; outcomes depend on configuration.\n\n## Example\n\nA template supplies CI and dependency checks; CODEOWNERS routes contract changes to maintainers.\n\n## Pros\n\nIntegrated review and automation expose quality policy near code changes.\n\n## Cons and limitations\n\nPlatform coupling or optional, poorly maintained checks can give false assurance.\n\n## Senior architect practice\n\nAudit branch protection, workflow permissions, token scope, dependency alerts, artifact provenance, and ownership.\n\n## Practice prompt\n\nInspect a critical repository and list controls preventing an unreviewed change from reaching production.\n"
+              }
+            },
+            {
+              "id": "3f3f94fa-b581-4320-a9f4-f70dcea37476",
+              "type": "TOPIC",
+              "name": "Slack",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.308Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Slack\n\n## Explanation\n\nSlack coordinates communication but is not a durable decision system or issue tracker. Record consequential decisions outside transient chat and link to discussion.\n\n## Example\n\nTeams discuss a queue migration in chat, then record rationale, owner, trade-offs, and rollout in an ADR and tracker.\n\n## Pros\n\nFast conversation helps resolve ambiguity and coordinate incidents.\n\n## Cons and limitations\n\nKnowledge fragments and becomes inaccessible when chat is treated as documentation.\n\n## Senior architect practice\n\nGive channels clear purpose; summarize decisions and action owners in durable systems.\n\n## Practice prompt\n\nConvert one consequential chat decision into a searchable record with follow-up ownership.\n"
+              }
+            },
+            {
+              "id": "4474b5d7-9aab-43f4-838a-f84193480cad",
+              "type": "TOPIC",
+              "name": "Trello",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.308Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Trello\n\n## Explanation\n\nTrello is a lightweight visual board for planning; it does not define architecture or delivery quality. Work tracking should show dependencies without becoming a parallel source of truth.\n\n## Example\n\nA migration board tracks discovery, compatibility, data rehearsal, and cutover gates, each linked to its owner and repository.\n\n## Pros\n\nA simple board makes flow, blockers, and ownership visible.\n\n## Cons and limitations\n\nDuplicate boards, stale cards, or weak dependency modeling hide risk and create reporting overhead.\n\n## Senior architect practice\n\nUse the smallest tool that fits; maintain one authoritative status and link decisions to work.\n\n## Practice prompt\n\nFind one missing dependency or stale status on a project board that could mislead stakeholders.\n"
+              }
+            },
+            {
+              "id": "b68fbb25-7a42-4330-a620-d292a047c2d4",
+              "type": "TOPIC",
+              "name": "Atlassian Tools",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.310Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Atlassian Tools\n\n## Explanation\n\nJira and Confluence can support work tracking and documentation, but tooling does not create good governance. Configure workflows around decisions, ownership, and delivery.\n\n## Example\n\nA Jira change links to an ADR, repository, runbook, and release evidence rather than copying all content into tickets.\n\n## Pros\n\nIntegrated issue and knowledge workflows improve traceability across teams.\n\n## Cons and limitations\n\nComplex workflows, duplicate pages, and mandatory fields shift effort into tool maintenance.\n\n## Senior architect practice\n\nDefine canonical locations for work, decisions, and operational knowledge; remove unused workflow states.\n\n## Practice prompt\n\nMap a feature from request through decision, implementation, and operation; find where context is lost.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "938011f9-45e5-4659-bc06-cb5f2bddbac7",
+      "type": "MODULE",
+      "name": "Phase 3 — Architecture",
+      "description": "Architectural styles, paradigms and frameworks",
+      "completed": false,
+      "createdAt": "2026-11-10T02:55:01.311Z",
+      "children": [
+        {
+          "id": "390d372c-c2e4-4c5f-ad0d-e34b76d170eb",
+          "type": "MODULE",
+          "name": "Architectural Styles",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.312Z",
+          "children": [
+            {
+              "id": "01f6f29c-80b3-4515-bf7f-157c1568202c",
+              "type": "TOPIC",
+              "name": "Microservices",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.313Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Microservices\n\n## Explanation\n\nMicroservices split a system into independently deployable services aligned to capabilities, with explicit data and operational ownership. Network messaging introduces distributed failures and coordination cost.\n\n## Example\n\nA commerce domain separates inventory from checkout only after teams need independent scaling, with explicit reservation and compensation semantics.\n\n## Pros\n\nIndependent deployment, scaling, and team ownership can improve when boundaries match real capabilities.\n\n## Cons and limitations\n\nLatency, partial failure, observability, consistency, and platform overhead increase; service count is not a goal.\n\n## Senior architect practice\n\nStart from domain and team boundaries; measure deployment independence and operational burden before extracting services.\n\n## Practice prompt\n\nCompare a modular monolith and service split, including failures, data ownership, and team cost.\n"
+              }
+            },
+            {
+              "id": "93432158-6b98-4c6d-bc9b-97943e969481",
+              "type": "TOPIC",
+              "name": "Serverless",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.314Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Serverless\n\n## Explanation\n\nServerless uses managed execution and infrastructure abstractions; providers operate much of the runtime, not all operational responsibility.\n\n## Example\n\nAn image-resize function runs on upload with deduplication, execution limits, dead-letter handling, and cost alarms.\n\n## Pros\n\nEvent-driven scaling and managed operations reduce idle capacity for uneven workloads.\n\n## Cons and limitations\n\nCold starts, limits, provider coupling, tracing, and variable event volume complicate systems and costs.\n\n## Senior architect practice\n\nCheck workload shape, latency, state, limits, observability, security, and exit strategy against alternatives.\n\n## Practice prompt\n\nEstimate cost and failure behavior for a bursty workload under serverless and always-on hosting.\n"
+              }
+            },
+            {
+              "id": "c318510b-fc29-4e61-bbb3-c2f762164369",
+              "type": "TOPIC",
+              "name": "Client / Server",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.315Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Client / Server\n\n## Explanation\n\nClient/server assigns presentation or request initiation to clients and authoritative data or capabilities to servers. Clients are untrusted and cannot enforce server authorization or invariants.\n\n## Example\n\nA mobile client caches catalog data, but the server validates price, access, and inventory at order placement.\n\n## Pros\n\nCentral services provide consistent data, policy, and shared access across clients.\n\n## Cons and limitations\n\nNetwork dependence adds latency and outages; duplicated client rules can drift.\n\n## Senior architect practice\n\nDefine contracts, identity, authorization, retries, caching, compatibility, and offline behavior.\n\n## Practice prompt\n\nTrace an action and mark which validations must occur at the server trust boundary.\n"
+              }
+            },
+            {
+              "id": "ae91e8d4-6bfd-4fb7-a721-ad1bc1fa4d9c",
+              "type": "TOPIC",
+              "name": "Layered",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.315Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Layered\n\n## Explanation\n\nLayered architecture organizes responsibilities such as presentation, application, domain, and infrastructure. Dependency direction matters more than layer count.\n\n## Example\n\nAn application service coordinates a use case through domain rules and a repository interface; database-specific code stays in infrastructure.\n\n## Pros\n\nLayers localize change and clarify dependencies.\n\n## Cons and limitations\n\nPass-through layers add ceremony; unrestricted cross-layer calls create hidden coupling.\n\n## Senior architect practice\n\nDefine responsibilities and dependency rules, automate cycle checks, and make exceptions explicit.\n\n## Practice prompt\n\nDraw one feature's dependencies and identify layers that only forward data or violate direction.\n"
+              }
+            },
+            {
+              "id": "fd531caa-d1cd-4a4f-aadd-ad0a1565ab0a",
+              "type": "TOPIC",
+              "name": "Distributed Systems",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.316Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Distributed Systems\n\n## Explanation\n\nDistributed systems coordinate independent processes across networks where messages can delay, disappear, duplicate, reorder, or partition. Failures are partial.\n\n## Example\n\nAn order commits locally and publishes through an outbox; consumers handle duplicates idempotently and show eventual status.\n\n## Pros\n\nDistribution enables geographic reach, independent scaling, and isolation when boundaries justify it.\n\n## Cons and limitations\n\nCoordination, consistency, security, observability, and operations become harder than in-process code.\n\n## Senior architect practice\n\nDesign timeouts, retry budgets, idempotency, backpressure, tracing, recovery, and degraded behavior before scaling.\n\n## Practice prompt\n\nEnumerate message loss, duplication, timeout, and consumer outage outcomes for one workflow.\n"
+              }
+            },
+            {
+              "id": "b238b43b-e010-45b0-a732-6f63a67fe485",
+              "type": "TOPIC",
+              "name": "Service Oriented",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.317Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Service Oriented\n\n## Explanation\n\nService-oriented architecture organizes capabilities as network services with explicit contracts. It often emphasizes enterprise reuse and integration; it overlaps with but is not identical to microservices.\n\n## Example\n\nA shared address-validation capability has a stable contract and owner, while product-specific rules remain local.\n\n## Pros\n\nReusable services can reduce duplicated capabilities and connect legacy systems.\n\n## Cons and limitations\n\nA shared service can become a bottleneck or universal model that constrains consumers and amplifies failures.\n\n## Senior architect practice\n\nSet boundaries around stable capabilities, define ownership and versioning, and preserve domain differences.\n\n## Practice prompt\n\nDecide whether a reusable capability merits a service, library, or local implementation.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "94b2ba6c-6e4e-4d88-937e-da5f0d5cfaa8",
+          "type": "MODULE",
+          "name": "Programming Paradigms",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.318Z",
+          "children": [
+            {
+              "id": "2096938a-2521-4703-b821-5d815bf213a4",
+              "type": "TOPIC",
+              "name": "Reactive Programming",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.319Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Reactive Programming\n\n## Explanation\n\nReactive programming models asynchronous data flows and propagates changes through streams or signals. It needs careful cancellation, backpressure, ordering, and error handling.\n\n## Example\n\nA UI combines search input and network responses, cancels stale requests, debounces typing, and shows loading or failure states.\n\n## Pros\n\nComposed streams can make asynchronous relationships explicit.\n\n## Cons and limitations\n\nNested operators or unbounded streams obscure control flow and can leak resources.\n\n## Senior architect practice\n\nDocument lifecycle, ownership, scheduling, backpressure, and errors; dispose subscriptions deterministically.\n\n## Practice prompt\n\nTrace one stream from creation to disposal and show how cancellation prevents stale results or leaks.\n"
+              }
+            },
+            {
+              "id": "db5ef50f-eca4-4051-b490-70be45ef84c7",
+              "type": "TOPIC",
+              "name": "Functional Programming",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.321Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Functional Programming\n\n## Explanation\n\nFunctional programming emphasizes pure functions, immutable data, and explicit effects. It makes transformations deterministic while keeping side effects at clear boundaries.\n\n## Example\n\nA pricing calculation is a pure function; database reads and payment capture wrap it in an application workflow.\n\n## Pros\n\nImmutability and explicit transformations reduce shared-state bugs and aid local reasoning.\n\n## Cons and limitations\n\nOver-abstraction can obscure control flow; copies may cost performance in some workloads.\n\n## Senior architect practice\n\nSeparate domain rules from I/O, prefer clear transformations, and measure allocation before optimizing.\n\n## Practice prompt\n\nRefactor one hidden side effect into a deterministic function with direct tests.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "3b5481b3-e2fe-45ab-b466-1e0329a2abaa",
+          "type": "MODULE",
+          "name": "Web, Mobile",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.321Z",
+          "children": [
+            {
+              "id": "14152125-0772-43a1-9648-e860529abfb0",
+              "type": "TOPIC",
+              "name": "React, Vue, Angular",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.322Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# React, Vue, Angular\n\n## Explanation\n\nReact, Vue, and Angular are UI ecosystems with different component, state, rendering, and tooling conventions. Choose for product needs, accessibility, team capability, ecosystem, and maintenance horizon.\n\n## Example\n\nA team compares server rendering, forms, tests, accessibility, upgrade policy, and expertise before a long-lived frontend choice.\n\n## Pros\n\nA supported framework provides reusable primitives and a productive toolchain.\n\n## Cons and limitations\n\nFramework churn, lock-in, migration cost, and client performance can outweigh short-term preference.\n\n## Senior architect practice\n\nPrototype critical workflows; assess upgrade cadence and keep business logic out of view components.\n\n## Practice prompt\n\nScore two frameworks for a product across user experience, operations, accessibility, and lifecycle.\n"
+              }
+            },
+            {
+              "id": "a0f9d338-379a-4b82-ad3e-e5b2b2d18e6f",
+              "type": "TOPIC",
+              "name": "SPA, SSR, SSG",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.323Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# SPA, SSR, SSG\n\n## Explanation\n\nSingle-page applications, server-side rendering, and static generation are delivery strategies. Selection depends on personalization, freshness, SEO, latency, security, and caching; hybrids are common.\n\n## Example\n\nA public catalog is statically generated with revalidation; private account pages render per request with server authorization.\n\n## Pros\n\nMatching rendering to route behavior can improve initial experience, cacheability, and efficiency.\n\n## Cons and limitations\n\nHydration, stale content, server cost, cache invalidation, and duplicated logic create trade-offs.\n\n## Senior architect practice\n\nClassify routes by sensitivity and freshness; measure real-user performance and prevent personalized cache leaks.\n\n## Practice prompt\n\nJustify rendering, caching, and outage behavior for three routes.\n"
+              }
+            },
+            {
+              "id": "3685be6a-2a8c-4ce0-af8a-8512577059df",
+              "type": "TOPIC",
+              "name": "Microfrontends",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.324Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Microfrontends\n\n## Explanation\n\nMicrofrontends split a frontend into independently owned, sometimes independently deployed parts. They help when organizational boundaries justify integration and UX costs.\n\n## Example\n\nSeveral teams own account sections but share design system, navigation, accessibility, and authentication contracts.\n\n## Pros\n\nIndependent delivery can reduce cross-team release coupling at large scale.\n\n## Cons and limitations\n\nRuntime integration, duplicated dependencies, inconsistent UX, performance, and end-to-end testing get harder.\n\n## Senior architect practice\n\nAssess modularization within one application first; require clear ownership, contracts, performance budgets, and failure behavior.\n\n## Practice prompt\n\nCompare modular frontend and microfrontends for your team count, release cadence, and shared concerns.\n"
+              }
+            },
+            {
+              "id": "393f6b40-6ff4-4974-9fd3-95d2da54b10c",
+              "type": "TOPIC",
+              "name": "W3C and WHATWG",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.325Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# W3C and WHATWG\n\n## Explanation\n\nW3C and WHATWG develop web standards; browser behavior depends on implementations and interoperability. Understand semantic HTML, accessibility, security, and platform APIs before adding custom abstractions.\n\n## Example\n\nA team uses semantic form controls and tested browser APIs instead of recreating keyboard behavior in a custom widget.\n\n## Pros\n\nStandards improve interoperability, accessibility, and longevity across browsers and assistive tools.\n\n## Cons and limitations\n\nSpecifications evolve and support varies; claiming compliance alone does not ensure usability.\n\n## Senior architect practice\n\nCheck current specs and compatibility, test keyboard and assistive use, and use progressive fallbacks where needed.\n\n## Practice prompt\n\nAudit one custom browser interaction for an equivalent standard element or API.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ea21a7bc-bea5-498b-9468-1db41aeb112e",
+          "type": "MODULE",
+          "name": "Architecture Frameworks",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.326Z",
+          "children": [
+            {
+              "id": "ba6b85a6-3670-47fb-b9b3-1a756d1727ac",
+              "type": "TOPIC",
+              "name": "UML",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.327Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# UML\n\n## Explanation\n\nUML is standardized notation for modeling structure and behavior. Use a diagram when it answers a question; teams need not produce every diagram type.\n\n## Example\n\nA sequence diagram clarifies timeout and retry behavior across an API, payment provider, and consumer.\n\n## Pros\n\nShared notation helps discuss dependencies, state transitions, and interactions.\n\n## Cons and limitations\n\nLarge or stale models are costly and may create false precision disconnected from code.\n\n## Senior architect practice\n\nChoose the smallest useful diagram, label assumptions, and keep it near the system or decision.\n\n## Practice prompt\n\nCreate one UML view for a design uncertainty and ask a peer whether it answers the question.\n"
+              }
+            },
+            {
+              "id": "5c146962-469a-432b-aec8-804c1932946d",
+              "type": "TOPIC",
+              "name": "TOGAF",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.328Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# TOGAF\n\n## Explanation\n\nTOGAF is an enterprise architecture framework with methods, governance, and content structures. Adapt it to decisions rather than building a document-production program.\n\n## Example\n\nA regulated organization uses capability maps and transition architectures to coordinate a portfolio migration.\n\n## Pros\n\nA common method supports portfolio alignment and repeatable work in large organizations.\n\n## Cons and limitations\n\nFull adoption can be heavy and detached from delivery when artifacts lack decisions and owners.\n\n## Senior architect practice\n\nStart from required outcomes and use only relevant methods; measure decision and delivery impact.\n\n## Practice prompt\n\nIdentify which artifacts genuinely support investment, transition, or governance in a program.\n"
+              }
+            },
+            {
+              "id": "64fce878-b5cf-4673-b1f2-75c6600fc1e2",
+              "type": "TOPIC",
+              "name": "BABOK",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.329Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# BABOK\n\n## Explanation\n\nBABOK is the Business Analysis Body of Knowledge, not an architecture framework. Its elicitation, requirements, stakeholder, and evaluation practices are valuable inputs to architecture.\n\n## Example\n\nStakeholder analysis and traceability clarify success measures for a replacement claims platform.\n\n## Pros\n\nBusiness-analysis techniques improve problem framing, stakeholder coverage, and traceability.\n\n## Cons and limitations\n\nTreating BABOK as an architecture blueprint confuses roles; formal artifacts can be excessive for small changes.\n\n## Senior architect practice\n\nUse practices that clarify outcomes and keep architecture, product, and analysis accountabilities explicit.\n\n## Practice prompt\n\nTrace an architecture proposal's design choices to stakeholder needs and business outcomes.\n"
+              }
+            },
+            {
+              "id": "9bf217b1-13d1-4e5f-9d77-f6f43fc687a1",
+              "type": "TOPIC",
+              "name": "IAF",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.330Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# IAF\n\n## Explanation\n\nThe Integrated Architecture Framework organizes architecture descriptions across stakeholder perspectives and concerns. Methods and variants differ; confirm local usage.\n\n## Example\n\nA transformation description separates business, information, application, and technology concerns and shows dependencies.\n\n## Pros\n\nStructured perspectives prevent solution discussion focusing only on applications or infrastructure.\n\n## Cons and limitations\n\nPoorly scoped viewpoints overlap and add governance overhead.\n\n## Senior architect practice\n\nSelect views for stakeholder decisions, connect to owners and requirements, and keep delivery artifacts authoritative.\n\n## Practice prompt\n\nChoose the minimum views needed to resolve one program's business, data, application, and technology dependencies.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "26031109-c194-490f-9994-f96952771369",
+      "type": "MODULE",
+      "name": "Phase 4 — Security, Data & Integration",
+      "description": "Secure systems, data platforms and APIs",
+      "completed": false,
+      "createdAt": "2026-11-10T02:55:01.331Z",
+      "children": [
+        {
+          "id": "864a6571-a508-411e-ad03-d051e5872c9e",
+          "type": "MODULE",
+          "name": "Security",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.332Z",
+          "children": [
+            {
+              "id": "bf4206aa-7ecc-4c84-a2fe-4f67b5b3ad46",
+              "type": "TOPIC",
+              "name": "Hashing Algorithms",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.333Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Hashing Algorithms\n\n## Explanation\n\nCryptographic hashes map input to fixed-size digests for integrity and signatures; password storage requires deliberately slow, salted password-hashing schemes such as Argon2id, scrypt, or bcrypt. Hashing is not encryption.\n\n## Example\n\nStore passwords with a unique salt and tuned Argon2id parameters; use a modern digest to verify a downloaded artifact.\n\n## Pros\n\nCorrect hashes support integrity checks, signatures, and safer password storage.\n\n## Cons and limitations\n\nFast general hashes are unsafe for passwords; custom cryptography and outdated algorithms create serious risk.\n\n## Senior architect practice\n\nUse vetted libraries, current standards, parameter reviews, and migration plans; never design a hash scheme yourself.\n\n## Practice prompt\n\nReview a design's uses of hashes and distinguish password storage, integrity, and secrecy requirements.\n"
+              }
+            },
+            {
+              "id": "0ab67f8d-9702-4834-990d-5d7782f019cd",
+              "type": "TOPIC",
+              "name": "PKI",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.334Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# PKI\n\n## Explanation\n\nPublic-key infrastructure binds identities to cryptographic keys through certificates, trust anchors, issuance, rotation, and revocation. Correct lifecycle and trust configuration matter as much as the cryptography.\n\n## Example\n\nA service validates certificate chain, hostname, expiry, and intended use, with automated renewal and alerting before expiry.\n\n## Pros\n\nPKI enables scalable identity, authenticated connections, and digital signatures.\n\n## Cons and limitations\n\nMismanaged private keys, stale trust stores, and renewal failures can cause compromise or outages.\n\n## Senior architect practice\n\nDefine key custody, issuance, rotation, revocation, least privilege, monitoring, and recovery for every certificate class.\n\n## Practice prompt\n\nTrace a service certificate from issuance through rotation and revocation; identify each owner and failure alert.\n"
+              }
+            },
+            {
+              "id": "88811ef6-cd02-4d29-8b18-fecce6190cb5",
+              "type": "TOPIC",
+              "name": "OWASP",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.335Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# OWASP\n\n## Explanation\n\nOWASP provides community-maintained security guidance, including web and API risk lists and testing resources. Use it as a risk-discovery aid, not a complete threat model or certification.\n\n## Example\n\nA design review checks authorization bypass, injection, SSRF, unsafe deserialization, and exposed secrets against actual trust boundaries.\n\n## Pros\n\nCommon failure patterns help teams prioritize security review and testing.\n\n## Cons and limitations\n\nA checklist can miss domain-specific threats and create false confidence if findings are not validated.\n\n## Senior architect practice\n\nUse current OWASP material, map risks to assets and controls, and verify mitigations with tests and monitoring.\n\n## Practice prompt\n\nThreat-model one endpoint and map its top risks to specific prevention, detection, and response controls.\n"
+              }
+            },
+            {
+              "id": "4dcc3d43-dfae-422a-b410-74e4fa6f8e37",
+              "type": "TOPIC",
+              "name": "Auth Strategies",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.336Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Auth Strategies\n\n## Explanation\n\nAuthentication establishes identity; authorization decides permitted actions. Protocols such as OAuth 2.0, OpenID Connect, and SAML solve different problems and must be applied with correct flows and trust boundaries.\n\n## Example\n\nAn OIDC login establishes a user session; the API separately checks tenant and resource permissions on each request.\n\n## Pros\n\nFederated identity and explicit authorization can centralize lifecycle and reduce credential sprawl.\n\n## Cons and limitations\n\nConfusing protocols, long-lived tokens, weak session controls, or client-only authorization expose accounts and data.\n\n## Senior architect practice\n\nChoose standards-based flows, least privilege, short-lived credentials, server-side authorization, and auditable lifecycle controls.\n\n## Practice prompt\n\nTrace login through token issuance, API authorization, revocation, and logout; identify where each control is enforced.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "9fd72b84-8ebb-45a1-b13b-d930bb977bb9",
+          "type": "MODULE",
+          "name": "Working with Data",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.338Z",
+          "children": [
+            {
+              "id": "ef8f1bfe-be44-4df8-b2ed-f3119a783270",
+              "type": "TOPIC",
+              "name": "SQL Databases",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.338Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# SQL Databases\n\n## Explanation\n\nRelational databases model data with relations, constraints, transactions, and a query language. Schema, indexes, isolation, and access patterns shape correctness and performance.\n\n## Example\n\nAn order uses foreign keys and a transaction to reserve inventory and write its state; query plans guide indexing.\n\n## Pros\n\nConstraints and ACID transactions protect invariants and support expressive queries.\n\n## Cons and limitations\n\nSchema migrations, contention, and poor indexing can limit throughput or availability; one database can become a shared ownership bottleneck.\n\n## Senior architect practice\n\nDesign ownership, keys, transaction boundaries, migration/rollback, backup, restore, and query observability.\n\n## Practice prompt\n\nReview one critical workflow for transaction scope, isolation, migration safety, and restore objectives.\n"
+              }
+            },
+            {
+              "id": "4153e780-6909-4819-9ea4-8f117bf04215",
+              "type": "TOPIC",
+              "name": "NoSQL Databases",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.339Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# NoSQL Databases\n\n## Explanation\n\nNoSQL covers diverse data models such as key-value, document, wide-column, and graph stores. Select by access patterns, consistency, scale, and operational needs?not as a generic cure for relational limits.\n\n## Example\n\nA session store uses key-value access with TTL; financial records remain relational where constraints and transactions dominate.\n\n## Pros\n\nSpecialized models can scale particular access patterns and support flexible or graph-shaped data.\n\n## Cons and limitations\n\nDuplicated data, weaker constraints, vendor-specific query models, and eventual consistency complicate changes.\n\n## Senior architect practice\n\nModel queries first, specify consistency and partition strategy, and plan indexes, evolution, backup, and recovery.\n\n## Practice prompt\n\nCompare a relational and one suitable NoSQL model for the same workload and state the required trade-off.\n"
+              }
+            },
+            {
+              "id": "f80a5f60-26d7-4f2c-a0a3-3e242410f045",
+              "type": "TOPIC",
+              "name": "ETL, Datawarehouses",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.341Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# ETL, Datawarehouses\n\n## Explanation\n\nETL extracts, transforms, and loads data; modern pipelines may instead load raw data first and transform later. Warehouses integrate historical data for analysis, separate from transactional serving paths.\n\n## Example\n\nA daily pipeline ingests versioned sales events, validates schema and duplicates, then builds a reconciled reporting table.\n\n## Pros\n\nAnalytical workloads can run without burdening operational databases; historical data enables trend analysis.\n\n## Cons and limitations\n\nPipelines introduce delay, schema drift, privacy, lineage, and reconciliation obligations.\n\n## Senior architect practice\n\nSet freshness and quality SLAs, lineage, access controls, replay strategy, and reconciliation with source systems.\n\n## Practice prompt\n\nDesign a pipeline's response to late, duplicated, malformed, and corrected source records.\n"
+              }
+            },
+            {
+              "id": "fa35afba-c142-4c36-a447-80d311509e78",
+              "type": "TOPIC",
+              "name": "Datawarehouse Principles",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.342Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Datawarehouse Principles\n\n## Explanation\n\nA data warehouse organizes integrated, historical, governed data for analytical queries. Dimensional models, slowly changing dimensions, grain, lineage, and quality rules make metrics interpretable.\n\n## Example\n\nA sales fact table defines grain as one order line and connects consistent customer, product, and date dimensions.\n\n## Pros\n\nA governed model provides consistent cross-domain measures and efficient reporting.\n\n## Cons and limitations\n\nPoor grain or metric definitions cause conflicting numbers; data copies increase privacy and retention risk.\n\n## Senior architect practice\n\nDefine business ownership, metric semantics, lineage, quality tests, retention, and access policy before broad consumption.\n\n## Practice prompt\n\nChoose a metric and trace its definition from source fields through transformations to dashboard.\n"
+              }
+            },
+            {
+              "id": "7e2045f6-cb9d-4a0a-a399-7e3ea8fe4bfb",
+              "type": "TOPIC",
+              "name": "Analytics",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.343Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Analytics\n\n## Explanation\n\nAnalytics turns data into descriptive, diagnostic, predictive, or prescriptive insight. Architecture must preserve metric meaning, data quality, privacy, and the difference between correlation and causation.\n\n## Example\n\nA delivery team studies late orders by cohort and route, then tests whether a dispatch change?not merely a seasonal trend?improves outcomes.\n\n## Pros\n\nReliable analytics informs product decisions, operations, and forecasting.\n\n## Cons and limitations\n\nBiased samples, data leakage, shifting definitions, and false causal claims can drive harmful decisions.\n\n## Senior architect practice\n\nDefine questions and measures before dashboards; validate lineage, cohort selection, uncertainty, and ethical access.\n\n## Practice prompt\n\nAudit one dashboard metric for definition, source, freshness, bias, and decision it should support.\n"
+              }
+            },
+            {
+              "id": "e90d6803-f42c-42b5-9b54-d84b5b1d2615",
+              "type": "TOPIC",
+              "name": "Hadoop, Spark, MapReduce",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.344Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Hadoop, Spark, MapReduce\n\n## Explanation\n\nHadoop is an ecosystem historically centered on distributed storage and batch processing; MapReduce is a batch computation model; Spark is a separate processing engine that can use multiple storage systems. Distinguish the concepts rather than treating them as one product.\n\n## Example\n\nA team evaluates a batch transformation by data size, latency, shuffle cost, state, and managed alternatives before adopting a cluster.\n\n## Pros\n\nDistributed processing can handle datasets beyond one machine and support fault-tolerant batch workloads.\n\n## Cons and limitations\n\nClusters, data movement, skew, and operations add cost; many workloads fit simpler managed databases or services.\n\n## Senior architect practice\n\nChoose the smallest operationally suitable engine and benchmark representative data, cost, recovery, and governance.\n\n## Practice prompt\n\nEstimate whether a real workload needs distributed execution; compare a single-node and managed approach.\n"
+              }
+            },
+            {
+              "id": "c134233d-75d0-470e-a6a3-597cff973749",
+              "type": "TOPIC",
+              "name": "Apache Spark",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.345Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Apache Spark\n\n## Explanation\n\nApache Spark is a distributed data-processing engine for batch and streaming workloads. Its execution model, shuffles, partitioning, memory use, and cluster configuration affect performance and cost.\n\n## Example\n\nA Spark job joins skewed customer data; metrics reveal a hot key, prompting repartitioning or a targeted salting strategy.\n\n## Pros\n\nSpark supports scalable transformations and a broad data ecosystem.\n\n## Cons and limitations\n\nPoor partitioning and oversized clusters waste resources; distributed debugging and tuning require expertise.\n\n## Senior architect practice\n\nInspect query plans and stage metrics, manage schema and checkpoints, and compare cost to managed alternatives.\n\n## Practice prompt\n\nProfile a Spark job's shuffle, skew, memory, and retry behavior before increasing cluster size.\n"
+              }
+            },
+            {
+              "id": "b64de516-03db-4f6e-aad0-1c3ecf951576",
+              "type": "TOPIC",
+              "name": "Hadoop",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.346Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Hadoop\n\n## Explanation\n\nHadoop refers to an ecosystem including distributed storage and resource-management components; it is not synonymous with all big-data processing. Evaluate current project support and managed-service options before selecting components.\n\n## Example\n\nA legacy analytics platform uses HDFS; modernization evaluates retention, data locality, workload patterns, and migration cost before moving storage.\n\n## Pros\n\nThe ecosystem established durable patterns for distributed storage and large batch computation.\n\n## Cons and limitations\n\nOperating clusters and managing ecosystem versions can be costly; tools may be unnecessary for cloud-native or modest datasets.\n\n## Senior architect practice\n\nSeparate storage, compute, orchestration, and governance requirements; verify support lifecycle and exit strategy.\n\n## Practice prompt\n\nInventory a Hadoop workload's data scale, operational cost, and the simplest viable modernization path.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c3a37397-a0ea-4150-8207-c1ef4f697976",
+          "type": "MODULE",
+          "name": "APIs & Integrations",
+          "priority": "MUST",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.347Z",
+          "children": [
+            {
+              "id": "4511d4e9-bde3-405c-b867-f22d2407f68e",
+              "type": "TOPIC",
+              "name": "REST",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.348Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# REST\n\n## Explanation\n\nREST is an architectural style for resource-oriented network interactions; many JSON HTTP APIs called REST do not meet every REST constraint. Design stable resources, semantics, caching, errors, and compatibility deliberately.\n\n## Example\n\nAn order API uses idempotency keys for creation, conditional requests for updates, and explicit pagination and error contracts.\n\n## Pros\n\nHTTP semantics and broad tooling make REST approachable and interoperable.\n\n## Cons and limitations\n\nOver-fetching, chatty calls, weak versioning, and inconsistent error handling burden clients.\n\n## Senior architect practice\n\nDefine resource ownership, authorization, idempotency, pagination, rate limits, and backward-compatible evolution.\n\n## Practice prompt\n\nReview an API for safe retries, authorization boundaries, version compatibility, and error semantics.\n"
+              }
+            },
+            {
+              "id": "b9eafce6-87ae-4a3a-837c-46cce3e76469",
+              "type": "TOPIC",
+              "name": "GraphQL",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.349Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# GraphQL\n\n## Explanation\n\nGraphQL lets clients request typed data through a schema and resolver layer. It can reduce over-fetching but transfers complexity to authorization, query cost, caching, and schema evolution.\n\n## Example\n\nA mobile client requests product and stock fields in one query; the server enforces field-level access and depth/complexity limits.\n\n## Pros\n\nClient-selected fields and a typed schema can support varied consumers with fewer endpoints.\n\n## Cons and limitations\n\nExpensive nested queries, N+1 resolvers, caching complexity, and accidental data exposure need controls.\n\n## Senior architect practice\n\nSet query complexity and depth bounds, enforce authorization in resolvers, batch data access, and deprecate fields safely.\n\n## Practice prompt\n\nThreat-model one GraphQL query for data access, resource exhaustion, and resolver amplification.\n"
+              }
+            },
+            {
+              "id": "a010fdf8-35db-4e64-82da-3fcf60bb017e",
+              "type": "TOPIC",
+              "name": "gRPC",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.350Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# gRPC\n\n## Explanation\n\ngRPC uses protocol buffers and HTTP/2 for typed remote procedure calls, streaming, and generated clients. It suits controlled service-to-service environments when tooling and network constraints support it.\n\n## Example\n\nA telemetry service streams typed measurements internally, while a gateway exposes a browser-compatible HTTP interface.\n\n## Pros\n\nCompact encoding, contracts, and streaming can improve internal integration and code generation.\n\n## Cons and limitations\n\nProxies, browser clients, debugging, schema evolution, and public consumer accessibility may be harder than REST.\n\n## Senior architect practice\n\nDefine compatibility rules, deadlines, cancellation, retries, authentication, and gateway strategy.\n\n## Practice prompt\n\nDecide whether one integration benefits from gRPC and document its browser, proxy, and versioning constraints.\n"
+              }
+            },
+            {
+              "id": "a1d5094f-5384-4831-aa58-96b5c0388fc3",
+              "type": "TOPIC",
+              "name": "Messaging Queues",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.352Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Messaging Queues\n\n## Explanation\n\nMessage brokers decouple producers and consumers through queues or topics. Delivery is commonly at-least-once, so consumers need idempotency, dead-letter handling, observability, and explicit ordering expectations.\n\n## Example\n\nAn order event is retried after a consumer outage; a deduplication key prevents duplicate fulfillment and poison messages reach a monitored dead-letter queue.\n\n## Pros\n\nAsynchronous messaging absorbs bursts and isolates temporary failures between systems.\n\n## Cons and limitations\n\nMessages can be delayed, duplicated, reordered, or lost through misconfiguration; queues hide backlog until monitored.\n\n## Senior architect practice\n\nSpecify delivery, ordering, retention, schema compatibility, backpressure, replay, and ownership.\n\n## Practice prompt\n\nDesign a consumer for duplicate delivery, poison messages, backlog growth, and broker outage.\n"
+              }
+            },
+            {
+              "id": "d23eab54-02cd-4304-9aa3-5caf6cf41f2f",
+              "type": "TOPIC",
+              "name": "ESB, SOAP",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.353Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# ESB, SOAP\n\n## Explanation\n\nAn ESB centralizes integration, transformation, and routing; SOAP is a protocol using XML envelopes and formal contracts. Legacy environments may depend on them, but central mediation can concentrate complexity and failure.\n\n## Example\n\nA new service integrates with a SOAP billing system through a bounded adapter that translates schemas and isolates vendor faults.\n\n## Pros\n\nEstablished contracts and integration tooling can connect heterogeneous or regulated systems.\n\n## Cons and limitations\n\nA central bus can become a bottleneck, hidden business-logic hub, or change-control choke point.\n\n## Senior architect practice\n\nKeep domain logic out of generic routing, define ownership and error translation, and plan incremental modernization.\n\n## Practice prompt\n\nTrace one legacy integration's contract, transformation, failure path, and dependency on the bus.\n"
+              }
+            },
+            {
+              "id": "cdaa9291-ea79-4cd7-9ce4-e269e6c01ff9",
+              "type": "TOPIC",
+              "name": "BPM, BPEL",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.354Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# BPM, BPEL\n\n## Explanation\n\nBusiness process management models, executes, and monitors workflows; BPEL is an XML language for orchestrating web-service processes. These are not interchangeable with ordinary code workflows, and standards support varies.\n\n## Example\n\nA regulated loan process tracks human review, timeout, escalation, and audit history across several systems.\n\n## Pros\n\nExplicit process models help visualize long-running workflows, human tasks, and compliance evidence.\n\n## Cons and limitations\n\nRigid models, vendor lock-in, and workflow-engine dependencies can make change difficult; orchestration may become a central bottleneck.\n\n## Senior architect practice\n\nChoose based on process visibility, human interaction, persistence, compensation, and portability needs.\n\n## Practice prompt\n\nModel one long-running process and identify state ownership, timeout, compensation, and manual recovery.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "d8243915-49b1-4083-a16e-25365e000fb8",
+      "type": "MODULE",
+      "name": "Phase 5 — Networks & Operations",
+      "description": "Infrastructure knowledge (see roadmap.sh DevOps roadmap)",
+      "completed": false,
+      "createdAt": "2026-11-10T02:55:01.354Z",
+      "children": [
+        {
+          "id": "f7aa3f74-926b-4744-9f08-5015df2a0c77",
+          "type": "MODULE",
+          "name": "Networks",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.356Z",
+          "children": [
+            {
+              "id": "6d5a8e77-040e-49aa-a9ce-1ab3ab2ac614",
+              "type": "TOPIC",
+              "name": "OSI",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.357Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# OSI\n\n## Explanation\n\nThe OSI model separates networking into seven conceptual layers, from physical media to application protocols. It is a troubleshooting and teaching model, not a literal stack every implementation follows.\n\n## Example\n\nA failed request is traced from application DNS and TLS errors down through routing and link connectivity.\n\n## Pros\n\nLayering provides shared vocabulary for locating faults and assigning responsibilities.\n\n## Cons and limitations\n\nReal protocols cross layers and abstractions; forcing every failure into one OSI layer can mislead diagnosis.\n\n## Senior architect practice\n\nUse the model to structure investigation, then verify behavior with packet traces, logs, and platform-specific evidence.\n\n## Practice prompt\n\nTake a production network incident and map its symptoms to likely layers and the evidence needed to confirm them.\n"
+              }
+            },
+            {
+              "id": "945e310a-6754-45a9-b9f8-a83e561f4ce0",
+              "type": "TOPIC",
+              "name": "TCP/IP Model",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.358Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# TCP/IP Model\n\n## Explanation\n\nThe TCP/IP model describes the Internet protocol suite through link, internet, transport, and application layers. IP routes packets; TCP provides ordered reliable byte streams, while UDP offers datagrams without those guarantees.\n\n## Example\n\nAn API uses TCP for a reliable connection, but still needs application deadlines and idempotent retry rules when responses are lost.\n\n## Pros\n\nThe model explains how systems communicate across heterogeneous networks.\n\n## Cons and limitations\n\nTCP reliability does not guarantee application success, and network assumptions can break under NAT, loss, or congestion.\n\n## Senior architect practice\n\nDesign connection reuse, timeouts, keepalives, DNS behavior, and congestion handling for the actual environment.\n\n## Practice prompt\n\nExplain why a client timeout does not prove that the server failed to process the request.\n"
+              }
+            },
+            {
+              "id": "bedc0e50-ed1a-4951-a3ec-ba2889ed6ff7",
+              "type": "TOPIC",
+              "name": "HTTP, HTTPS",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.359Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# HTTP, HTTPS\n\n## Explanation\n\nHTTP defines request/response semantics; HTTPS adds TLS protection for data in transit and server identity verification. Protocol versions, caching, proxies, and connection behavior affect system performance and security.\n\n## Example\n\nAn API uses TLS with verified hostnames, secure cookies, cache directives, and idempotent methods for safe retries.\n\n## Pros\n\nStandard semantics and encrypted transport support interoperable, confidential web communication.\n\n## Cons and limitations\n\nMisconfigured TLS, cache headers, redirects, or proxy trust can expose data or break clients.\n\n## Senior architect practice\n\nEnforce modern TLS, certificate lifecycle, correct proxy headers, security headers, and cache policy per data sensitivity.\n\n## Practice prompt\n\nReview one endpoint's TLS termination, forwarded headers, cache behavior, and sensitive response handling.\n"
+              }
+            },
+            {
+              "id": "35e97448-4b43-4864-9f0a-ea06a0d3d0a4",
+              "type": "TOPIC",
+              "name": "Proxies",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.360Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Proxies\n\n## Explanation\n\nA proxy intermediates requests as a forward proxy for clients or reverse proxy for services. It can provide routing, TLS termination, caching, filtering, or load balancing, but also changes trust and failure boundaries.\n\n## Example\n\nA reverse proxy routes by host and path, terminates TLS, and passes a validated client identity header only from trusted sources.\n\n## Pros\n\nProxies centralize policy, routing, and connection management.\n\n## Cons and limitations\n\nMisused forwarding headers, buffering, timeouts, or shared failure can undermine security and availability.\n\n## Senior architect practice\n\nDocument trust zones, header sanitization, timeout budgets, health checks, and proxy capacity.\n\n## Practice prompt\n\nTrace a request through proxies and identify where identity, TLS, and client IP can be trusted.\n"
+              }
+            },
+            {
+              "id": "cd564ef0-b845-4dda-b660-369ba7a1f874",
+              "type": "TOPIC",
+              "name": "Firewalls",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.361Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Firewalls\n\n## Explanation\n\nFirewalls enforce network traffic policy at host, network, or application layers. They reduce reachable attack surface but do not replace identity controls, secure application design, or monitoring.\n\n## Example\n\nA service accepts inbound traffic only from its gateway and reaches the database only on the required port and subnet.\n\n## Pros\n\nLeast-privilege rules limit exposure and constrain lateral movement.\n\n## Cons and limitations\n\nOverly broad rules defeat protection; brittle allowlists can disrupt legitimate changes and create undocumented exceptions.\n\n## Senior architect practice\n\nUse default-deny where practical, version rules, assign owners, log meaningful decisions, and test changes safely.\n\n## Practice prompt\n\nReview one service's ingress and egress rules for unnecessary destinations and an owned exception process.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "818f65be-6963-43d8-be7f-67fc72de8aca",
+          "type": "MODULE",
+          "name": "Operations Knowledge",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.362Z",
+          "children": [
+            {
+              "id": "60971c2e-1e8e-4636-8780-30b2e8864d2c",
+              "type": "TOPIC",
+              "name": "Infrastructure as Code",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.363Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Infrastructure as Code\n\n## Explanation\n\nInfrastructure as Code defines infrastructure declaratively or through versioned programs so environments can be reviewed and reproduced. State, secrets, drift, and destructive changes need explicit management.\n\n## Example\n\nA reviewed deployment plan replaces an exposed database subnet while preserving encrypted data and a tested rollback path.\n\n## Pros\n\nReproducibility and review improve environment consistency, auditability, and recovery.\n\n## Cons and limitations\n\nState corruption, secret leakage, provider coupling, or accidental replacement can cause outages or data loss.\n\n## Senior architect practice\n\nUse least-privilege CI, remote state protection, drift detection, plan review, policy checks, and restore-tested backups.\n\n## Practice prompt\n\nInspect one IaC change for state impact, secrets, destructive operations, and recovery strategy.\n"
+              }
+            },
+            {
+              "id": "32a11f3e-3abf-4eb3-8762-686595d2a7f3",
+              "type": "TOPIC",
+              "name": "Cloud Providers",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.365Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Cloud Providers\n\n## Explanation\n\nCloud providers offer compute, storage, network, identity, and managed services under distinct models and limits. Architecture must consider shared responsibility, region availability, service quotas, data residency, and cost.\n\n## Example\n\nA service uses managed database failover across zones but documents regional recovery because zone redundancy does not cover region loss.\n\n## Pros\n\nManaged services can accelerate delivery and provide resilient building blocks.\n\n## Cons and limitations\n\nService coupling, opaque limits, cost variability, and provider incidents remain operational concerns.\n\n## Senior architect practice\n\nMap critical dependencies and responsibilities; test quotas, regional recovery, identity, encryption, and exit options.\n\n## Practice prompt\n\nCreate a responsibility matrix for one cloud service and identify what your team must still configure and operate.\n"
+              }
+            },
+            {
+              "id": "2270af44-689e-4bef-aaf9-13bff5becd38",
+              "type": "TOPIC",
+              "name": "Serverless Concepts",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.366Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Serverless Concepts\n\n## Explanation\n\nServerless operations shift infrastructure management to a provider but leave workload, security, cost, observability, and recovery responsibility with the team. Execution limits and event semantics shape design.\n\n## Example\n\nAn event handler uses idempotency, bounded concurrency, dead-letter recovery, and a budget alarm to handle a burst safely.\n\n## Pros\n\nAutomatic scaling and managed runtime reduce infrastructure work for suitable jobs.\n\n## Cons and limitations\n\nCold starts, quotas, hidden retries, and per-invocation cost can surprise teams.\n\n## Senior architect practice\n\nUnderstand event delivery guarantees, limits, concurrency controls, timeouts, tracing, and cost drivers before adoption.\n\n## Practice prompt\n\nRun a failure exercise covering timeout, duplicate event, throttling, and provider-side retry.\n"
+              }
+            },
+            {
+              "id": "e74dda2c-541a-491a-832b-c842bc2b6fc1",
+              "type": "TOPIC",
+              "name": "Linux / Unix",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.367Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Linux / Unix\n\n## Explanation\n\nLinux and Unix-like systems provide processes, filesystems, permissions, networking, and service management that underpin many production platforms. Operational fluency helps diagnose resource and permission problems.\n\n## Example\n\nDuring an outage, an engineer checks process limits, file descriptors, disk pressure, logs, and socket state before restarting a service.\n\n## Pros\n\nCommand-line and OS knowledge supports effective diagnosis across containers and hosts.\n\n## Cons and limitations\n\nManual fixes can be irreproducible; privileged access and shell scripts can introduce security risks.\n\n## Senior architect practice\n\nAutomate repeatable operations, use least privilege, preserve audit trails, and understand signals and resource limits.\n\n## Practice prompt\n\nDocument the evidence you would collect before restarting a memory-pressured Linux service.\n"
+              }
+            },
+            {
+              "id": "49074936-c2fb-4539-a48f-2d1058ed969c",
+              "type": "TOPIC",
+              "name": "Service Mesh",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.369Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Service Mesh\n\n## Explanation\n\nA service mesh provides infrastructure-level service communication features such as identity, policy, telemetry, and traffic management, usually through proxies or node agents.\n\n## Example\n\nA mesh enforces mutual TLS and gradual rollout between services while application code retains business-level retry and idempotency decisions.\n\n## Pros\n\nA mesh can standardize cross-cutting network policy across many services.\n\n## Cons and limitations\n\nIt adds control-plane and data-plane complexity, resource overhead, and debugging layers.\n\n## Senior architect practice\n\nAdopt only when service count and policy needs justify it; define ownership, failure modes, telemetry, and app/mesh responsibility boundaries.\n\n## Practice prompt\n\nFor one service call, identify which behavior belongs in the mesh and which must remain in application code.\n"
+              }
+            },
+            {
+              "id": "d96af572-6a17-42ae-af4b-0d50bd344299",
+              "type": "TOPIC",
+              "name": "CI / CD",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.370Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# CI / CD\n\n## Explanation\n\nContinuous integration validates small changes frequently; continuous delivery keeps changes releasable, while deployment automates production release. Pipelines are production systems with permissions and supply-chain risk.\n\n## Example\n\nA service builds once, tests and scans the artifact, deploys to a canary, checks health, and rolls back on defined signals.\n\n## Pros\n\nAutomation shortens feedback loops and makes releases repeatable and auditable.\n\n## Cons and limitations\n\nFlaky tests, excessive gates, privileged workflow tokens, and unsafe automatic rollout can make delivery unreliable.\n\n## Senior architect practice\n\nSecure pipeline identities, promote immutable artifacts, test rollback, observe deployment health, and measure lead time and recovery.\n\n## Practice prompt\n\nTrace one artifact through build, test, approval, deployment, and rollback; find any mutable or unverified step.\n"
+              }
+            },
+            {
+              "id": "ff679ec6-931f-433f-8dbf-8afa5eba1b95",
+              "type": "TOPIC",
+              "name": "Containers",
+              "priority": "MUST",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.371Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Containers\n\n## Explanation\n\nContainers package processes with filesystem and dependency isolation while sharing the host kernel. They improve portability but do not by themselves guarantee security, reproducibility, or orchestration.\n\n## Example\n\nA service runs as a non-root user with a minimal image, pinned base, health checks, resource limits, and read-only filesystem.\n\n## Pros\n\nConsistent packaging simplifies deployment and environment parity.\n\n## Cons and limitations\n\nKernel sharing, vulnerable images, oversized privileges, and resource contention remain risks.\n\n## Senior architect practice\n\nMinimize images, scan and rebuild, use signed artifacts, drop capabilities, set limits, and manage secrets externally.\n\n## Practice prompt\n\nReview a production container for privilege, image provenance, secrets, resource limits, and patch lifecycle.\n"
+              }
+            },
+            {
+              "id": "95ff0cff-0fbb-4175-bbbe-4056d8ebf2e9",
+              "type": "TOPIC",
+              "name": "Cloud Design Patterns",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.372Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Cloud Design Patterns\n\n## Explanation\n\nCloud design patterns capture recurring solutions such as bulkheads, circuit breakers, queues, health endpoints, and stateless scaling. Apply them to a documented failure or scaling need, not as a catalog checklist.\n\n## Example\n\nA circuit breaker limits calls to an unhealthy payment provider while a queue preserves retryable work and exposes delayed status.\n\n## Pros\n\nPatterns provide tested vocabulary for resilience, scaling, and operational behavior.\n\n## Cons and limitations\n\nMisapplied retries or circuit breakers can amplify load, mask failures, or lose work.\n\n## Senior architect practice\n\nSpecify trigger, thresholds, recovery, observability, and user impact; test with realistic faults.\n\n## Practice prompt\n\nChoose a dependency failure and select a pattern; define how you will verify it under fault injection.\n"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3660c203-527c-4d12-a3a7-7ae64a316d87",
+      "type": "MODULE",
+      "name": "Phase 6 — Management & Enterprise",
+      "description": "Delivery methodologies, certifications and enterprise platforms",
+      "completed": false,
+      "createdAt": "2026-11-10T02:55:01.374Z",
+      "children": [
+        {
+          "id": "d14103e4-09c3-487c-81bd-46aa86bcf62b",
+          "type": "MODULE",
+          "name": "Agile Model",
+          "priority": "SHOULD",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.375Z",
+          "children": [
+            {
+              "id": "b344b201-d176-44dd-afaf-aa7f9e96df98",
+              "type": "TOPIC",
+              "name": "Scrum",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.376Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Scrum\n\n## Explanation\n\nScrum is a lightweight framework using accountabilities, events, and artifacts to help teams inspect and adapt toward a product goal. It does not prescribe architecture or guarantee agility.\n\n## Example\n\nA team uses a sprint review to validate a thin vertical slice and adjust its technical roadmap from user feedback.\n\n## Pros\n\nRegular inspection can expose blockers and create a shared delivery cadence.\n\n## Cons and limitations\n\nRigid ceremony, artificial sprint commitments, or treating velocity as productivity damage learning.\n\n## Senior architect practice\n\nKeep goals outcome-focused, include technical risk and quality in planning, and adapt events to team context.\n\n## Practice prompt\n\nReview a Scrum event and identify what decision or feedback it produces and what waste could be removed.\n"
+              }
+            },
+            {
+              "id": "9acdfecf-85ef-4a77-bdae-0d3ee114799d",
+              "type": "TOPIC",
+              "name": "Kanban",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.378Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Kanban\n\n## Explanation\n\nKanban visualizes work and uses explicit policies, work-in-progress limits, and flow measures to improve delivery. It is a method for managing flow, not simply a board.\n\n## Example\n\nA team limits concurrent reviews, exposes blocked security work, and uses cycle-time data to address the actual bottleneck.\n\n## Pros\n\nFlow visibility and WIP limits reduce overload and make bottlenecks measurable.\n\n## Cons and limitations\n\nMetrics can be gamed or misread; a board without policy changes is only visualization.\n\n## Senior architect practice\n\nDefine start/finish, classes of service, WIP limits, and feedback cadence; use measures to improve the system, not rank people.\n\n## Practice prompt\n\nMap a team's workflow and identify one policy or constraint to change based on observed flow.\n"
+              }
+            },
+            {
+              "id": "ad9beb32-9181-4ab0-97b0-5c9a83928b1f",
+              "type": "TOPIC",
+              "name": "XP",
+              "priority": "SHOULD",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.379Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# XP\n\n## Explanation\n\nExtreme Programming emphasizes engineering practices such as continuous integration, test-first development, refactoring, simple design, and close customer feedback.\n\n## Example\n\nA team integrates small changes several times daily and keeps the main branch releasable through automated tests.\n\n## Pros\n\nFrequent feedback and disciplined engineering reduce integration and defect risk.\n\n## Cons and limitations\n\nPractices require technical investment and customer access; selective adoption without feedback loops may not deliver benefits.\n\n## Senior architect practice\n\nChoose practices that address actual failure modes and measure quality, integration delay, and customer learning.\n\n## Practice prompt\n\nIdentify one XP practice that could reduce a current team bottleneck and define a measurable trial.\n"
+              }
+            },
+            {
+              "id": "ff39522f-6eee-4c51-8d86-7a7ca8874593",
+              "type": "TOPIC",
+              "name": "LeSS",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.380Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# LeSS\n\n## Explanation\n\nLarge-Scale Scrum (LeSS) applies Scrum principles across multiple teams on one product, emphasizing shared product focus and organizational simplification.\n\n## Example\n\nSeveral teams share one product backlog and Definition of Done while coordinating architecture through cross-team feature work.\n\n## Pros\n\nA common product view can reduce hand-offs and preserve end-to-end ownership.\n\n## Cons and limitations\n\nScaling ceremonies without simplifying dependencies can increase coordination and centralize decisions.\n\n## Senior architect practice\n\nAssess product boundaries, team dependencies, integration cadence, and local decision authority before adopting.\n\n## Practice prompt\n\nMap cross-team dependencies for one product increment and identify which organization change would reduce them.\n"
+              }
+            },
+            {
+              "id": "409bcc20-74fe-4883-a52b-7c3d132c617f",
+              "type": "TOPIC",
+              "name": "SAFe",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.381Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# SAFe\n\n## Explanation\n\nSAFe is a framework for coordinating strategy, portfolios, and delivery across large organizations. It provides roles and planning structures but is not a universal prerequisite for scaling.\n\n## Example\n\nA regulated portfolio coordinates funding and dependency risks while allowing teams to deliver independently between planning events.\n\n## Pros\n\nShared cadence and portfolio visibility may help organizations with many interdependent products and constraints.\n\n## Cons and limitations\n\nFramework overhead can grow, reinforce top-down planning, or make teams optimize for compliance rather than customer outcomes.\n\n## Senior architect practice\n\nAdopt only the minimum coordination mechanisms needed; measure decision latency, dependency cost, and delivered outcomes.\n\n## Practice prompt\n\nFor a scaling problem, compare a SAFe mechanism with a simpler alternative and state the evidence for using it.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "91316169-a7db-4a16-9595-3d211cab7179",
+          "type": "MODULE",
+          "name": "Certifications",
+          "priority": "NICE",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.382Z",
+          "children": [
+            {
+              "id": "2edee17b-d883-4cc5-be3c-91c778817c63",
+              "type": "TOPIC",
+              "name": "PMI",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.383Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# PMI\n\n## Explanation\n\nPMI offers project and program management standards and certifications, including PMP. These provide common vocabulary for scope, risk, stakeholders, and delivery?not technical architecture competence.\n\n## Example\n\nAn architect uses project risk and dependency practices to coordinate a migration while retaining engineering-led design decisions.\n\n## Pros\n\nShared project-management concepts can improve planning and stakeholder communication.\n\n## Cons and limitations\n\nCertification may add little without practice; rigid process can prioritize plan compliance over learning.\n\n## Senior architect practice\n\nUse methods that clarify ownership, risk, and outcomes; tailor ceremony to uncertainty and delivery context.\n\n## Practice prompt\n\nIdentify one project-management technique that would make an architecture initiative's risk more visible.\n"
+              }
+            },
+            {
+              "id": "d07e00fb-99f5-4411-8a8e-94bee6d6f4bb",
+              "type": "TOPIC",
+              "name": "ITIL",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.385Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# ITIL\n\n## Explanation\n\nITIL is a service-management framework and certification scheme covering practices for delivering and improving IT services. It complements architecture with operational and service-lifecycle concerns.\n\n## Example\n\nA service design defines incident ownership, change controls, service-level measures, and a continual-improvement loop.\n\n## Pros\n\nService-management concepts improve operational accountability and customer-oriented support.\n\n## Cons and limitations\n\nOver-formalized processes create ticket queues and slow safe change; certification is not proof of effective operations.\n\n## Senior architect practice\n\nChoose controls based on service risk and automate routine changes while preserving incident learning.\n\n## Practice prompt\n\nMap an architecture proposal to the service's support, incident, change, and improvement responsibilities.\n"
+              }
+            },
+            {
+              "id": "93101ba2-f80d-4f38-b91a-36a29460c4ff",
+              "type": "TOPIC",
+              "name": "RUP",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.386Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# RUP\n\n## Explanation\n\nRational Unified Process is an iterative software development process organized around inception, elaboration, construction, and transition. It can inform risk-driven iteration but should not be mistaken for a current universal delivery prescription.\n\n## Example\n\nA high-risk system validates architecture and key interfaces during elaboration before committing to broad construction.\n\n## Pros\n\nRisk-focused iterations can surface architectural uncertainty early.\n\n## Cons and limitations\n\nHeavy artifacts and phase gates can slow feedback if applied mechanically.\n\n## Senior architect practice\n\nBorrow iteration and risk-reduction ideas while keeping scope, documentation, and governance proportionate.\n\n## Practice prompt\n\nIdentify the highest architectural risk in a project and design an early iteration to retire it.\n"
+              }
+            },
+            {
+              "id": "41762cdf-037a-4995-8935-919dbbdf0093",
+              "type": "TOPIC",
+              "name": "Prince2",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.387Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Prince2\n\n## Explanation\n\nPRINCE2 is a project-management method emphasizing defined roles, business justification, stages, and controlled change. It governs project execution rather than prescribing software architecture.\n\n## Example\n\nA migration stage gate depends on rehearsed data conversion and a viable rollback, not only schedule completion.\n\n## Pros\n\nExplicit business justification and stage controls can make investment and accountability visible.\n\n## Cons and limitations\n\nExcessive governance can create documentation work detached from product evidence.\n\n## Senior architect practice\n\nTailor governance to uncertainty and risk; use evidence-based continuation decisions and clear technical ownership.\n\n## Practice prompt\n\nDefine one evidence-based stage boundary for an architecture program and the decision it enables.\n"
+              }
+            }
+          ]
+        },
+        {
+          "id": "f1495aa4-acd4-4823-9c48-4c853a8095b5",
+          "type": "MODULE",
+          "name": "Enterprise Software",
+          "priority": "NICE",
+          "completed": false,
+          "createdAt": "2026-11-10T02:55:01.388Z",
+          "children": [
+            {
+              "id": "ebcb6921-51d6-4798-8108-86720c80c1f4",
+              "type": "TOPIC",
+              "name": "MS Dynamics",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.389Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# MS Dynamics\n\n## Explanation\n\nMicrosoft Dynamics is a family of business applications with cloud, extensibility, integration, and licensing differences across products. Architecture must account for supported customization and upgrade paths.\n\n## Example\n\nA Dynamics integration uses supported APIs and an external extension service rather than modifying vendor-managed core behavior.\n\n## Pros\n\nA packaged business platform can provide established workflows and integration with a vendor ecosystem.\n\n## Cons and limitations\n\nCustomization, licensing, data model coupling, and release cadence can constrain portability and upgrades.\n\n## Senior architect practice\n\nVerify product/version capabilities, extension limits, identity, data export, integration quotas, and lifecycle costs.\n\n## Practice prompt\n\nFor one customization, compare supported extension options and their upgrade, security, and ownership trade-offs.\n"
+              }
+            },
+            {
+              "id": "af6dfb25-c32e-46d2-8fab-423e449e8435",
+              "type": "TOPIC",
+              "name": "SAP ERP, HANA, Business Objects",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.390Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# SAP ERP, HANA, Business Objects\n\n## Explanation\n\nSAP ERP, SAP HANA, and BusinessObjects cover distinct enterprise application, database, and analytics capabilities; product generations and deployment models vary. Treat names as a landscape to assess, not one interchangeable platform.\n\n## Example\n\nAn ERP modernization separates transactional ownership from analytical replication and validates integrations against the exact SAP release and deployment model.\n\n## Pros\n\nIntegrated enterprise processes and mature domain capabilities can support complex global operations.\n\n## Cons and limitations\n\nLicensing, customization, specialist skills, data migration, and upgrade dependencies can create substantial lifecycle cost.\n\n## Senior architect practice\n\nMap process and data ownership, supported APIs, extension policy, recovery objectives, licensing, and exit options.\n\n## Practice prompt\n\nDraw one SAP-centered business flow and mark its authoritative data, integration contracts, and upgrade-sensitive customizations.\n"
+              }
+            },
+            {
+              "id": "b12385de-1ad3-4f7f-9a48-703e951b5329",
+              "type": "TOPIC",
+              "name": "EMC DMS",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.391Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# EMC DMS\n\n## Explanation\n\nEMC Documentum and related document-management systems provide repository, metadata, workflow, and records capabilities; current product names and support vary. Treat the item as enterprise content-management architecture rather than a fixed vendor prescription.\n\n## Example\n\nA records workflow stores signed documents with metadata, retention policy, legal hold, and audit history in a managed repository.\n\n## Pros\n\nA dedicated DMS can provide records controls, search, workflow, and retention features beyond a file share.\n\n## Cons and limitations\n\nVendor coupling, migration complexity, metadata quality, and license/support status can constrain change.\n\n## Senior architect practice\n\nConfirm product lifecycle, exportability, access controls, retention, search, backup, and integration interfaces.\n\n## Practice prompt\n\nTrace a document from creation through retention and deletion; identify authoritative copies and audit evidence.\n"
+              }
+            },
+            {
+              "id": "58d84dbc-f511-429a-95aa-1ac22dbf9f21",
+              "type": "TOPIC",
+              "name": "IBM BPM",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.393Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# IBM BPM\n\n## Explanation\n\nIBM BPM refers to IBM business-process management products and their evolution across product generations. Evaluate current supported offerings, workflow portability, integration, and vendor roadmap before relying on the label.\n\n## Example\n\nA regulated workflow captures human approvals and audit history while isolating proprietary engine APIs behind an application boundary.\n\n## Pros\n\nWorkflow platforms can provide orchestration, human tasks, monitoring, and enterprise integration.\n\n## Cons and limitations\n\nEngine-specific models and proprietary extensions create migration and upgrade lock-in.\n\n## Senior architect practice\n\nValidate exact product lifecycle, exportability, process ownership, failure recovery, and coexistence strategy.\n\n## Practice prompt\n\nReview one workflow for engine coupling, data ownership, and a realistic migration or exit path.\n"
+              }
+            },
+            {
+              "id": "c3eb080b-ab91-4b5e-8a34-73478ae51e16",
+              "type": "TOPIC",
+              "name": "Salesforce",
+              "priority": "NICE",
+              "completed": false,
+              "createdAt": "2026-11-10T02:55:01.394Z",
+              "note": {
+                "format": "MARKDOWN",
+                "updatedAt": "2026-11-29T06:36:32Z",
+                "content": "# Salesforce\n\n## Explanation\n\nSalesforce is a cloud CRM and application platform with configurable data, automation, APIs, and extension mechanisms. Architecture depends on edition, limits, sharing model, integration patterns, and vendor release behavior.\n\n## Example\n\nA CRM integration publishes changes through an event/API boundary, handles API limits and replay, and keeps customer identity mastered in one system.\n\n## Pros\n\nA managed CRM can accelerate customer workflows and provides a broad integration ecosystem.\n\n## Cons and limitations\n\nGovernor limits, customization sprawl, data duplication, licensing, and release dependencies complicate operations.\n\n## Senior architect practice\n\nDefine system of record, sharing/security, API quotas, event recovery, deployment strategy, and data exit requirements.\n\n## Practice prompt\n\nMap one Salesforce integration's source of truth, limits, replay behavior, and failure reconciliation.\n"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

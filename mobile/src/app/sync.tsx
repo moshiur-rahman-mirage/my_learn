@@ -8,6 +8,7 @@ import { useSync } from '@/sync/useSync'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
 import { Button, Card, ErrorText, Loading } from '@/ui/components'
+import { SyncBanner } from '@/ui/SyncBanner'
 import { radius, space, useColors } from '@/ui/theme'
 
 function ago(iso: string | null): string {
@@ -116,6 +117,8 @@ export default function SyncScreen() {
           </>
         )}
       </Card>
+
+      <SyncBanner />
 
       {data.connections.length > 0 ? (
         <View style={{ gap: space.sm }}>

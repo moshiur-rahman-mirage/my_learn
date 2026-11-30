@@ -1,0 +1,3458 @@
+{
+  "format" : "learning-tracker-plan",
+  "version" : 1,
+  "exportedAt" : "2026-11-28T16:39:49.860776300Z",
+  "plan" : {
+    "name" : "MBA",
+    "status" : "ACTIVE",
+    "createdAt" : "2026-11-11T05:13:05.367Z"
+  },
+  "items" : [ {
+    "id" : "33bc8b6c-90ba-44b1-ab15-a6846c3a6612",
+    "type" : "MODULE",
+    "name" : "Phase 0 — Pre-Admission & Business Bridge",
+    "description" : "Before Month 1: get in, and close the gap from a non-business degree",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.382Z",
+    "children" : [ {
+      "id" : "20c38d06-a39b-4a21-979f-9344db82cc7f",
+      "type" : "MODULE",
+      "name" : "Admission test preparation",
+      "description" : "Typical Bangladeshi MBA admission test: English + quantitative + analytical",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.386Z",
+      "children" : [ {
+        "id" : "6ea4c603-fb9d-4695-b43c-c4710993b798",
+        "type" : "TOPIC",
+        "name" : "English: reading comprehension",
+        "description" : "Passages, inference, vocabulary in context",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.388Z"
+      }, {
+        "id" : "32100bce-c725-46e3-9571-58753d15f22c",
+        "type" : "TOPIC",
+        "name" : "English: grammar and sentence correction",
+        "description" : "Tenses, agreement, prepositions, parallelism",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.390Z"
+      }, {
+        "id" : "713d4403-cb24-4d57-8d42-4dcfa080064f",
+        "type" : "TOPIC",
+        "name" : "English: vocabulary building",
+        "description" : "Business/academic word lists, synonyms, antonyms",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.391Z"
+      }, {
+        "id" : "f74f031c-326e-45ca-8dd5-56720e531c25",
+        "type" : "TOPIC",
+        "name" : "English: analytical/essay writing",
+        "description" : "Structured 300-word argument essays under time",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.391Z"
+      }, {
+        "id" : "9f1b55af-283e-4b3f-8399-cfc54a71a43e",
+        "type" : "TOPIC",
+        "name" : "Quantitative: arithmetic and percentages",
+        "description" : "Ratio, profit/loss, interest, averages, mixtures",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.392Z"
+      }, {
+        "id" : "be34e450-a4f1-45ab-982c-0d0d034012b8",
+        "type" : "TOPIC",
+        "name" : "Quantitative: algebra and equations",
+        "description" : "Linear/quadratic, inequalities, sequences",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.392Z"
+      }, {
+        "id" : "5e70b718-9495-4ebf-9506-524720995ec5",
+        "type" : "TOPIC",
+        "name" : "Quantitative: data interpretation",
+        "description" : "Tables, bar/line/pie charts, speed under time",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.393Z"
+      }, {
+        "id" : "5e2a1228-1a47-4a89-b1f7-a523f2f8a0e3",
+        "type" : "TOPIC",
+        "name" : "Quantitative: probability and permutations",
+        "description" : "Counting rules, basic probability",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.393Z"
+      }, {
+        "id" : "fb6bdf07-bf44-4176-8b62-a49f1df5489e",
+        "type" : "TOPIC",
+        "name" : "Analytical and logical reasoning",
+        "description" : "Syllogisms, seating/ordering puzzles, critical reasoning",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.396Z"
+      }, {
+        "id" : "a7914a98-dfba-45e8-a50c-1fda580e2289",
+        "type" : "TOPIC",
+        "name" : "Timed full-length mock tests",
+        "description" : "At least 5 mocks; review every mistake",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.397Z"
+      }, {
+        "id" : "282ca7a0-0ecc-4124-8ab6-545d1d0425da",
+        "type" : "TOPIC",
+        "name" : "Admission essay/statement of purpose",
+        "description" : "Why MBA, why this university, career goals",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.398Z"
+      }, {
+        "id" : "b44f1736-b3bd-4874-a2b3-34fdbaaf0b56",
+        "type" : "TOPIC",
+        "name" : "Admission interview preparation",
+        "description" : "Common questions; explain engineering-to-management transition",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.399Z"
+      }, {
+        "id" : "99fa62a1-6886-4b50-a4b2-9e8315a8e15b",
+        "type" : "TOPIC",
+        "name" : "Shortlist, apply, and track deadlines",
+        "description" : "Compare DU, JU, UIU, others on schedule, cost, commute; prepare documents",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.401Z"
+      } ]
+    }, {
+      "id" : "61e064b0-f0fc-4121-9b4c-b06a9cd43793",
+      "type" : "MODULE",
+      "name" : "Business bridge for non-business graduates",
+      "description" : "Vocabulary and baseline skills so Semester 1 is not a shock",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.401Z",
+      "children" : [ {
+        "id" : "19501189-d43c-461f-8dbf-304bf2ecace8",
+        "type" : "TOPIC",
+        "name" : "Business vocabulary primer",
+        "description" : "Revenue, margin, EBITDA, equity, liquidity, market share",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.402Z"
+      }, {
+        "id" : "2ce9ddeb-831d-4ddf-ad9f-9386fc0f6fbc",
+        "type" : "TOPIC",
+        "name" : "Accounting equation intro",
+        "description" : "Assets = Liabilities + Equity",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.403Z"
+      }, {
+        "id" : "47e308f4-e82c-4d19-b638-6a6a83ccbb29",
+        "type" : "TOPIC",
+        "name" : "Intro economics concepts",
+        "description" : "Scarcity, opportunity cost, supply/demand basics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.403Z"
+      }, {
+        "id" : "97d50ff6-cb9e-4f4f-b4fc-df3e890f3077",
+        "type" : "TOPIC",
+        "name" : "Excel fundamentals for business",
+        "description" : "Formulas, pivot tables, lookups, charts",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.404Z"
+      }, {
+        "id" : "d2bf77d8-87d4-4999-a913-f20463bbc598",
+        "type" : "TOPIC",
+        "name" : "Reading financial news habit",
+        "description" : "Daily Star Business, TBS, Financial Express, Economist",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.404Z"
+      }, {
+        "id" : "e35647d7-9058-44ef-b0f3-9fd74b62235a",
+        "type" : "TOPIC",
+        "name" : "Basic business math refresher",
+        "description" : "Percentages, compounding, logs, linear equations",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.405Z"
+      } ]
+    } ]
+  }, {
+    "id" : "fc002fb3-1f76-43b8-bc92-ad31f01af509",
+    "type" : "MODULE",
+    "name" : "Phase 1 — Semester 1 (Year 1): Business Foundations",
+    "description" : "Core functional foundations",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.406Z",
+    "children" : [ {
+      "id" : "e811cade-2aa1-4405-98b9-02a34bca41fe",
+      "type" : "MODULE",
+      "name" : "Financial Accounting",
+      "description" : "Record, report, and interpret financial information",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.407Z",
+      "children" : [ {
+        "id" : "7de75337-59f4-4a3d-9c35-2f190939d1bd",
+        "type" : "TOPIC",
+        "name" : "Accounting equation and double-entry bookkeeping",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.408Z"
+      }, {
+        "id" : "1ca784f7-84b4-4e05-8a89-7c3e1afcd9bf",
+        "type" : "TOPIC",
+        "name" : "Journal and ledger posting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.410Z"
+      }, {
+        "id" : "2d074ad1-559a-4b1d-939a-ed8f44777a29",
+        "type" : "TOPIC",
+        "name" : "Trial balance and adjusting entries",
+        "description" : "Accruals, prepayments, deferrals",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.411Z"
+      }, {
+        "id" : "8be886cf-5d29-4695-9176-2845592feb9b",
+        "type" : "TOPIC",
+        "name" : "Income statement",
+        "description" : "Revenue recognition, COGS, operating vs net income",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.411Z"
+      }, {
+        "id" : "d415718b-f84e-4fd0-a128-5fc743d1ddae",
+        "type" : "TOPIC",
+        "name" : "Balance sheet",
+        "description" : "Classification of assets, liabilities, equity",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.412Z"
+      }, {
+        "id" : "1334f27d-c8a9-48cc-83ce-030ff8feaa3c",
+        "type" : "TOPIC",
+        "name" : "Cash flow statement",
+        "description" : "Direct and indirect methods",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.413Z"
+      }, {
+        "id" : "0333cb80-511d-4749-93b4-df33f416ec90",
+        "type" : "TOPIC",
+        "name" : "Statement of changes in equity",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.414Z"
+      }, {
+        "id" : "2948d4e4-3c0f-45f3-ac2d-52fc2838784d",
+        "type" : "TOPIC",
+        "name" : "Inventory valuation",
+        "description" : "FIFO, LIFO, weighted average, lower of cost and NRV",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.416Z"
+      }, {
+        "id" : "a2091696-0dc4-4753-998d-406d73816775",
+        "type" : "TOPIC",
+        "name" : "Property, plant and equipment and depreciation",
+        "description" : "Straight-line, declining balance, units of production",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.417Z"
+      }, {
+        "id" : "a713fcfb-2349-458c-954d-b30a81fefe65",
+        "type" : "TOPIC",
+        "name" : "Receivables and bad debts",
+        "description" : "Allowance method, write-off",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.417Z"
+      }, {
+        "id" : "56ef1065-bf17-463a-a1c9-85ea801c06d3",
+        "type" : "TOPIC",
+        "name" : "Liabilities, provisions, and bonds payable",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.418Z"
+      }, {
+        "id" : "c948e725-427e-4113-8c9d-aacc1a20b714",
+        "type" : "TOPIC",
+        "name" : "Shareholders' equity",
+        "description" : "Share capital, retained earnings, dividends, buybacks",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.418Z"
+      }, {
+        "id" : "40dec13c-0740-4533-af91-47a7557bda67",
+        "type" : "TOPIC",
+        "name" : "Financial statement analysis",
+        "description" : "Ratio analysis (liquidity, leverage, profitability, efficiency), DuPont",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.419Z"
+      }, {
+        "id" : "c10f8a33-d192-4a21-9603-daeae2d76a5e",
+        "type" : "TOPIC",
+        "name" : "Horizontal and vertical analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.420Z"
+      }, {
+        "id" : "90476dcc-6b53-4d77-a115-b2a493e2fac3",
+        "type" : "TOPIC",
+        "name" : "IFRS/BFRS overview",
+        "description" : "Bangladesh reporting standards, ICAB role",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.421Z"
+      }, {
+        "id" : "1cdcdccd-03ca-48bf-bfc6-dca3ed1fad1d",
+        "type" : "TOPIC",
+        "name" : "Auditing and internal control basics",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.422Z"
+      } ]
+    }, {
+      "id" : "af93c923-a48f-43ea-962f-8426f9b19890",
+      "type" : "MODULE",
+      "name" : "Managerial Economics (Microeconomics)",
+      "description" : "Economic reasoning applied to managerial decisions",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.423Z",
+      "children" : [ {
+        "id" : "6953c0ab-cb30-4a65-96f6-e016957f6da4",
+        "type" : "TOPIC",
+        "name" : "Scarcity, opportunity cost, and marginal analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.423Z"
+      }, {
+        "id" : "92095cff-37ce-42b9-9ae2-b8678038707b",
+        "type" : "TOPIC",
+        "name" : "Demand and supply",
+        "description" : "Equilibrium, shifts, price controls",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.424Z"
+      }, {
+        "id" : "27bbf6a4-dc18-47fc-a578-0b90a01095ff",
+        "type" : "TOPIC",
+        "name" : "Elasticity",
+        "description" : "Price, income, cross-price; revenue implications",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.425Z"
+      }, {
+        "id" : "84bc568e-7353-494d-bd00-b5f91e8c9454",
+        "type" : "TOPIC",
+        "name" : "Consumer theory",
+        "description" : "Utility, indifference curves, budget constraint",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.426Z"
+      }, {
+        "id" : "eb0df2b1-cbd0-4f4e-8c97-89561da28dfb",
+        "type" : "TOPIC",
+        "name" : "Demand estimation and forecasting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.426Z"
+      }, {
+        "id" : "666b804f-6eb9-455a-b3d8-d494ac2afef6",
+        "type" : "TOPIC",
+        "name" : "Production theory",
+        "description" : "Short run vs long run, returns to scale",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.426Z"
+      }, {
+        "id" : "354130c1-0aa6-4f78-8804-9614ae0ed30e",
+        "type" : "TOPIC",
+        "name" : "Cost theory",
+        "description" : "Fixed/variable, marginal, average, economies of scale",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.427Z"
+      }, {
+        "id" : "7d97a464-3dfc-4fbe-a377-1fbe55fae360",
+        "type" : "TOPIC",
+        "name" : "Perfect competition",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.427Z"
+      }, {
+        "id" : "0780a6ce-c5e9-40d8-863d-e93f51a00243",
+        "type" : "TOPIC",
+        "name" : "Monopoly and price discrimination",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.428Z"
+      }, {
+        "id" : "36f378d0-6547-46e2-8b4e-aef4b83aae58",
+        "type" : "TOPIC",
+        "name" : "Oligopoly",
+        "description" : "Cournot, Bertrand, kinked demand, cartels",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.428Z"
+      }, {
+        "id" : "9261dae8-9102-4a19-9622-d019bab4acb4",
+        "type" : "TOPIC",
+        "name" : "Monopolistic competition",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.429Z"
+      }, {
+        "id" : "cfa68e29-c5a3-4f1d-8f0c-fc80dd76133d",
+        "type" : "TOPIC",
+        "name" : "Game theory for managers",
+        "description" : "Nash equilibrium, prisoner's dilemma, sequential games",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.430Z"
+      }, {
+        "id" : "f86c287f-9e20-4286-b05e-921ace3f563b",
+        "type" : "TOPIC",
+        "name" : "Pricing strategies",
+        "description" : "Cost-plus, penetration, skimming, bundling",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.430Z"
+      }, {
+        "id" : "ecffa77a-2173-4030-834d-137cd480f39a",
+        "type" : "TOPIC",
+        "name" : "Market failure and externalities",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.431Z"
+      }, {
+        "id" : "d69f4e69-f291-4485-8218-1c28fe83bc6c",
+        "type" : "TOPIC",
+        "name" : "Decision making under risk and uncertainty",
+        "description" : "Expected value, risk attitudes",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.431Z"
+      }, {
+        "id" : "0def0483-263a-47c2-a399-862cb22f5594",
+        "type" : "TOPIC",
+        "name" : "Information asymmetry",
+        "description" : "Adverse selection, moral hazard",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.432Z"
+      } ]
+    }, {
+      "id" : "88ff7369-2777-4c54-8a6f-e58810fc7934",
+      "type" : "MODULE",
+      "name" : "Business Statistics",
+      "description" : "Statistical thinking for decisions",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.433Z",
+      "children" : [ {
+        "id" : "c985d8ad-b438-4649-a49d-164cff106647",
+        "type" : "TOPIC",
+        "name" : "Types of data and scales of measurement",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.433Z"
+      }, {
+        "id" : "6fa1c738-3198-4bcc-8aa4-463d99e8fba8",
+        "type" : "TOPIC",
+        "name" : "Descriptive statistics",
+        "description" : "Mean, median, mode, variance, SD, skewness",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.434Z"
+      }, {
+        "id" : "6b1e3951-1c23-4e73-9d18-d48dbf14e8df",
+        "type" : "TOPIC",
+        "name" : "Data visualization",
+        "description" : "Histogram, box plot, scatter",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.434Z"
+      }, {
+        "id" : "7af8ce29-e4fb-414d-a94f-e0f9db1ff843",
+        "type" : "TOPIC",
+        "name" : "Probability fundamentals",
+        "description" : "Rules, conditional probability, Bayes' theorem",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.435Z"
+      }, {
+        "id" : "808f1d36-edac-447b-ac10-75b5a5b9e0fc",
+        "type" : "TOPIC",
+        "name" : "Discrete distributions",
+        "description" : "Binomial, Poisson",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.435Z"
+      }, {
+        "id" : "7e55b764-5414-48d2-9ee6-dafd948660f6",
+        "type" : "TOPIC",
+        "name" : "Continuous distributions",
+        "description" : "Normal, exponential, uniform",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.435Z"
+      }, {
+        "id" : "79e26503-4bc2-4af5-b9fa-6e5f69cd247e",
+        "type" : "TOPIC",
+        "name" : "Sampling methods and sampling distributions",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.436Z"
+      }, {
+        "id" : "463c877e-6533-4e6e-a77f-be7b59fdc65d",
+        "type" : "TOPIC",
+        "name" : "Central limit theorem",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.436Z"
+      }, {
+        "id" : "ef9917de-ae61-438e-b099-e16e1901dd3d",
+        "type" : "TOPIC",
+        "name" : "Point and interval estimation",
+        "description" : "Confidence intervals",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.437Z"
+      }, {
+        "id" : "55a5259b-e7d3-45fd-8e03-9fa52538e61a",
+        "type" : "TOPIC",
+        "name" : "Hypothesis testing",
+        "description" : "Type I/II error, p-value, power",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.437Z"
+      }, {
+        "id" : "70576356-9135-4fc9-a377-b151f26d6a52",
+        "type" : "TOPIC",
+        "name" : "One- and two-sample t-tests, z-tests",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.439Z"
+      }, {
+        "id" : "ed18c6e5-1644-467b-b203-c3141c7c5110",
+        "type" : "TOPIC",
+        "name" : "ANOVA",
+        "description" : "One-way and two-way",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.439Z"
+      }, {
+        "id" : "022d5142-83ec-4378-b909-f7c70ab369bd",
+        "type" : "TOPIC",
+        "name" : "Chi-square tests",
+        "description" : "Goodness of fit, independence",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.440Z"
+      }, {
+        "id" : "d0c6e8e9-c9a6-4717-9f53-bafbedb47c30",
+        "type" : "TOPIC",
+        "name" : "Correlation and simple linear regression",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.440Z"
+      }, {
+        "id" : "792f3c7a-7c0c-4352-b412-c79d242ceb58",
+        "type" : "TOPIC",
+        "name" : "Multiple regression",
+        "description" : "Dummy variables, multicollinearity, residual diagnostics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.440Z"
+      }, {
+        "id" : "17295960-1cf0-4d16-b827-6e481db9d796",
+        "type" : "TOPIC",
+        "name" : "Non-parametric tests",
+        "description" : "Mann-Whitney, Kruskal-Wallis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.441Z"
+      }, {
+        "id" : "3b203c0a-c9eb-4866-8928-61480d0151b5",
+        "type" : "TOPIC",
+        "name" : "Time series and forecasting basics",
+        "description" : "Moving average, exponential smoothing, trend, seasonality",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.441Z"
+      }, {
+        "id" : "98a3e9f3-588d-4b4f-b94e-830549a89991",
+        "type" : "TOPIC",
+        "name" : "Statistical tools",
+        "description" : "Excel, SPSS or Python/R for all of the above",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.442Z"
+      } ]
+    }, {
+      "id" : "eebe50b6-702e-49fa-a9bb-e74b58488665",
+      "type" : "MODULE",
+      "name" : "Organizational Behavior",
+      "description" : "How people and groups behave in organizations",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.442Z",
+      "children" : [ {
+        "id" : "d826a370-01ce-4789-8e30-19a82ff6faac",
+        "type" : "TOPIC",
+        "name" : "OB foundations and research methods",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.442Z"
+      }, {
+        "id" : "3fc49189-f6ab-4ff5-8794-8b7982e70ade",
+        "type" : "TOPIC",
+        "name" : "Personality and individual differences",
+        "description" : "Big Five, MBTI critique",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.442Z"
+      }, {
+        "id" : "deaf17e0-14c0-441b-87bb-4a42905f40a3",
+        "type" : "TOPIC",
+        "name" : "Perception and attribution",
+        "description" : "Biases, halo effect, fundamental attribution error",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.443Z"
+      }, {
+        "id" : "d503b804-aa7d-48db-9213-ee23bcd85632",
+        "type" : "TOPIC",
+        "name" : "Values, attitudes, and job satisfaction",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.445Z"
+      }, {
+        "id" : "0baf0473-470a-410d-bb4d-df0ae2d2276b",
+        "type" : "TOPIC",
+        "name" : "Motivation: content theories",
+        "description" : "Maslow, Herzberg, McClelland, ERG",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.446Z"
+      }, {
+        "id" : "f15bc58d-f02d-4d18-9334-812f1b6602f2",
+        "type" : "TOPIC",
+        "name" : "Motivation: process theories",
+        "description" : "Expectancy, equity, goal-setting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.446Z"
+      }, {
+        "id" : "b16cc016-35ba-4326-931c-1d61d493c003",
+        "type" : "TOPIC",
+        "name" : "Learning and reinforcement",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.447Z"
+      }, {
+        "id" : "4598982e-a0c0-49e4-9f73-1cebbcf56350",
+        "type" : "TOPIC",
+        "name" : "Emotions and emotional intelligence",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.448Z"
+      }, {
+        "id" : "6a8cf891-d17c-4cfa-be30-5c5d404372db",
+        "type" : "TOPIC",
+        "name" : "Group dynamics and team development",
+        "description" : "Tuckman stages",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.449Z"
+      }, {
+        "id" : "f7962f3d-ceaa-40f8-9e97-e3a73f302d8b",
+        "type" : "TOPIC",
+        "name" : "High-performance teams and virtual teams",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.451Z"
+      }, {
+        "id" : "64c5de61-09cd-485b-8947-88b84bd80d99",
+        "type" : "TOPIC",
+        "name" : "Communication in organizations",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.452Z"
+      }, {
+        "id" : "73991b03-91d9-41f3-a4dc-1711a9640e30",
+        "type" : "TOPIC",
+        "name" : "Leadership theories",
+        "description" : "Trait, behavioral, contingency, transformational, servant",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.452Z"
+      }, {
+        "id" : "900d30c4-6133-4e1e-b6d8-9c84b97d892c",
+        "type" : "TOPIC",
+        "name" : "Power, influence, and politics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.453Z"
+      }, {
+        "id" : "aca01a9f-5523-4721-a462-4e1a5a9987a8",
+        "type" : "TOPIC",
+        "name" : "Conflict management and negotiation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.453Z"
+      }, {
+        "id" : "534381b7-8e09-4ddb-8dc7-a992c8117741",
+        "type" : "TOPIC",
+        "name" : "Decision making and cognitive biases",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.454Z"
+      }, {
+        "id" : "d75ecbda-b8ce-4463-9756-da8c883d8291",
+        "type" : "TOPIC",
+        "name" : "Organizational culture",
+        "description" : "Schein, Hofstede, Bangladesh workplace culture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.454Z"
+      }, {
+        "id" : "e1a6d7cf-f973-4958-993c-db06bbc4fa29",
+        "type" : "TOPIC",
+        "name" : "Organizational structure and design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.455Z"
+      }, {
+        "id" : "37d946d0-a943-4c89-8553-31a416b7f627",
+        "type" : "TOPIC",
+        "name" : "Change management",
+        "description" : "Lewin, Kotter, resistance to change",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.457Z"
+      }, {
+        "id" : "d037b120-3fcb-4597-8363-28214c2b07da",
+        "type" : "TOPIC",
+        "name" : "Stress, burnout, and work-life balance",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.457Z"
+      } ]
+    }, {
+      "id" : "66ba51c0-f86d-4f09-8c64-e223c5d928c6",
+      "type" : "MODULE",
+      "name" : "Principles of Management",
+      "description" : "Foundations of managerial functions",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.457Z",
+      "children" : [ {
+        "id" : "336fc4cd-1d7a-4634-9858-1b267ccda598",
+        "type" : "TOPIC",
+        "name" : "Evolution of management thought",
+        "description" : "Classical, behavioral, systems, contingency",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.458Z"
+      }, {
+        "id" : "8cb5a418-76dc-4b05-b95f-a04e32f6d6af",
+        "type" : "TOPIC",
+        "name" : "Managerial roles and skills",
+        "description" : "Mintzberg, Katz",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.458Z"
+      }, {
+        "id" : "e6b15ead-7a33-4c0b-950f-bc11593d96da",
+        "type" : "TOPIC",
+        "name" : "External environment and stakeholders",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.459Z"
+      }, {
+        "id" : "bcee8c90-e962-446c-a44b-30d076b29848",
+        "type" : "TOPIC",
+        "name" : "Planning and goal setting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.460Z"
+      }, {
+        "id" : "9402776d-084b-4eea-9b02-a93c7955714a",
+        "type" : "TOPIC",
+        "name" : "Management by objectives and SWOT",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.461Z"
+      }, {
+        "id" : "144b16f1-3061-4608-bad5-84d3b2575a25",
+        "type" : "TOPIC",
+        "name" : "Organizing",
+        "description" : "Span of control, departmentation, delegation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.462Z"
+      }, {
+        "id" : "bf48ca36-238a-4091-a621-e45edd2e9abc",
+        "type" : "TOPIC",
+        "name" : "Staffing and directing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.463Z"
+      }, {
+        "id" : "765314db-c9b4-4f94-91c4-85f7dc40ec41",
+        "type" : "TOPIC",
+        "name" : "Controlling",
+        "description" : "Feedback, feedforward, KPIs",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.465Z"
+      }, {
+        "id" : "896dbcff-30f3-4c22-975d-92dd38e00497",
+        "type" : "TOPIC",
+        "name" : "Managerial decision making",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.465Z"
+      }, {
+        "id" : "81c1773d-0815-4e2b-ad0e-ece807a422c1",
+        "type" : "TOPIC",
+        "name" : "Social responsibility and ethics (intro)",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.466Z"
+      }, {
+        "id" : "711cccfa-9e74-44d1-a11d-9efff594f5a8",
+        "type" : "TOPIC",
+        "name" : "Management in the Bangladesh context",
+        "description" : "Family firms, RMG, SMEs",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.467Z"
+      } ]
+    }, {
+      "id" : "2278f229-d9e8-4a88-b992-d1a4032b28cc",
+      "type" : "MODULE",
+      "name" : "Marketing Management",
+      "description" : "Create, communicate, and deliver customer value",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.468Z",
+      "children" : [ {
+        "id" : "38b54fea-851e-49b9-b7c4-e7ab2ba645cd",
+        "type" : "TOPIC",
+        "name" : "Marketing concepts and orientation",
+        "description" : "Production, product, selling, marketing, societal",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.469Z"
+      }, {
+        "id" : "d7513eda-555f-4da5-9d9b-386cd41ab246",
+        "type" : "TOPIC",
+        "name" : "Marketing environment analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.472Z"
+      }, {
+        "id" : "45b52f1d-b47b-4159-b356-592e52a0e33d",
+        "type" : "TOPIC",
+        "name" : "Consumer buying behavior",
+        "description" : "Decision process, psychological and cultural factors",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.473Z"
+      }, {
+        "id" : "1bb0d426-0beb-4446-8fad-ab64fc50614f",
+        "type" : "TOPIC",
+        "name" : "Organizational/B2B buying behavior",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.473Z"
+      }, {
+        "id" : "0c9e65b5-3f52-4d57-a1e9-1503f0dd4c7a",
+        "type" : "TOPIC",
+        "name" : "Marketing research and information systems",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.474Z"
+      }, {
+        "id" : "92c56fa7-10cc-421b-88d7-2c35c6c6cdd9",
+        "type" : "TOPIC",
+        "name" : "Segmentation, targeting, positioning (STP)",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.474Z"
+      }, {
+        "id" : "4d82ab31-6a1d-4fdd-a9a8-7c2ff681a43e",
+        "type" : "TOPIC",
+        "name" : "Product decisions",
+        "description" : "Product mix, lifecycle, new product development",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.475Z"
+      }, {
+        "id" : "6693bef4-69e2-42b3-a4aa-3bf2185dc995",
+        "type" : "TOPIC",
+        "name" : "Branding and brand equity",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.477Z"
+      }, {
+        "id" : "c7e8533f-cfdd-42d2-aba3-8919ed8c2d0d",
+        "type" : "TOPIC",
+        "name" : "Pricing decisions",
+        "description" : "Value-based, competitive, psychological pricing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.478Z"
+      }, {
+        "id" : "cde87874-4936-442d-934e-32bb99a63777",
+        "type" : "TOPIC",
+        "name" : "Distribution channels and retailing",
+        "description" : "Including Bangladesh e-commerce and F-commerce",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.480Z"
+      }, {
+        "id" : "3b305c1f-fef5-477f-9db6-369041b8e185",
+        "type" : "TOPIC",
+        "name" : "Integrated marketing communications",
+        "description" : "Advertising, PR, sales promotion, personal selling",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.481Z"
+      }, {
+        "id" : "183c5483-484e-4b56-8212-edefdbf2642e",
+        "type" : "TOPIC",
+        "name" : "Digital marketing",
+        "description" : "SEO, social media, performance ads, email, analytics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.482Z"
+      }, {
+        "id" : "71a1e57c-4d61-4145-b2ec-573503daaaf3",
+        "type" : "TOPIC",
+        "name" : "Services marketing",
+        "description" : "7Ps, service quality (SERVQUAL)",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.483Z"
+      }, {
+        "id" : "bbadb748-c211-400c-b134-c1f8aceb3ccd",
+        "type" : "TOPIC",
+        "name" : "Customer relationship management and loyalty",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.484Z"
+      }, {
+        "id" : "23899c7a-8aba-4daf-920c-d311f7d3ee30",
+        "type" : "TOPIC",
+        "name" : "Marketing metrics",
+        "description" : "CAC, LTV, ROI, conversion",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.484Z"
+      }, {
+        "id" : "f891d3ef-12a0-4d93-880a-dcd4f924baad",
+        "type" : "TOPIC",
+        "name" : "Marketing plan development",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.487Z"
+      } ]
+    }, {
+      "id" : "73ac2d5d-018e-446c-adc3-678720ef63b1",
+      "type" : "MODULE",
+      "name" : "Business Communication",
+      "description" : "Professional writing, speaking, and interpersonal skills",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.487Z",
+      "children" : [ {
+        "id" : "85719dad-8f47-40f2-ae6e-32e5d7f0bf49",
+        "type" : "TOPIC",
+        "name" : "Communication process and barriers",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.488Z"
+      }, {
+        "id" : "0f2b49c8-30e4-420a-9e41-724322ccaaac",
+        "type" : "TOPIC",
+        "name" : "Business emails and memos",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.488Z"
+      }, {
+        "id" : "b1969454-5a66-4f48-8fc1-fdff2668d2b9",
+        "type" : "TOPIC",
+        "name" : "Business letters and formal correspondence",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.489Z"
+      }, {
+        "id" : "121db62b-766e-4d9f-a479-121b528344b7",
+        "type" : "TOPIC",
+        "name" : "Report and proposal writing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.489Z"
+      }, {
+        "id" : "ae974e4f-da4e-4e8a-9f87-161d9f0fdf26",
+        "type" : "TOPIC",
+        "name" : "Presentation design and delivery",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.490Z"
+      }, {
+        "id" : "669c98b4-e603-46ca-844a-dbdbdcf697f5",
+        "type" : "TOPIC",
+        "name" : "Interpersonal and active listening skills",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.491Z"
+      }, {
+        "id" : "efe83cc0-47f1-4e0b-811b-582d60a8a7fd",
+        "type" : "TOPIC",
+        "name" : "Meeting management and minutes",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.492Z"
+      }, {
+        "id" : "e241e670-9ab0-43fb-a49e-98ac87109e8b",
+        "type" : "TOPIC",
+        "name" : "Cross-cultural communication",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.493Z"
+      }, {
+        "id" : "ec80710f-8f9d-45ac-959c-ea27b939418f",
+        "type" : "TOPIC",
+        "name" : "Resume, cover letter, and job interview skills",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.494Z"
+      }, {
+        "id" : "792b2b2a-460c-46dd-98ee-165f2acbcbb2",
+        "type" : "TOPIC",
+        "name" : "Business etiquette and professionalism",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.495Z"
+      }, {
+        "id" : "640b75d7-fe9a-4c45-b967-0f7b61da38f1",
+        "type" : "TOPIC",
+        "name" : "Public speaking and debate practice",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.495Z"
+      } ]
+    } ]
+  }, {
+    "id" : "7c8740e0-9fef-4a4d-8ca0-1decc9bca7b9",
+    "type" : "MODULE",
+    "name" : "Phase 2 — Semester 2 (Year 1): Functional Core",
+    "description" : "Finance, costing, operations, people, law",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.496Z",
+    "children" : [ {
+      "id" : "f8be46a9-4203-4920-bf35-dc9562541772",
+      "type" : "MODULE",
+      "name" : "Corporate Finance (Financial Management)",
+      "description" : "Investment, financing, and working-capital decisions",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.497Z",
+      "children" : [ {
+        "id" : "1a0ebd56-90c4-4cc6-927a-70b7002d59b6",
+        "type" : "TOPIC",
+        "name" : "Goals of the firm and agency problem",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.498Z"
+      }, {
+        "id" : "e965f753-522c-4eec-8dc5-b4005cd02c75",
+        "type" : "TOPIC",
+        "name" : "Time value of money",
+        "description" : "PV, FV, annuities, perpetuities, effective rates",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.498Z"
+      }, {
+        "id" : "19b02493-f683-48bc-900f-e741bacfc8bc",
+        "type" : "TOPIC",
+        "name" : "Bond valuation and yield",
+        "description" : "YTM, duration (intro), interest rate risk",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.499Z"
+      }, {
+        "id" : "ec12302b-9bc7-44f6-99ca-c35aef411adc",
+        "type" : "TOPIC",
+        "name" : "Stock valuation",
+        "description" : "DDM, P/E, free cash flow valuation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.499Z"
+      }, {
+        "id" : "3a1b8467-6a99-40b9-a2ca-4e256da8efd7",
+        "type" : "TOPIC",
+        "name" : "Risk and return",
+        "description" : "Variance, diversification, beta",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.499Z"
+      }, {
+        "id" : "2941d0b8-1725-4ed0-9f7d-82fba8b77c65",
+        "type" : "TOPIC",
+        "name" : "Portfolio theory and CAPM",
+        "description" : "Efficient frontier, security market line",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.501Z"
+      }, {
+        "id" : "0067f947-5b66-4a81-ae63-5b25ffb84f79",
+        "type" : "TOPIC",
+        "name" : "Capital budgeting techniques",
+        "description" : "NPV, IRR, MIRR, payback, profitability index",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.501Z"
+      }, {
+        "id" : "5d06e701-5cc4-4759-a75e-5c5a7672ac42",
+        "type" : "TOPIC",
+        "name" : "Cash flow estimation for projects",
+        "description" : "Incremental, tax, working capital, depreciation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.502Z"
+      }, {
+        "id" : "59ccfcb3-bd4b-48eb-b0e5-0648e073b554",
+        "type" : "TOPIC",
+        "name" : "Risk analysis in capital budgeting",
+        "description" : "Sensitivity, scenario, Monte Carlo",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.502Z"
+      }, {
+        "id" : "e4cbd60b-db13-43c2-a278-58f5398f1d23",
+        "type" : "TOPIC",
+        "name" : "Cost of capital",
+        "description" : "Cost of debt, cost of equity, WACC",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.503Z"
+      }, {
+        "id" : "01dd6f28-eff0-4f78-8b7b-76f9d4e9fc2d",
+        "type" : "TOPIC",
+        "name" : "Capital structure",
+        "description" : "Modigliani-Miller, trade-off theory, pecking order",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.503Z"
+      }, {
+        "id" : "8b526761-6876-4907-bd9f-cf890bee792e",
+        "type" : "TOPIC",
+        "name" : "Dividend policy",
+        "description" : "Theories, buybacks, signaling",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.504Z"
+      }, {
+        "id" : "4846a915-9d69-43b2-aa5f-41efef258b5b",
+        "type" : "TOPIC",
+        "name" : "Working capital management",
+        "description" : "Cash conversion cycle",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.504Z"
+      }, {
+        "id" : "e5492636-7ac0-4a52-aab7-958ca078a552",
+        "type" : "TOPIC",
+        "name" : "Cash, receivables, and inventory management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.505Z"
+      }, {
+        "id" : "4c78e471-cf1b-4620-b7f0-ede03144ceb8",
+        "type" : "TOPIC",
+        "name" : "Short-term financing",
+        "description" : "Trade credit, bank loans, commercial paper",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.505Z"
+      }, {
+        "id" : "247eb793-5547-41e7-ad01-02c6cfb0009b",
+        "type" : "TOPIC",
+        "name" : "Financial planning and forecasting",
+        "description" : "Pro forma statements, percent-of-sales",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.506Z"
+      }, {
+        "id" : "4b99120c-5b1e-4447-a69a-eedf503700e1",
+        "type" : "TOPIC",
+        "name" : "Leasing and hybrid financing",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.507Z"
+      }, {
+        "id" : "0498412b-a1f2-4da9-8745-b525619dee0b",
+        "type" : "TOPIC",
+        "name" : "Introduction to derivatives for corporate hedging",
+        "description" : "Forwards, options, swaps",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.507Z"
+      } ]
+    }, {
+      "id" : "76a0a97d-68f3-4791-a944-1c2ce4a4bb35",
+      "type" : "MODULE",
+      "name" : "Managerial (Cost) Accounting",
+      "description" : "Cost information for planning, control, and decisions",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.508Z",
+      "children" : [ {
+        "id" : "175c9732-98f2-4db2-ac6c-8e36860eef9a",
+        "type" : "TOPIC",
+        "name" : "Cost concepts and classifications",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.509Z"
+      }, {
+        "id" : "c9fc4c91-2fe3-4649-93de-c0b5e32b303d",
+        "type" : "TOPIC",
+        "name" : "Cost-volume-profit analysis",
+        "description" : "Break-even, margin of safety, operating leverage",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.509Z"
+      }, {
+        "id" : "9adc6176-82de-4103-bab2-fec443a33743",
+        "type" : "TOPIC",
+        "name" : "Job-order costing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.509Z"
+      }, {
+        "id" : "bd1220b2-7fbe-4d0d-9fd3-75b399988427",
+        "type" : "TOPIC",
+        "name" : "Process costing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.510Z"
+      }, {
+        "id" : "6f22ac51-830e-4290-972f-1b49b19180fb",
+        "type" : "TOPIC",
+        "name" : "Activity-based costing and management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.510Z"
+      }, {
+        "id" : "b1486b7b-98c0-4ef3-bdeb-ec35d5ad7db9",
+        "type" : "TOPIC",
+        "name" : "Variable vs absorption costing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.511Z"
+      }, {
+        "id" : "d943e0f4-9ae4-4c35-8040-7369de3c2ebb",
+        "type" : "TOPIC",
+        "name" : "Master budget and its components",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.511Z"
+      }, {
+        "id" : "95de69c7-83c6-4908-bb76-246891336ca3",
+        "type" : "TOPIC",
+        "name" : "Flexible budgets and performance reports",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.512Z"
+      }, {
+        "id" : "48b5eccd-094a-4efa-a706-527a758f262d",
+        "type" : "TOPIC",
+        "name" : "Standard costing",
+        "description" : "Price, quantity, and efficiency variances",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.512Z"
+      }, {
+        "id" : "a3e97acd-7257-4013-aad4-1a961f4ed91c",
+        "type" : "TOPIC",
+        "name" : "Responsibility accounting",
+        "description" : "Cost, profit, investment centers; ROI, residual income",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.513Z"
+      }, {
+        "id" : "3c64dfce-3a6d-492e-a3d4-73c8de674614",
+        "type" : "TOPIC",
+        "name" : "Transfer pricing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.513Z"
+      }, {
+        "id" : "d8b919c6-f759-4a98-bd1d-fdd94903a587",
+        "type" : "TOPIC",
+        "name" : "Relevant costs for decisions",
+        "description" : "Make-or-buy, special order, drop a product",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.514Z"
+      }, {
+        "id" : "dc423b98-b3f0-4f11-9114-5281495501d8",
+        "type" : "TOPIC",
+        "name" : "Capital budgeting from a managerial view",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.515Z"
+      }, {
+        "id" : "a58217f6-cead-46d9-8fde-b4dc9b2d1365",
+        "type" : "TOPIC",
+        "name" : "Balanced scorecard and non-financial KPIs",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.515Z"
+      }, {
+        "id" : "58b0fa3a-ccc0-4ef8-a34a-ad27c66a1d44",
+        "type" : "TOPIC",
+        "name" : "Target costing and lifecycle costing",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.516Z"
+      } ]
+    }, {
+      "id" : "2c124bc7-5dde-4078-8a2b-c9e9d2db0ab9",
+      "type" : "MODULE",
+      "name" : "Operations Management",
+      "description" : "Design and run efficient processes",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.517Z",
+      "children" : [ {
+        "id" : "6662da61-af12-4875-8595-b219ba0c88f8",
+        "type" : "TOPIC",
+        "name" : "Operations strategy and competitiveness",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.517Z"
+      }, {
+        "id" : "ae0a1050-05d0-4308-a992-bb3a643040cc",
+        "type" : "TOPIC",
+        "name" : "Process selection and design",
+        "description" : "Job, batch, line, continuous",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.519Z"
+      }, {
+        "id" : "999a35cd-2e79-4ea9-a616-5c0734cdbabe",
+        "type" : "TOPIC",
+        "name" : "Product and service design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.519Z"
+      }, {
+        "id" : "7831081f-72e2-424a-84df-b77e9ef285c5",
+        "type" : "TOPIC",
+        "name" : "Capacity planning",
+        "description" : "Utilization, bottlenecks, theory of constraints",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.520Z"
+      }, {
+        "id" : "c5f7ee48-6e3b-4796-a23b-2270c692a0dc",
+        "type" : "TOPIC",
+        "name" : "Facility location and layout",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.520Z"
+      }, {
+        "id" : "454d3f46-7990-4554-a03c-81acfbcb8f00",
+        "type" : "TOPIC",
+        "name" : "Demand forecasting",
+        "description" : "Qualitative and quantitative methods, error measures",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.521Z"
+      }, {
+        "id" : "b8f25eea-fcc1-40b3-886f-8c39986914d0",
+        "type" : "TOPIC",
+        "name" : "Aggregate planning and master scheduling",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.522Z"
+      }, {
+        "id" : "9de540e7-1988-4985-a5e9-cbf634f758ad",
+        "type" : "TOPIC",
+        "name" : "Inventory management",
+        "description" : "ABC, EOQ, reorder point, safety stock",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.523Z"
+      }, {
+        "id" : "57b10844-43fa-45c9-a710-434167a712b5",
+        "type" : "TOPIC",
+        "name" : "MRP and ERP planning logic",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.524Z"
+      }, {
+        "id" : "9ea1f583-c2dc-4809-8844-088cdd1a6ea5",
+        "type" : "TOPIC",
+        "name" : "Lean and just-in-time",
+        "description" : "Kanban, waste (muda), kaizen",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.525Z"
+      }, {
+        "id" : "f45996ee-2cd0-41aa-acad-22cbbf14695d",
+        "type" : "TOPIC",
+        "name" : "Quality management",
+        "description" : "TQM, ISO 9001, Six Sigma DMAIC",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.526Z"
+      }, {
+        "id" : "0a2bb40d-e620-4246-a22c-d31b54d39237",
+        "type" : "TOPIC",
+        "name" : "Statistical process control",
+        "description" : "Control charts, process capability",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.529Z"
+      }, {
+        "id" : "f0e8ca50-87bf-45a1-9d61-384818a05113",
+        "type" : "TOPIC",
+        "name" : "Supply chain management intro",
+        "description" : "Bullwhip effect, sourcing, logistics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.533Z"
+      }, {
+        "id" : "cc276323-6abb-4127-8e97-f733d29ca91f",
+        "type" : "TOPIC",
+        "name" : "Linear programming for operations",
+        "description" : "Formulation, graphical, Solver",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.534Z"
+      }, {
+        "id" : "083f4640-59df-41e5-8a42-cd776306106d",
+        "type" : "TOPIC",
+        "name" : "Queuing theory and waiting-line analysis",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.534Z"
+      }, {
+        "id" : "4330e37a-b692-4166-ac91-bf60f63f4ce8",
+        "type" : "TOPIC",
+        "name" : "Work measurement and ergonomics",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.535Z"
+      } ]
+    }, {
+      "id" : "71b01216-1789-4b2d-8bfc-15a61321f79d",
+      "type" : "MODULE",
+      "name" : "Human Resource Management",
+      "description" : "Acquire, develop, and retain talent",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.535Z",
+      "children" : [ {
+        "id" : "e85c8bfe-3ffa-49bd-b1be-5e4813dce7e8",
+        "type" : "TOPIC",
+        "name" : "Strategic HRM and HR roles",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.536Z"
+      }, {
+        "id" : "471b3622-0eb9-4874-8ab7-72c9069e1ebd",
+        "type" : "TOPIC",
+        "name" : "Job analysis, job description, job design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.537Z"
+      }, {
+        "id" : "744e0b50-1cbf-4adc-ab99-65910a3cee4a",
+        "type" : "TOPIC",
+        "name" : "Human resource planning",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.537Z"
+      }, {
+        "id" : "ad4b929b-3060-4e76-894f-6a97c314de61",
+        "type" : "TOPIC",
+        "name" : "Recruitment and employer branding",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.538Z"
+      }, {
+        "id" : "5c82cf23-cda7-4a1a-9954-b0d98e5e4cb6",
+        "type" : "TOPIC",
+        "name" : "Selection",
+        "description" : "Interviews, tests, validity",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.538Z"
+      }, {
+        "id" : "59a2d848-4709-4a1a-a603-b759c9e9c278",
+        "type" : "TOPIC",
+        "name" : "Orientation, training, and development",
+        "description" : "Needs analysis, Kirkpatrick",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.539Z"
+      }, {
+        "id" : "2d98e5e1-3354-48bf-b275-b26368468e0d",
+        "type" : "TOPIC",
+        "name" : "Performance management and appraisal",
+        "description" : "MBO, 360-degree, OKRs",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.539Z"
+      }, {
+        "id" : "a37b6f2d-a821-4314-b748-9d23522c2425",
+        "type" : "TOPIC",
+        "name" : "Compensation and pay structures",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.540Z"
+      }, {
+        "id" : "eb7b6479-8832-4888-946d-38615311aa81",
+        "type" : "TOPIC",
+        "name" : "Benefits and incentive plans",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.541Z"
+      }, {
+        "id" : "2adcfb4e-dd3a-450b-8055-43f7ecc00786",
+        "type" : "TOPIC",
+        "name" : "Employee engagement and retention",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.541Z"
+      }, {
+        "id" : "b3d4e3ce-1b59-457d-9b2c-c2f5b24d8133",
+        "type" : "TOPIC",
+        "name" : "Employee relations and discipline",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.541Z"
+      }, {
+        "id" : "a4329304-2581-48a7-bde4-adb69fb69d2c",
+        "type" : "TOPIC",
+        "name" : "Industrial relations and trade unions",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.542Z"
+      }, {
+        "id" : "6730256c-2b0a-48b9-b9a3-407bd186623a",
+        "type" : "TOPIC",
+        "name" : "Bangladesh Labour Act 2006 and amendments",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.542Z"
+      }, {
+        "id" : "7c126d73-f066-4f0c-87b9-00591432939d",
+        "type" : "TOPIC",
+        "name" : "Occupational health and safety",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.543Z"
+      }, {
+        "id" : "90fdc5e7-ccbe-49d4-a68e-35d7895b1ed1",
+        "type" : "TOPIC",
+        "name" : "Diversity, equity, and inclusion",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.543Z"
+      }, {
+        "id" : "380f2cfd-36ef-4182-adc7-ebd41e6f0d88",
+        "type" : "TOPIC",
+        "name" : "HR analytics and HRIS",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.544Z"
+      }, {
+        "id" : "14351fb7-d60b-49c8-87f7-5cae87495e3c",
+        "type" : "TOPIC",
+        "name" : "International HRM and expatriation",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.544Z"
+      } ]
+    }, {
+      "id" : "7dd796a2-2fd3-437c-9156-249e4ca20b80",
+      "type" : "MODULE",
+      "name" : "Business Law and Regulatory Environment (Bangladesh)",
+      "description" : "Legal literacy for managers",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.545Z",
+      "children" : [ {
+        "id" : "9f8ff099-96b8-4fc4-a4f6-498dc5632ecc",
+        "type" : "TOPIC",
+        "name" : "Legal system overview",
+        "description" : "Sources of law, courts",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.546Z"
+      }, {
+        "id" : "c1f5ecbe-4939-4de3-9e1c-3a4b3178d489",
+        "type" : "TOPIC",
+        "name" : "Contract Act 1872",
+        "description" : "Formation, consideration, performance, breach, remedies",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.546Z"
+      }, {
+        "id" : "f3adf0f6-49de-467f-81c1-69a60b05f20d",
+        "type" : "TOPIC",
+        "name" : "Sale of Goods Act 1930",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.547Z"
+      }, {
+        "id" : "8ba8829a-4a6c-42e3-81a9-acb07277d0c9",
+        "type" : "TOPIC",
+        "name" : "Negotiable Instruments Act 1881",
+        "description" : "Cheques, bills, promissory notes",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.547Z"
+      }, {
+        "id" : "92ef9d4a-e184-420b-a60b-4f2ced2c8877",
+        "type" : "TOPIC",
+        "name" : "Partnership Act 1932",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.548Z"
+      }, {
+        "id" : "8066bbc8-6cc2-406b-a42b-c437a0826123",
+        "type" : "TOPIC",
+        "name" : "Companies Act 1994",
+        "description" : "Incorporation, directors, shareholders, winding up",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.548Z"
+      }, {
+        "id" : "4d1db6cd-e4ff-4e7c-b736-c4e6c15d146e",
+        "type" : "TOPIC",
+        "name" : "Agency and bailment",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.549Z"
+      }, {
+        "id" : "6c1b0517-c6f3-4c78-90bc-c3c02e56e476",
+        "type" : "TOPIC",
+        "name" : "Intellectual property",
+        "description" : "Copyright, patents, trademarks, trade secrets",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.549Z"
+      }, {
+        "id" : "71d1fe36-0ae8-4072-bc53-60aad68cb863",
+        "type" : "TOPIC",
+        "name" : "Consumer Rights Protection Act 2009",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.550Z"
+      }, {
+        "id" : "1ed5757e-f0e6-4aa0-8e04-987fd7779f42",
+        "type" : "TOPIC",
+        "name" : "Competition Act 2012",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.550Z"
+      }, {
+        "id" : "8d276311-71a4-4c96-821b-71257064d765",
+        "type" : "TOPIC",
+        "name" : "Taxation basics",
+        "description" : "Income Tax Act 2023, VAT and Supplementary Duty Act 2012",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.550Z"
+      }, {
+        "id" : "db347f3b-5176-4aa3-bce2-165895015ef5",
+        "type" : "TOPIC",
+        "name" : "ICT and data protection law",
+        "description" : "Digital Security / Cyber Security Act context",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.551Z"
+      }, {
+        "id" : "014a428b-02a7-4aa6-a5db-d7f593654f84",
+        "type" : "TOPIC",
+        "name" : "Arbitration and dispute resolution",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.552Z"
+      } ]
+    }, {
+      "id" : "350bde89-1e68-4640-8440-130f1d62a676",
+      "type" : "MODULE",
+      "name" : "Management Information Systems",
+      "description" : "Information systems in organizations",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.552Z",
+      "children" : [ {
+        "id" : "0d7ba1c4-9a1e-434a-89f6-9136bfcc6a8a",
+        "type" : "TOPIC",
+        "name" : "Information systems and business strategy",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.553Z"
+      }, {
+        "id" : "18a1abbf-9f71-4370-a460-10ccd3eb8feb",
+        "type" : "TOPIC",
+        "name" : "IT infrastructure and cloud",
+        "description" : "Familiar ground; skim",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.554Z"
+      }, {
+        "id" : "186dc8f5-afb9-4b7b-92e6-2860e22f9990",
+        "type" : "TOPIC",
+        "name" : "Database management and data warehousing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.554Z"
+      }, {
+        "id" : "c43369c9-d934-4e37-9dd0-acb1dd8957dd",
+        "type" : "TOPIC",
+        "name" : "Enterprise systems",
+        "description" : "ERP, CRM, SCM",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.555Z"
+      }, {
+        "id" : "cca37b82-09e4-4fe4-8315-eb42298dd0ba",
+        "type" : "TOPIC",
+        "name" : "E-commerce and digital business models",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.555Z"
+      }, {
+        "id" : "5ca26474-0ca8-4f9a-90e9-62d50914c169",
+        "type" : "TOPIC",
+        "name" : "IS strategy and business-IT alignment",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.555Z"
+      }, {
+        "id" : "aecb2d86-9b25-4cf7-8da1-ad5aabee820e",
+        "type" : "TOPIC",
+        "name" : "IT governance and risk",
+        "description" : "COBIT, ITIL basics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.556Z"
+      }, {
+        "id" : "6c29a63c-fe84-4de1-9e62-b1ddd83ab5c5",
+        "type" : "TOPIC",
+        "name" : "Cybersecurity from a management view",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.556Z"
+      }, {
+        "id" : "798554e4-0dd9-4b27-9880-cce77a97d49f",
+        "type" : "TOPIC",
+        "name" : "Systems development and IT project management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.557Z"
+      }, {
+        "id" : "295c6da8-72cf-4742-b240-ba2e5497464f",
+        "type" : "TOPIC",
+        "name" : "Digital transformation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.557Z"
+      }, {
+        "id" : "bcc27135-7ac5-4ee8-a40c-4f2be5210f2d",
+        "type" : "TOPIC",
+        "name" : "AI and automation in business",
+        "description" : "Value, risk, adoption",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.559Z"
+      }, {
+        "id" : "eaa18774-52e6-4567-8efa-09284da9fddd",
+        "type" : "TOPIC",
+        "name" : "IT outsourcing and vendor management",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.559Z"
+      } ]
+    }, {
+      "id" : "a3473ba1-2e6d-466d-9051-afe3ff4d0ed5",
+      "type" : "MODULE",
+      "name" : "Research Methodology",
+      "description" : "Prepare for thesis/project work",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.559Z",
+      "children" : [ {
+        "id" : "becd6d7f-7ced-4257-b0f4-85c5110dd72a",
+        "type" : "TOPIC",
+        "name" : "Scientific research process",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.560Z"
+      }, {
+        "id" : "adc89f00-efc9-408f-9684-2792b3ec9e2e",
+        "type" : "TOPIC",
+        "name" : "Problem formulation and research questions",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.561Z"
+      }, {
+        "id" : "375c6eab-35af-4d87-aa22-ef556ef90285",
+        "type" : "TOPIC",
+        "name" : "Literature review and gap identification",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.561Z"
+      }, {
+        "id" : "be049755-00ee-4044-b3ce-0d52d8f00226",
+        "type" : "TOPIC",
+        "name" : "Conceptual framework and hypotheses",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.561Z"
+      }, {
+        "id" : "d1bec04e-c59a-4299-ad2e-82031c0250fa",
+        "type" : "TOPIC",
+        "name" : "Research design",
+        "description" : "Exploratory, descriptive, causal",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.562Z"
+      }, {
+        "id" : "1621cbe0-040a-40fe-8c58-df6e344de567",
+        "type" : "TOPIC",
+        "name" : "Sampling design and sample size",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.562Z"
+      }, {
+        "id" : "630582e6-824e-4ead-a62d-eae9d1ab7034",
+        "type" : "TOPIC",
+        "name" : "Data collection methods",
+        "description" : "Survey, interview, observation, secondary data",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.563Z"
+      }, {
+        "id" : "c41dc4da-0c75-46cb-9cb0-cc7f0b7aacec",
+        "type" : "TOPIC",
+        "name" : "Questionnaire design and scaling",
+        "description" : "Likert, validity, reliability",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.563Z"
+      }, {
+        "id" : "5709a514-2694-4654-a5a2-235a4894eb63",
+        "type" : "TOPIC",
+        "name" : "Qualitative methods",
+        "description" : "Interviews, focus groups, thematic analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.564Z"
+      }, {
+        "id" : "4ab8a750-c93d-4cbd-8943-b84ee21d6fc6",
+        "type" : "TOPIC",
+        "name" : "Data analysis plan",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.564Z"
+      }, {
+        "id" : "d743343b-654e-46eb-8c3f-fc48557851d9",
+        "type" : "TOPIC",
+        "name" : "Research ethics and plagiarism",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.565Z"
+      }, {
+        "id" : "25daceaa-dbe5-480c-b166-9ad953996def",
+        "type" : "TOPIC",
+        "name" : "Citation and referencing",
+        "description" : "APA style, Zotero/Mendeley",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.565Z"
+      }, {
+        "id" : "8fc1dbc7-a4fe-4437-ae58-0b86f2f301a3",
+        "type" : "TOPIC",
+        "name" : "Research proposal writing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.566Z"
+      } ]
+    } ]
+  }, {
+    "id" : "52919663-2f4e-4ebc-b5a3-7ab167fdc631",
+    "type" : "MODULE",
+    "name" : "Phase 3 — Semester 3 (Year 2): Strategy, Analytics, and Environment",
+    "description" : "Integrative and macro-level courses",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.567Z",
+    "children" : [ {
+      "id" : "5f5b176b-00ca-404b-8887-654c6b4f4115",
+      "type" : "MODULE",
+      "name" : "Strategic Management",
+      "description" : "Integrate all functions into firm-level strategy",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.568Z",
+      "children" : [ {
+        "id" : "4f424596-eed5-482e-8b75-28f85e11a8ff",
+        "type" : "TOPIC",
+        "name" : "Strategy concepts, vision, mission, goals",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.568Z"
+      }, {
+        "id" : "fea104ef-3690-4524-aa56-7ca1f28ce249",
+        "type" : "TOPIC",
+        "name" : "External analysis",
+        "description" : "PESTEL, industry life cycle",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.571Z"
+      }, {
+        "id" : "180fb03e-3f9e-4011-adc5-b237f4fc15ff",
+        "type" : "TOPIC",
+        "name" : "Industry analysis",
+        "description" : "Porter's Five Forces, strategic groups",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.573Z"
+      }, {
+        "id" : "086e8ae6-00ad-40db-a748-7cf7e341f446",
+        "type" : "TOPIC",
+        "name" : "Internal analysis",
+        "description" : "Resources, capabilities, VRIO, core competence",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.574Z"
+      }, {
+        "id" : "13d668ae-b67e-4978-95f6-cd6c64ecaa12",
+        "type" : "TOPIC",
+        "name" : "Value chain analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.575Z"
+      }, {
+        "id" : "5373caa1-4a80-4976-bb92-a527146dbf4d",
+        "type" : "TOPIC",
+        "name" : "Business-level strategy",
+        "description" : "Cost leadership, differentiation, focus",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.575Z"
+      }, {
+        "id" : "e2b01ab9-ee96-4f23-b684-27abba5eba55",
+        "type" : "TOPIC",
+        "name" : "Competitive dynamics and game moves",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.577Z"
+      }, {
+        "id" : "e6a5837f-7acd-44a7-9bc5-1cd5830e64ca",
+        "type" : "TOPIC",
+        "name" : "Corporate strategy",
+        "description" : "Diversification, BCG, GE-McKinsey matrix",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.578Z"
+      }, {
+        "id" : "ee96e7fe-cb40-404b-83b4-e0b651a831a8",
+        "type" : "TOPIC",
+        "name" : "Mergers, acquisitions, and strategic alliances",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.579Z"
+      }, {
+        "id" : "94ebf7d5-e082-4169-8718-c9cfcb60eca9",
+        "type" : "TOPIC",
+        "name" : "Global strategy and market entry",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.580Z"
+      }, {
+        "id" : "6cfb3c2d-314b-4937-b900-e09efb48dd80",
+        "type" : "TOPIC",
+        "name" : "Strategy implementation",
+        "description" : "Structure, culture, leadership",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.581Z"
+      }, {
+        "id" : "409b3610-f87c-4d13-b405-6df04a560800",
+        "type" : "TOPIC",
+        "name" : "Strategic control and balanced scorecard",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.582Z"
+      }, {
+        "id" : "16101c3f-8397-4403-a388-101398c82a17",
+        "type" : "TOPIC",
+        "name" : "Blue ocean strategy and disruptive innovation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.583Z"
+      }, {
+        "id" : "a97c4e6b-7219-483e-b135-15ec2ada0cf6",
+        "type" : "TOPIC",
+        "name" : "Case analysis method",
+        "description" : "Structured framework, at least 8 full cases",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.584Z"
+      } ]
+    }, {
+      "id" : "4bf0a903-7075-4f16-b7db-82c349df010f",
+      "type" : "MODULE",
+      "name" : "Business Analytics and Decision Science",
+      "description" : "Turn data into decisions",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.585Z",
+      "children" : [ {
+        "id" : "e7381110-9e80-40ce-b10a-b1c5408feb5e",
+        "type" : "TOPIC",
+        "name" : "Data-driven decision framework",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.586Z"
+      }, {
+        "id" : "f30c6ddb-5bd0-4194-aa04-cb305c2149fe",
+        "type" : "TOPIC",
+        "name" : "Data cleaning and preparation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.587Z"
+      }, {
+        "id" : "f0ae18fc-181e-4bd2-887f-fd3a8e93a84c",
+        "type" : "TOPIC",
+        "name" : "Data visualization and dashboards",
+        "description" : "Power BI or Tableau",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.588Z"
+      }, {
+        "id" : "f0dc3256-0559-4a8b-bc63-e4d1aa93f3f5",
+        "type" : "TOPIC",
+        "name" : "Descriptive analytics and KPI design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.589Z"
+      }, {
+        "id" : "49c16a43-0b81-4440-9322-53e5c1d34ac2",
+        "type" : "TOPIC",
+        "name" : "Predictive analytics",
+        "description" : "Regression and classification",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.590Z"
+      }, {
+        "id" : "20be8055-23e9-4c36-8e89-45f41a229dba",
+        "type" : "TOPIC",
+        "name" : "Clustering and customer segmentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.591Z"
+      }, {
+        "id" : "08515fc1-74f5-454b-aea5-5cb8da96f811",
+        "type" : "TOPIC",
+        "name" : "Forecasting models",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.592Z"
+      }, {
+        "id" : "c76bf411-f6d1-41b5-9487-9cdd6279bac5",
+        "type" : "TOPIC",
+        "name" : "Optimization",
+        "description" : "Linear/integer programming, Solver",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.593Z"
+      }, {
+        "id" : "125da7db-298e-44cc-ae90-410318d41402",
+        "type" : "TOPIC",
+        "name" : "Simulation",
+        "description" : "Monte Carlo in Excel/Python",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.594Z"
+      }, {
+        "id" : "109daad4-00f3-4d26-8c9c-732a22dd32fb",
+        "type" : "TOPIC",
+        "name" : "Decision trees and expected value of information",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.596Z"
+      }, {
+        "id" : "c18633ff-1ae2-4eb0-9421-c8bb92b78ea1",
+        "type" : "TOPIC",
+        "name" : "A/B testing and experimentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.597Z"
+      }, {
+        "id" : "9e9fcc64-f48a-419e-9b00-c75a699e48d7",
+        "type" : "TOPIC",
+        "name" : "Analytics storytelling for executives",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.598Z"
+      }, {
+        "id" : "9c6fd864-b66b-4966-9a86-d6d7bf38ae8a",
+        "type" : "TOPIC",
+        "name" : "Analytics ethics and bias",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.599Z"
+      } ]
+    }, {
+      "id" : "ef34f1b6-24f9-428b-ab1c-c26070bc44a9",
+      "type" : "MODULE",
+      "name" : "Macroeconomics and the Bangladesh Economy",
+      "description" : "Macro environment of business",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.599Z",
+      "children" : [ {
+        "id" : "272eb0fb-b8b8-4610-b8d9-ef2009a8563f",
+        "type" : "TOPIC",
+        "name" : "National income accounting",
+        "description" : "GDP, GNP, deflators",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.603Z"
+      }, {
+        "id" : "23492cd9-30fb-4ed7-8c19-0f012ca489d4",
+        "type" : "TOPIC",
+        "name" : "Aggregate demand and supply",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.605Z"
+      }, {
+        "id" : "d68b93a7-844a-44d5-9c2d-32610a5d577f",
+        "type" : "TOPIC",
+        "name" : "Unemployment and inflation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.608Z"
+      }, {
+        "id" : "90bb8b09-0871-4e37-9d64-0a81d88c9b81",
+        "type" : "TOPIC",
+        "name" : "Fiscal policy and the national budget",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.609Z"
+      }, {
+        "id" : "769221f1-2fd3-4ab1-86d4-f6035f6b4f95",
+        "type" : "TOPIC",
+        "name" : "Monetary policy",
+        "description" : "Bangladesh Bank tools, interest rates, money supply",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.611Z"
+      }, {
+        "id" : "c36ca0a3-c6dc-427b-a8f9-bbd794ca0b6a",
+        "type" : "TOPIC",
+        "name" : "Banking system and financial stability",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.613Z"
+      }, {
+        "id" : "7ee7098f-5254-4f6a-b7e0-d1d0e0511d49",
+        "type" : "TOPIC",
+        "name" : "Exchange rates and balance of payments",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.615Z"
+      }, {
+        "id" : "228a7514-9ad5-4e02-a399-d74bcff2fbd1",
+        "type" : "TOPIC",
+        "name" : "Business cycles and growth theories",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.617Z"
+      }, {
+        "id" : "7fd00743-393a-4cbb-88e7-901034f5de16",
+        "type" : "TOPIC",
+        "name" : "Bangladesh economy",
+        "description" : "Growth drivers, RMG, remittance, reserves, inflation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.619Z"
+      }, {
+        "id" : "844100e4-239e-425e-9a15-755b4c52adf3",
+        "type" : "TOPIC",
+        "name" : "IMF/World Bank programs and external debt",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.622Z"
+      }, {
+        "id" : "f0c12e59-2a30-4b0e-bfc0-260cf7f193cf",
+        "type" : "TOPIC",
+        "name" : "Economic indicators for managers",
+        "description" : "How to read and use them",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.623Z"
+      } ]
+    }, {
+      "id" : "4a2c6f9c-49f3-46f3-bdb5-d36db695dffe",
+      "type" : "MODULE",
+      "name" : "International Business",
+      "description" : "Operating across borders",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.624Z",
+      "children" : [ {
+        "id" : "c27f60d1-333a-48a3-85cf-6e8953d32076",
+        "type" : "TOPIC",
+        "name" : "Globalization and its drivers",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.625Z"
+      }, {
+        "id" : "fdde7a27-4350-401e-98a1-5d9232b39cbf",
+        "type" : "TOPIC",
+        "name" : "Trade theories",
+        "description" : "Mercantilism to Heckscher-Ohlin and Porter's diamond",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.626Z"
+      }, {
+        "id" : "8fe06842-acb4-44b8-b7da-65a812116533",
+        "type" : "TOPIC",
+        "name" : "Trade policy",
+        "description" : "Tariffs, quotas, WTO",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.627Z"
+      }, {
+        "id" : "564a2d0e-feb4-4bd0-a8ae-30b830f6798e",
+        "type" : "TOPIC",
+        "name" : "Regional integration",
+        "description" : "SAARC, BIMSTEC, ASEAN, trade blocs",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.628Z"
+      }, {
+        "id" : "b6fe8924-8e89-4dda-b15f-3437eb6268e5",
+        "type" : "TOPIC",
+        "name" : "Foreign direct investment and multinational enterprises",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.630Z"
+      }, {
+        "id" : "d6e7ce26-e5f4-4e78-a97f-3d0c09e1a466",
+        "type" : "TOPIC",
+        "name" : "Foreign exchange markets and exchange risk",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.631Z"
+      }, {
+        "id" : "e43378a2-43b8-4799-ad69-380f008c399a",
+        "type" : "TOPIC",
+        "name" : "International market entry modes",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.632Z"
+      }, {
+        "id" : "58a405a1-0558-48a5-b730-716bcbce996b",
+        "type" : "TOPIC",
+        "name" : "Cross-cultural management",
+        "description" : "Hofstede, GLOBE, Trompenaars",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.633Z"
+      }, {
+        "id" : "3fbeca3e-5f02-4ace-946e-3c67c0c98ab4",
+        "type" : "TOPIC",
+        "name" : "Global supply chains and sourcing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.634Z"
+      }, {
+        "id" : "eb6d0851-d8ca-4d8d-a61f-f731368e66d0",
+        "type" : "TOPIC",
+        "name" : "Trade finance",
+        "description" : "Letters of credit, Incoterms, export documentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.635Z"
+      }, {
+        "id" : "155b2188-6642-48af-a6b8-82e91ab2299c",
+        "type" : "TOPIC",
+        "name" : "Bangladesh trade",
+        "description" : "Export structure, LDC graduation and its implications",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.638Z"
+      }, {
+        "id" : "6d31c4b8-ab93-4e79-882b-1e99e7327e4b",
+        "type" : "TOPIC",
+        "name" : "Political risk and country analysis",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.639Z"
+      } ]
+    }, {
+      "id" : "d98dd61d-7213-482c-99a8-b6acba056ca9",
+      "type" : "MODULE",
+      "name" : "Entrepreneurship and Innovation",
+      "description" : "Start and scale ventures",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.640Z",
+      "children" : [ {
+        "id" : "d956af7f-64ec-42e6-8b09-e6550258cff3",
+        "type" : "TOPIC",
+        "name" : "Entrepreneurial mindset and process",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.641Z"
+      }, {
+        "id" : "80607616-a9a5-49a7-9d58-d8eb1daa2eb1",
+        "type" : "TOPIC",
+        "name" : "Opportunity recognition and idea validation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.642Z"
+      }, {
+        "id" : "8a2895c1-6416-463b-bf48-19deac45290e",
+        "type" : "TOPIC",
+        "name" : "Lean startup and MVP",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.643Z"
+      }, {
+        "id" : "f189512b-7852-446d-a265-83d53b25661b",
+        "type" : "TOPIC",
+        "name" : "Business model canvas",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.644Z"
+      }, {
+        "id" : "d8ec6e32-4b33-46df-93a1-da99d37244b9",
+        "type" : "TOPIC",
+        "name" : "Market sizing and competitor analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.645Z"
+      }, {
+        "id" : "7c9f37b8-0512-46fa-92d8-bd2fd932d710",
+        "type" : "TOPIC",
+        "name" : "Business plan development",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.647Z"
+      }, {
+        "id" : "2f20e60b-6eaf-4262-bac4-588da78b369b",
+        "type" : "TOPIC",
+        "name" : "Startup financial projections and unit economics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.648Z"
+      }, {
+        "id" : "2c0ca844-96c0-4a06-841c-b19f1098b1ed",
+        "type" : "TOPIC",
+        "name" : "Startup funding",
+        "description" : "Bootstrapping, angel, VC, grants",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.649Z"
+      }, {
+        "id" : "38d90d35-8d7a-4690-acd8-dc08d7957c5d",
+        "type" : "TOPIC",
+        "name" : "Legal structure and registration in Bangladesh",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.650Z"
+      }, {
+        "id" : "f31968a0-4a72-4af1-8e4d-1bf857bc23aa",
+        "type" : "TOPIC",
+        "name" : "Scaling, hiring, and operations for startups",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.651Z"
+      }, {
+        "id" : "5bcbf40a-7172-44a5-ba3a-46ba9506f571",
+        "type" : "TOPIC",
+        "name" : "Innovation management and intellectual property",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.652Z"
+      }, {
+        "id" : "fc71a29a-0689-48f8-8d4f-5582852d9924",
+        "type" : "TOPIC",
+        "name" : "Pitching and investor communication",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.653Z"
+      }, {
+        "id" : "c20ef40a-5146-49ab-adb7-4ff4369125c0",
+        "type" : "TOPIC",
+        "name" : "Social entrepreneurship",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.657Z"
+      }, {
+        "id" : "ba93ecc5-2cbb-4fff-b7db-a336f13b0cf3",
+        "type" : "TOPIC",
+        "name" : "Family business and succession",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.657Z"
+      } ]
+    } ]
+  }, {
+    "id" : "8387d2a5-7284-4143-a5d0-53161343e40b",
+    "type" : "MODULE",
+    "name" : "Phase 4 — Semester 4 (Year 2): Integration, Leadership, and Capstone",
+    "description" : "Apply and finish",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.658Z",
+    "children" : [ {
+      "id" : "8e93a4f0-1ebd-457a-b3aa-f9b7d80ea5ab",
+      "type" : "MODULE",
+      "name" : "Project Management",
+      "description" : "Plan and deliver projects",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.660Z",
+      "children" : [ {
+        "id" : "d7a47a24-2387-4a58-9953-87c322d07e04",
+        "type" : "TOPIC",
+        "name" : "Project lifecycle and selection methods",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.661Z"
+      }, {
+        "id" : "93c219bc-d84f-4e48-a496-3bdfa1c76be6",
+        "type" : "TOPIC",
+        "name" : "Scope management and WBS",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.662Z"
+      }, {
+        "id" : "f84d9a10-5423-40ad-816e-600c8a57abb8",
+        "type" : "TOPIC",
+        "name" : "Scheduling",
+        "description" : "Gantt, CPM, PERT",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.663Z"
+      }, {
+        "id" : "73ca8cfe-654b-4e09-8a45-e33d449cf7b2",
+        "type" : "TOPIC",
+        "name" : "Cost estimation and budgeting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.664Z"
+      }, {
+        "id" : "42997bab-29de-4300-a227-ad04eb8c58d8",
+        "type" : "TOPIC",
+        "name" : "Earned value management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.666Z"
+      }, {
+        "id" : "a7706247-71b4-4d33-9488-f175443766b4",
+        "type" : "TOPIC",
+        "name" : "Risk management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.667Z"
+      }, {
+        "id" : "4ff7744c-00f9-47fb-b019-7bda467618b5",
+        "type" : "TOPIC",
+        "name" : "Quality and procurement management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.670Z"
+      }, {
+        "id" : "e752302b-91c9-4a21-97c5-3a4b16470cde",
+        "type" : "TOPIC",
+        "name" : "Stakeholder and communication management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.671Z"
+      }, {
+        "id" : "90e0aeff-763d-4d6b-886d-c696add8312b",
+        "type" : "TOPIC",
+        "name" : "Agile and Scrum in business projects",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.672Z"
+      }, {
+        "id" : "4e2a49b1-acd4-45dd-a1f1-f6cb338b85d6",
+        "type" : "TOPIC",
+        "name" : "PMP/PMI framework overview",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.674Z"
+      } ]
+    }, {
+      "id" : "4717e0b4-cbdc-4abf-bb36-c283f5a9b470",
+      "type" : "MODULE",
+      "name" : "Leadership and Managerial Skills",
+      "description" : "Personal effectiveness as a manager",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.675Z",
+      "children" : [ {
+        "id" : "3c4fada4-ccf1-46f2-a703-e93d5102d95e",
+        "type" : "TOPIC",
+        "name" : "Self-assessment and leadership style",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.676Z"
+      }, {
+        "id" : "b2d98de3-295f-491b-b454-68256bb1e7b6",
+        "type" : "TOPIC",
+        "name" : "Strategic thinking and executive decision making",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.677Z"
+      }, {
+        "id" : "bcefa725-aee7-4229-84ce-ef43e0d5d236",
+        "type" : "TOPIC",
+        "name" : "Negotiation",
+        "description" : "BATNA, distributive vs integrative",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.678Z"
+      }, {
+        "id" : "99a1a070-c236-49ba-877d-a3d9ba3ed285",
+        "type" : "TOPIC",
+        "name" : "Coaching and feedback",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.679Z"
+      }, {
+        "id" : "a00574cf-d1df-40fb-b392-5374658d08c6",
+        "type" : "TOPIC",
+        "name" : "Managing up, down, and across",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.680Z"
+      }, {
+        "id" : "60ca6d27-4e95-406f-9f83-93bd8383a0dd",
+        "type" : "TOPIC",
+        "name" : "Leading change and building culture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.681Z"
+      }, {
+        "id" : "dc700001-976d-4f0e-805d-bac20d011ea4",
+        "type" : "TOPIC",
+        "name" : "Crisis leadership",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.682Z"
+      }, {
+        "id" : "42a11c05-4685-4b66-bb9f-077f66aa29e3",
+        "type" : "TOPIC",
+        "name" : "Time and priority management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.684Z"
+      }, {
+        "id" : "646c8777-214a-4959-b73c-09f880a54b7a",
+        "type" : "TOPIC",
+        "name" : "Managing technical teams and engineers-to-managers transition",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.685Z"
+      } ]
+    }, {
+      "id" : "e4db7ce2-2393-4bb9-8ee8-54f586db5aed",
+      "type" : "MODULE",
+      "name" : "Business Ethics, CSR, and Corporate Governance",
+      "description" : "Responsible business practice",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.687Z",
+      "children" : [ {
+        "id" : "482f198f-6249-419f-bbf6-49188b7dacf5",
+        "type" : "TOPIC",
+        "name" : "Ethical theories",
+        "description" : "Utilitarianism, deontology, virtue ethics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.687Z"
+      }, {
+        "id" : "e7ecf103-4069-4a90-895b-6cd5388e82e2",
+        "type" : "TOPIC",
+        "name" : "Ethical decision-making frameworks",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.688Z"
+      }, {
+        "id" : "11e2f8d9-b180-4747-aa3f-783c8fdb2552",
+        "type" : "TOPIC",
+        "name" : "Corporate governance",
+        "description" : "Board, audit committee, BSEC code",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.690Z"
+      }, {
+        "id" : "fe614d85-6efd-4ccd-a4bd-12902e395a7b",
+        "type" : "TOPIC",
+        "name" : "Corporate social responsibility",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.690Z"
+      }, {
+        "id" : "6db552dc-bb13-46c2-b8aa-ccaeb7ff1450",
+        "type" : "TOPIC",
+        "name" : "ESG and sustainability reporting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.691Z"
+      }, {
+        "id" : "30862dd6-51b2-4d49-8a2c-28af11273a61",
+        "type" : "TOPIC",
+        "name" : "Whistleblowing and ethical culture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.692Z"
+      }, {
+        "id" : "c6064106-d136-449c-ba63-1c3745afefe3",
+        "type" : "TOPIC",
+        "name" : "Bangladesh case studies",
+        "description" : "Rana Plaza, Accord and Alliance",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.692Z"
+      }, {
+        "id" : "ae2ddaab-ab4b-4ebe-8db4-3264848f9adf",
+        "type" : "TOPIC",
+        "name" : "Ethics in AI and data use",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.694Z"
+      } ]
+    }, {
+      "id" : "52d64aa0-1d3e-46c7-9ed8-2449a92f268e",
+      "type" : "MODULE",
+      "name" : "Capstone: Thesis / Internship / Project",
+      "description" : "Culminating deliverable (follow your university's option)",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.697Z",
+      "children" : [ {
+        "id" : "e8e22408-6bc4-4243-9ea2-7eecee0f81c9",
+        "type" : "TOPIC",
+        "name" : "Select topic and supervisor",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.698Z"
+      }, {
+        "id" : "93f134eb-925c-46d2-9b59-6b69b9245784",
+        "type" : "TOPIC",
+        "name" : "Finalize proposal and get approval",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.700Z"
+      }, {
+        "id" : "d5b0d773-e8f8-4e1e-972f-95de00e7de44",
+        "type" : "TOPIC",
+        "name" : "Literature review chapter",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.701Z"
+      }, {
+        "id" : "e2fcc3f0-71f1-4321-8e72-88fbf1246913",
+        "type" : "TOPIC",
+        "name" : "Methodology chapter and instrument design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.703Z"
+      }, {
+        "id" : "e2ec3fec-4acc-44b1-99f7-80ddeed6914d",
+        "type" : "TOPIC",
+        "name" : "Pilot test and data collection",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.707Z"
+      }, {
+        "id" : "a067baf7-287a-44d6-81bb-c6d1236f78b3",
+        "type" : "TOPIC",
+        "name" : "Data analysis and interpretation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.708Z"
+      }, {
+        "id" : "4d44eea9-3c04-4d3d-8d1d-b245b64d79b6",
+        "type" : "TOPIC",
+        "name" : "Findings, discussion, and recommendations",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.711Z"
+      }, {
+        "id" : "30c4d7de-03ba-4804-b335-3e1f547279ea",
+        "type" : "TOPIC",
+        "name" : "Thesis/report writing, editing, and formatting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.713Z"
+      }, {
+        "id" : "13445c0a-5b1b-4b26-8f71-5ad1079c1225",
+        "type" : "TOPIC",
+        "name" : "Plagiarism check and submission",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.715Z"
+      }, {
+        "id" : "9734bfc1-e8e9-4b12-8efd-a57e596e5b7b",
+        "type" : "TOPIC",
+        "name" : "Viva/defense preparation and presentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.717Z"
+      }, {
+        "id" : "f8e9fbd3-17b2-45c8-aed2-c5ae7546ee76",
+        "type" : "TOPIC",
+        "name" : "Internship report alternative",
+        "description" : "Organization profile, learning log, analysis",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.719Z"
+      } ]
+    }, {
+      "id" : "2ef40302-0d09-4dba-b7cd-689418efba96",
+      "type" : "MODULE",
+      "name" : "Current Business Issues Seminar / Business Simulation",
+      "description" : "Integrative practice",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.721Z",
+      "children" : [ {
+        "id" : "1feda9af-6d0e-4775-8f47-7bef8c7ee607",
+        "type" : "TOPIC",
+        "name" : "Business simulation game participation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.723Z"
+      }, {
+        "id" : "bad09768-4c3d-46ec-b752-853854257705",
+        "type" : "TOPIC",
+        "name" : "Case competition participation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.723Z"
+      }, {
+        "id" : "e1007c6e-d1c7-4a19-8f80-66389e53110e",
+        "type" : "TOPIC",
+        "name" : "Industry guest lectures and reflection notes",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.724Z"
+      }, {
+        "id" : "e36657b2-84f7-4516-a8e1-4f15c0c3f756",
+        "type" : "TOPIC",
+        "name" : "Current-issues presentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.728Z"
+      }, {
+        "id" : "3f994b0c-3c2f-46f1-8c0e-49597a1a75a5",
+        "type" : "TOPIC",
+        "name" : "Peer teaching session",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.729Z"
+      } ]
+    } ]
+  }, {
+    "id" : "0a6fc546-cd9b-4755-ba99-34f6275a6947",
+    "type" : "MODULE",
+    "name" : "Phase 5 — Specialization Track (choose ONE; spread over Semesters 3–4)",
+    "description" : "Check which majors your chosen university offers. Tracks below are standard Bangladeshi MBA majors.",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.730Z",
+    "children" : [ {
+      "id" : "f24cd108-60ac-4337-a0ee-310bee88b958",
+      "type" : "MODULE",
+      "name" : "Track A1 — Finance: Investment Analysis and Portfolio Management",
+      "description" : "Finance track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.731Z",
+      "children" : [ {
+        "id" : "1fc77ef5-0bb4-4108-bcfb-234e3f1ac025",
+        "type" : "TOPIC",
+        "name" : "Securities markets",
+        "description" : "DSE/CSE structure and regulation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.732Z"
+      }, {
+        "id" : "521685f3-a13b-469e-854f-563a10668d74",
+        "type" : "TOPIC",
+        "name" : "Fundamental analysis and valuation models",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.733Z"
+      }, {
+        "id" : "c4152d59-603f-450b-b8a9-e678c26893b6",
+        "type" : "TOPIC",
+        "name" : "Technical analysis basics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.734Z"
+      }, {
+        "id" : "d86be00c-923c-4188-aaf8-c1eb0dda5715",
+        "type" : "TOPIC",
+        "name" : "Efficient market hypothesis and behavioral finance",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.735Z"
+      }, {
+        "id" : "eecc39fb-a79a-4bde-9270-070b7bad7be9",
+        "type" : "TOPIC",
+        "name" : "Portfolio construction and optimization",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.736Z"
+      }, {
+        "id" : "0f4608e4-a168-427c-8c9c-79a07da3a002",
+        "type" : "TOPIC",
+        "name" : "Performance evaluation",
+        "description" : "Sharpe, Treynor, alpha",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.737Z"
+      }, {
+        "id" : "e60e8f15-f64a-4fc4-9866-0e3a18925df8",
+        "type" : "TOPIC",
+        "name" : "Fixed income and bond portfolio strategies",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.738Z"
+      }, {
+        "id" : "b7db13c1-794a-4a2a-86b0-cb0540fc8c2c",
+        "type" : "TOPIC",
+        "name" : "Derivatives",
+        "description" : "Options pricing, futures, hedging",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.739Z"
+      }, {
+        "id" : "73db3fff-3fac-4fec-99bf-3dd4fbffbfcc",
+        "type" : "TOPIC",
+        "name" : "Forex and commodity markets",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.740Z"
+      }, {
+        "id" : "f3a297fe-4a63-434b-9338-dd31512b9cb7",
+        "type" : "TOPIC",
+        "name" : "Risk management",
+        "description" : "VaR, position sizing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.741Z"
+      } ]
+    }, {
+      "id" : "20d5f29c-9920-4f85-a5ea-77496e70ae6b",
+      "type" : "MODULE",
+      "name" : "Track A2 — Finance: Financial Institutions and Advanced Corporate Finance",
+      "description" : "Finance track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.743Z",
+      "children" : [ {
+        "id" : "0b049ee9-4285-4e43-a94d-291353398c27",
+        "type" : "TOPIC",
+        "name" : "Bangladesh financial system",
+        "description" : "Bangladesh Bank, commercial banks, NBFIs, insurance",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.744Z"
+      }, {
+        "id" : "b0eb838b-e34f-4fc9-aefd-d6ad81193628",
+        "type" : "TOPIC",
+        "name" : "Bank management",
+        "description" : "Asset-liability, capital adequacy (Basel III)",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.747Z"
+      }, {
+        "id" : "fa0f18bb-a888-4a27-89ee-a050b5f5945a",
+        "type" : "TOPIC",
+        "name" : "Credit analysis and loan appraisal",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.749Z"
+      }, {
+        "id" : "1213a6dc-b1fc-4331-b96e-be426444b5f2",
+        "type" : "TOPIC",
+        "name" : "Mergers and acquisitions valuation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.751Z"
+      }, {
+        "id" : "7cbe8d7a-7ecc-47a1-aa90-3af52d9fc937",
+        "type" : "TOPIC",
+        "name" : "Corporate restructuring and bankruptcy",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.752Z"
+      }, {
+        "id" : "7063c361-f2ba-40bb-98fb-d884f6a59b8c",
+        "type" : "TOPIC",
+        "name" : "Project finance",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.754Z"
+      }, {
+        "id" : "68b7eb5f-0f33-46ed-9eae-3dcddc405c78",
+        "type" : "TOPIC",
+        "name" : "Financial modeling in Excel",
+        "description" : "Three-statement, DCF, LBO basics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.757Z"
+      }, {
+        "id" : "55f5fd94-7bc7-4ab0-850e-3bb2a31964b7",
+        "type" : "TOPIC",
+        "name" : "Fintech and mobile financial services (bKash, Nagad)",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.758Z"
+      } ]
+    }, {
+      "id" : "2d5e5c1a-1377-41e1-9065-1896928010a8",
+      "type" : "MODULE",
+      "name" : "Track B1 — Marketing: Consumer Behavior and Brand Management",
+      "description" : "Marketing track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.759Z",
+      "children" : [ {
+        "id" : "4880d3b0-933a-4899-9819-dcb74ab16910",
+        "type" : "TOPIC",
+        "name" : "Advanced consumer psychology",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.760Z"
+      }, {
+        "id" : "17364590-6c7d-4e39-a92b-58e8877897a3",
+        "type" : "TOPIC",
+        "name" : "Brand strategy and architecture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.761Z"
+      }, {
+        "id" : "80097a33-ff54-4d4d-a1b5-58d91bf0c42d",
+        "type" : "TOPIC",
+        "name" : "Brand equity measurement",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.762Z"
+      }, {
+        "id" : "7daf364b-0b96-45dc-b524-02132362b27b",
+        "type" : "TOPIC",
+        "name" : "Brand communication and storytelling",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.764Z"
+      }, {
+        "id" : "ba2f2cb3-8b6b-4df3-9a09-e267f823a13f",
+        "type" : "TOPIC",
+        "name" : "Customer experience and journey mapping",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.765Z"
+      }, {
+        "id" : "7dace1ea-0fc1-4fd4-afe1-29e85e3fa487",
+        "type" : "TOPIC",
+        "name" : "Marketing research techniques",
+        "description" : "Conjoint, perceptual maps",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.766Z"
+      }, {
+        "id" : "7b033073-0b48-4d13-8a7a-407f8a511911",
+        "type" : "TOPIC",
+        "name" : "Retail and channel management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.767Z"
+      }, {
+        "id" : "e6db6d36-3ab7-4710-b54f-4d4853249831",
+        "type" : "TOPIC",
+        "name" : "Rural and emerging-market marketing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.768Z"
+      } ]
+    }, {
+      "id" : "775d0bba-6e90-499d-ad7d-b266ad2a81c3",
+      "type" : "MODULE",
+      "name" : "Track B2 — Marketing: Digital Marketing and Marketing Analytics",
+      "description" : "Marketing track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.769Z",
+      "children" : [ {
+        "id" : "20165121-33b6-4530-8ca2-84aa3ec3a987",
+        "type" : "TOPIC",
+        "name" : "Digital strategy and funnel design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.770Z"
+      }, {
+        "id" : "7a875f88-280d-4de8-8f85-98298f7adfe9",
+        "type" : "TOPIC",
+        "name" : "SEO and SEM",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.771Z"
+      }, {
+        "id" : "f96002f9-5160-48c8-989c-27275c3084e5",
+        "type" : "TOPIC",
+        "name" : "Social media and content marketing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.773Z"
+      }, {
+        "id" : "f72e740e-5456-47b4-a294-df513f782f7e",
+        "type" : "TOPIC",
+        "name" : "Performance marketing and attribution",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.774Z"
+      }, {
+        "id" : "20bc12e2-dce9-4b59-95d0-8dc537d1b582",
+        "type" : "TOPIC",
+        "name" : "Marketing automation and CRM",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.776Z"
+      }, {
+        "id" : "1392801b-eb0a-45d2-b13d-346805aaf034",
+        "type" : "TOPIC",
+        "name" : "Marketing analytics",
+        "description" : "Cohorts, LTV, churn",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.778Z"
+      }, {
+        "id" : "940e9621-f9d4-4045-827f-8c60c4c368d7",
+        "type" : "TOPIC",
+        "name" : "Pricing analytics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.780Z"
+      }, {
+        "id" : "14a4b31a-b53e-4371-baa6-155ec127172a",
+        "type" : "TOPIC",
+        "name" : "Sales management and key accounts",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.784Z"
+      } ]
+    }, {
+      "id" : "dbabd669-32f1-4b2d-99e7-97f938b81dd4",
+      "type" : "MODULE",
+      "name" : "Track C1 — HRM: Strategic and Talent Management",
+      "description" : "HRM track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.785Z",
+      "children" : [ {
+        "id" : "47ec5b52-f461-4fc8-9603-84fd303b9c1b",
+        "type" : "TOPIC",
+        "name" : "Strategic HR alignment",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.786Z"
+      }, {
+        "id" : "784d34dc-6301-41dd-ae7d-3ebd1ee60801",
+        "type" : "TOPIC",
+        "name" : "Talent acquisition strategy",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.787Z"
+      }, {
+        "id" : "8aa18dfe-d848-4da7-950a-cbb5d87d9ebe",
+        "type" : "TOPIC",
+        "name" : "Succession planning",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.788Z"
+      }, {
+        "id" : "a2e003c6-5237-4c8e-98c4-409f365c6ee2",
+        "type" : "TOPIC",
+        "name" : "Learning and development design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.790Z"
+      }, {
+        "id" : "97533c2f-f155-425c-9962-133a40a52658",
+        "type" : "TOPIC",
+        "name" : "Performance and reward strategy",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.791Z"
+      }, {
+        "id" : "53ada45b-230f-477f-a967-ee4fbf37a025",
+        "type" : "TOPIC",
+        "name" : "Employee engagement measurement",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.791Z"
+      }, {
+        "id" : "261bd31a-ed2c-4cd5-9e4a-9d6eeca3772d",
+        "type" : "TOPIC",
+        "name" : "Organization development",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.793Z"
+      }, {
+        "id" : "6a8f24db-c10a-42f4-9eca-05dea393bd4e",
+        "type" : "TOPIC",
+        "name" : "HR analytics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.793Z"
+      } ]
+    }, {
+      "id" : "251e5d05-4a7d-40fd-ab5c-80e1419ecdac",
+      "type" : "MODULE",
+      "name" : "Track C2 — HRM: Industrial Relations and Labour Law",
+      "description" : "HRM track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.797Z",
+      "children" : [ {
+        "id" : "123d1f4a-c9d0-444d-8e44-c62778830dc5",
+        "type" : "TOPIC",
+        "name" : "Collective bargaining",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.800Z"
+      }, {
+        "id" : "ef325845-3d09-4154-acf2-5ad3034f5621",
+        "type" : "TOPIC",
+        "name" : "Grievance and discipline handling",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.802Z"
+      }, {
+        "id" : "a44fa68c-0a0e-4265-9a78-db90f22e650a",
+        "type" : "TOPIC",
+        "name" : "Bangladesh Labour Rules and compliance audits",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.804Z"
+      }, {
+        "id" : "d58fe06d-ba7b-4ce8-9c78-51de47f2d0ba",
+        "type" : "TOPIC",
+        "name" : "Workplace safety and compliance standards",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.806Z"
+      }, {
+        "id" : "5a4d30eb-4eeb-46e5-bce1-cb19c7e07056",
+        "type" : "TOPIC",
+        "name" : "Compensation law and wage boards",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.808Z"
+      }, {
+        "id" : "663d0721-b5d7-4ebb-9028-ac4971314b87",
+        "type" : "TOPIC",
+        "name" : "HR in RMG and manufacturing",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.811Z"
+      }, {
+        "id" : "ed8c0281-d732-451b-ab66-3b1402c77727",
+        "type" : "TOPIC",
+        "name" : "Conflict resolution and mediation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.812Z"
+      } ]
+    }, {
+      "id" : "72f40b50-4c0c-4df9-814b-ea46e2dba32a",
+      "type" : "MODULE",
+      "name" : "Track D1 — MIS/Tech Management: IT Strategy and Digital Business",
+      "description" : "MIS track (natural fit for a software background)",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.814Z",
+      "children" : [ {
+        "id" : "2b35bd6f-bb77-49a4-8564-be88f501e432",
+        "type" : "TOPIC",
+        "name" : "IT strategy and portfolio management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.816Z"
+      }, {
+        "id" : "ba2c0f58-41bc-4853-8720-ead0e61f34bc",
+        "type" : "TOPIC",
+        "name" : "Enterprise architecture and ERP strategy",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.818Z"
+      }, {
+        "id" : "cb5f0e5b-29a5-4eac-a5f9-83d1bc1382ea",
+        "type" : "TOPIC",
+        "name" : "Digital product management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.820Z"
+      }, {
+        "id" : "7946bb1b-761a-44ee-a4d6-8a94a13d31c5",
+        "type" : "TOPIC",
+        "name" : "Platform and marketplace business models",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.822Z"
+      }, {
+        "id" : "d9f6491a-0e0a-4670-a24c-21604c09ca10",
+        "type" : "TOPIC",
+        "name" : "IT project and vendor management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.824Z"
+      }, {
+        "id" : "0a5332dc-62c9-443a-a2ed-5bbec4fd3718",
+        "type" : "TOPIC",
+        "name" : "Data governance and privacy",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.828Z"
+      }, {
+        "id" : "d25074ac-3677-4ad2-bb92-cae2c1ad54c1",
+        "type" : "TOPIC",
+        "name" : "Cybersecurity risk management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.830Z"
+      }, {
+        "id" : "a08683e5-2d4e-4134-93b7-5bdda7dd8f54",
+        "type" : "TOPIC",
+        "name" : "Technology adoption and change management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.833Z"
+      } ]
+    }, {
+      "id" : "3ede809f-653f-4c9e-a5f9-45bd51b0bc3e",
+      "type" : "MODULE",
+      "name" : "Track D2 — MIS/Tech Management: Data and AI for Business",
+      "description" : "MIS track",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.835Z",
+      "children" : [ {
+        "id" : "936e04e2-aa77-469a-b93e-d32aaf7d4a34",
+        "type" : "TOPIC",
+        "name" : "Data strategy and organization",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.837Z"
+      }, {
+        "id" : "a7c751d9-5b88-4533-ad3c-5108b7c6a64f",
+        "type" : "TOPIC",
+        "name" : "Machine learning for managers",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.839Z"
+      }, {
+        "id" : "81e97502-6ef9-40fe-ad87-a5b75a4b40f4",
+        "type" : "TOPIC",
+        "name" : "Applied AI use cases and ROI",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.840Z"
+      }, {
+        "id" : "8c7e5048-b56e-4bc4-9588-a2af6afc9396",
+        "type" : "TOPIC",
+        "name" : "BI and analytics platforms",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.842Z"
+      }, {
+        "id" : "ec0bac1c-1536-466b-b62f-a5b5b75a920b",
+        "type" : "TOPIC",
+        "name" : "Process automation and RPA",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.845Z"
+      }, {
+        "id" : "d899098e-e5df-43f7-89fe-25486388f24e",
+        "type" : "TOPIC",
+        "name" : "AI governance and ethics",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.849Z"
+      }, {
+        "id" : "3bb2a234-e93f-4391-98cd-c20589a656c7",
+        "type" : "TOPIC",
+        "name" : "Building and managing data teams",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.852Z"
+      } ]
+    } ]
+  }, {
+    "id" : "60c35b58-d76f-485e-b7a8-f50fe8047d35",
+    "type" : "MODULE",
+    "name" : "Phase 6 — Cross-Cutting Habits (run through all 4 semesters)",
+    "description" : "Not a course; these compound",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.854Z",
+    "children" : [ {
+      "id" : "e189f431-2861-4f66-8a7e-630d457c165d",
+      "type" : "MODULE",
+      "name" : "Study system and skills",
+      "description" : "Habits that make the degree stick",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.857Z",
+      "children" : [ {
+        "id" : "703e5024-ca07-4279-8ea2-48bc5e0e8f2b",
+        "type" : "TOPIC",
+        "name" : "Weekly study schedule fitting evening/weekend classes and job",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.859Z"
+      }, {
+        "id" : "0456d5c1-bdc6-45ed-8abc-48c0d807edfd",
+        "type" : "TOPIC",
+        "name" : "Form a reliable study group",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.860Z"
+      }, {
+        "id" : "c3d9a5d6-02e7-4c91-8571-d88671331d2c",
+        "type" : "TOPIC",
+        "name" : "Excel and Power BI practice every week",
+        "description" : "Pivot, lookups, Solver, dashboards",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.862Z"
+      }, {
+        "id" : "0120b707-b480-4e3e-a6a2-47a36e4aac6c",
+        "type" : "TOPIC",
+        "name" : "Read one business case or HBR article per week",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.864Z"
+      }, {
+        "id" : "be4f6a4b-42be-405c-8669-59940e92a9be",
+        "type" : "TOPIC",
+        "name" : "Follow Bangladesh business and economic news weekly",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.866Z"
+      }, {
+        "id" : "0cd3383f-9502-462e-a695-9c76ccda4c7c",
+        "type" : "TOPIC",
+        "name" : "Keep a formula/framework cheat sheet per course",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.868Z"
+      }, {
+        "id" : "66478756-5b0a-4bff-8d98-624e0dfc52c4",
+        "type" : "TOPIC",
+        "name" : "Network with classmates, faculty, and alumni",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.870Z"
+      }, {
+        "id" : "9849c4d7-d608-4f0c-8242-cf41da2778a6",
+        "type" : "TOPIC",
+        "name" : "Past-question practice before every midterm and final",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.872Z"
+      } ]
+    } ]
+  }, {
+    "id" : "ac5fbde4-5b04-49ba-8b16-dbd36c15e60c",
+    "type" : "MODULE",
+    "name" : "Phase 7 — Post-MBA Career Leverage",
+    "description" : "After graduation",
+    "completed" : false,
+    "createdAt" : "2026-11-11T05:13:05.873Z",
+    "children" : [ {
+      "id" : "13b00236-78ca-4927-8580-1b023e3c82de",
+      "type" : "MODULE",
+      "name" : "Career and credentials",
+      "description" : "Convert the degree into outcomes",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-11T05:13:05.877Z",
+      "children" : [ {
+        "id" : "98f24458-34a1-4886-8612-1a2c746ec350",
+        "type" : "TOPIC",
+        "name" : "Update CV and LinkedIn with MBA positioning",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.880Z"
+      }, {
+        "id" : "62655f74-3990-4af9-a0b3-f5c8e11f7109",
+        "type" : "TOPIC",
+        "name" : "Define target role",
+        "description" : "Product, engineering management, consulting, finance, entrepreneurship",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.882Z"
+      }, {
+        "id" : "d4f5d2a8-1ca1-4138-9ebf-bae77fde061a",
+        "type" : "TOPIC",
+        "name" : "Alumni and mentor outreach",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.884Z"
+      }, {
+        "id" : "9f595aca-32e0-43d5-9c73-f2c8097b461b",
+        "type" : "TOPIC",
+        "name" : "Optional certification",
+        "description" : "PMP, CFA Level 1, CMA, or Google/Microsoft data certs",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.886Z"
+      }, {
+        "id" : "5901e4cc-6070-472e-8f99-ce5c9e95654c",
+        "type" : "TOPIC",
+        "name" : "Executive reading list and continued learning plan",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-11T05:13:05.888Z"
+      } ]
+    } ]
+  } ]
+}

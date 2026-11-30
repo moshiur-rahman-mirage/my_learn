@@ -18,7 +18,12 @@ public final class SyncDtos {
             String epoch,
             Long since,
             String clientNow,
-            List<Change> changes) {
+            List<Change> changes,
+            List<String> planKeys) {
+        public SyncRequest(Integer protocol, String deviceId, String deviceName, String epoch, Long since,
+                           String clientNow, List<Change> changes) {
+            this(protocol, deviceId, deviceName, epoch, since, clientNow, changes, null);
+        }
     }
 
     /** One changed row; {@code data} is null when {@code deleted}. */

@@ -25,6 +25,8 @@ export interface SyncRequest {
   since: number
   clientNow: string
   changes: Change[]
+  /** If set, only sync changes belonging to these plan UUIDs. */
+  planKeys?: string[]
 }
 
 export interface SyncResponse {

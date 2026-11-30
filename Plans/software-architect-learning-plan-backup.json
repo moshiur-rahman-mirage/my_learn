@@ -1,0 +1,926 @@
+{
+  "format" : "learning-tracker-plan",
+  "version" : 1,
+  "exportedAt" : "2026-11-29T06:00:46.160362700Z",
+  "plan" : {
+    "name" : "software-architect-learning-plan",
+    "status" : "ACTIVE",
+    "createdAt" : "2026-11-10T02:55:01.249Z"
+  },
+  "items" : [ {
+    "id" : "17c594c4-aa9f-4e2e-97f3-c0da31a74991",
+    "type" : "MODULE",
+    "name" : "Phase 1 — Understand the Basics",
+    "description" : "What architecture is and what an architect does",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:55:01.254Z",
+    "children" : [ {
+      "id" : "128a8e9c-42f7-41f6-a067-af3e4316d249",
+      "type" : "MODULE",
+      "name" : "Software Architecture",
+      "description" : "How an application is built: components, interactions and environment",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.258Z",
+      "children" : [ {
+        "id" : "6b6dcd5f-a6e9-48ee-b159-a207e0a0d4f8",
+        "type" : "TOPIC",
+        "name" : "What is Software Architecture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.259Z"
+      }, {
+        "id" : "f966a99f-28ba-4f75-9c67-da9100402c14",
+        "type" : "TOPIC",
+        "name" : "What is a Software Architect",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.260Z"
+      }, {
+        "id" : "bafaa315-d2f2-43af-b3ed-00afad9e9b3b",
+        "type" : "TOPIC",
+        "name" : "Levels of Architecture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.261Z"
+      }, {
+        "id" : "c508da4a-0865-4405-8557-e8a4344cdfe8",
+        "type" : "TOPIC",
+        "name" : "Application Architecture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.262Z"
+      }, {
+        "id" : "5db15101-4746-45cf-81d7-edc85fadce00",
+        "type" : "TOPIC",
+        "name" : "Solution Architecture",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.264Z"
+      }, {
+        "id" : "8ae8240e-b4b8-403d-99ad-9aed70238ec5",
+        "type" : "TOPIC",
+        "name" : "Enterprise Architecture",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.265Z"
+      } ]
+    }, {
+      "id" : "ef846285-9aed-4f83-b09d-2a2bcca3580c",
+      "type" : "MODULE",
+      "name" : "Responsibilities",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.266Z",
+      "children" : [ {
+        "id" : "fd880941-2258-4f7e-b0fa-e2028a90281e",
+        "type" : "TOPIC",
+        "name" : "Tech Decisions",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.267Z"
+      }, {
+        "id" : "0d420b00-b512-4086-a005-93342b3c6f1e",
+        "type" : "TOPIC",
+        "name" : "Design & Architecture Decisions",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.268Z"
+      }, {
+        "id" : "3620cc4a-d870-49ee-bdbb-9f166a4c259e",
+        "type" : "TOPIC",
+        "name" : "Requirements Elicitation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.269Z"
+      }, {
+        "id" : "60e3933f-ecfa-4afc-9ef5-75fcdd5026a8",
+        "type" : "TOPIC",
+        "name" : "Documentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.271Z"
+      }, {
+        "id" : "2918c580-728f-4adf-bf8b-3874efe34750",
+        "type" : "TOPIC",
+        "name" : "Enforcing Standards",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.272Z"
+      }, {
+        "id" : "000878c4-463e-4121-ae78-c5f59a15b089",
+        "type" : "TOPIC",
+        "name" : "Collaborate with Others",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.273Z"
+      }, {
+        "id" : "02f0a44a-7e3e-4800-a86e-5285d1377570",
+        "type" : "TOPIC",
+        "name" : "Consult & Coach Developers",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.274Z"
+      } ]
+    }, {
+      "id" : "51bcc4a7-8243-4d7f-9992-619fa737a70c",
+      "type" : "MODULE",
+      "name" : "Important Skills to Learn",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.275Z",
+      "children" : [ {
+        "id" : "ecafa4e6-740c-4163-9caf-47a36e6b1eaf",
+        "type" : "TOPIC",
+        "name" : "Design & Architecture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.276Z"
+      }, {
+        "id" : "cecab257-93b8-4eec-bcff-401a05a62e97",
+        "type" : "TOPIC",
+        "name" : "Decision Making",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.277Z"
+      }, {
+        "id" : "a3854c26-83b9-4efb-89b5-5d54a736a301",
+        "type" : "TOPIC",
+        "name" : "Simplifying Things",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.278Z"
+      }, {
+        "id" : "4739d1a5-75fe-4688-b8b7-09fa1a6a5ea7",
+        "type" : "TOPIC",
+        "name" : "How to Code",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.279Z"
+      }, {
+        "id" : "6d55d775-9d99-4d05-b11c-c250d505fa12",
+        "type" : "TOPIC",
+        "name" : "Documentation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.280Z"
+      }, {
+        "id" : "e255177a-7c1f-4309-b979-7035a6f28abe",
+        "type" : "TOPIC",
+        "name" : "Communication",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.281Z"
+      }, {
+        "id" : "6ca0b649-b059-4f81-9b21-842fe6ce98e1",
+        "type" : "TOPIC",
+        "name" : "Estimate and Evaluate",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.282Z"
+      }, {
+        "id" : "9390bb6f-4f5b-4338-b686-c58bbcb974ca",
+        "type" : "TOPIC",
+        "name" : "Balance",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.283Z"
+      }, {
+        "id" : "831908c6-a567-4702-80c0-ce2c821cf6ea",
+        "type" : "TOPIC",
+        "name" : "Consult & Coach",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.285Z"
+      }, {
+        "id" : "84b3700b-bb09-4f51-8c4d-8c56e3b72ef7",
+        "type" : "TOPIC",
+        "name" : "Marketing Skills",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.286Z"
+      } ]
+    } ]
+  }, {
+    "id" : "6e26a4d3-f0da-44b1-b1c3-684eaa51a8bc",
+    "type" : "MODULE",
+    "name" : "Phase 2 — Technical Skills",
+    "description" : "Languages, principles and tooling",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:55:01.287Z",
+    "children" : [ {
+      "id" : "7bf1c745-c30a-4e58-9512-e5fe3640626f",
+      "type" : "MODULE",
+      "name" : "Programming Languages",
+      "description" : "Be proficient in at least one or two",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.288Z",
+      "children" : [ {
+        "id" : "4e4a17f7-88bd-4f74-aee4-453af0c067a3",
+        "type" : "TOPIC",
+        "name" : "Java / Kotlin / Scala",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.289Z"
+      }, {
+        "id" : "071f8ced-5885-4b8f-b66f-9d63a21828ee",
+        "type" : "TOPIC",
+        "name" : "Python",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.290Z"
+      }, {
+        "id" : "0bab8244-af10-4e86-9cc7-560a4d26dc28",
+        "type" : "TOPIC",
+        "name" : "Ruby",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.291Z"
+      }, {
+        "id" : "b0fe8dd1-cfc1-4886-a035-e04a1112ebb1",
+        "type" : "TOPIC",
+        "name" : "Go",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.292Z"
+      }, {
+        "id" : "b0e9dc97-9f74-4610-98a6-74204c07d130",
+        "type" : "TOPIC",
+        "name" : "JavaScript / TypeScript",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.293Z"
+      }, {
+        "id" : "eaefc657-60d1-47da-84fd-a11549e12ca5",
+        "type" : "TOPIC",
+        "name" : ".NET Framework Based",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.295Z"
+      } ]
+    }, {
+      "id" : "fedc6b5d-17d4-4697-98f0-342ff1506fa0",
+      "type" : "MODULE",
+      "name" : "Patterns & Design Principles",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.295Z",
+      "children" : [ {
+        "id" : "4361102e-c924-43a1-8488-9cc8c84a7e4f",
+        "type" : "TOPIC",
+        "name" : "OOP",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.296Z"
+      }, {
+        "id" : "0c32f189-7a86-4719-ac0b-59043ce2d45f",
+        "type" : "TOPIC",
+        "name" : "SOLID",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.297Z"
+      }, {
+        "id" : "0685502a-df54-4811-a5c1-787521f30730",
+        "type" : "TOPIC",
+        "name" : "MVC, MVP, MVVM",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.298Z"
+      }, {
+        "id" : "57967b36-9500-4b26-a568-8c19658c3352",
+        "type" : "TOPIC",
+        "name" : "CQRS, Eventual Consistency",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.299Z"
+      }, {
+        "id" : "0bdf30f5-33f1-4258-a253-920be8c4397d",
+        "type" : "TOPIC",
+        "name" : "ACID, CAP Theorem",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.300Z"
+      }, {
+        "id" : "5636460e-74df-4b07-a0a2-c361bd4e4bc4",
+        "type" : "TOPIC",
+        "name" : "TDD",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.301Z"
+      }, {
+        "id" : "b76a3551-3360-459a-ad73-3e0a8f1c1566",
+        "type" : "TOPIC",
+        "name" : "DDD",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.302Z"
+      }, {
+        "id" : "d553acff-d513-4ce9-8387-26844ce7911a",
+        "type" : "TOPIC",
+        "name" : "Actors",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.303Z"
+      } ]
+    }, {
+      "id" : "04219d55-f849-4098-8bc7-27f47d440e11",
+      "type" : "MODULE",
+      "name" : "Tools",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.305Z",
+      "children" : [ {
+        "id" : "058e2d3c-e8ea-4a23-b9b8-3ecfcbb7d8b5",
+        "type" : "TOPIC",
+        "name" : "Git",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.306Z"
+      }, {
+        "id" : "93e154a4-7e8c-4d13-a165-0e5aa9ad6a60",
+        "type" : "TOPIC",
+        "name" : "GitHub",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.307Z"
+      }, {
+        "id" : "3f3f94fa-b581-4320-a9f4-f70dcea37476",
+        "type" : "TOPIC",
+        "name" : "Slack",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.308Z"
+      }, {
+        "id" : "4474b5d7-9aab-43f4-838a-f84193480cad",
+        "type" : "TOPIC",
+        "name" : "Trello",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.308Z"
+      }, {
+        "id" : "b68fbb25-7a42-4330-a620-d292a047c2d4",
+        "type" : "TOPIC",
+        "name" : "Atlassian Tools",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.310Z"
+      } ]
+    } ]
+  }, {
+    "id" : "938011f9-45e5-4659-bc06-cb5f2bddbac7",
+    "type" : "MODULE",
+    "name" : "Phase 3 — Architecture",
+    "description" : "Architectural styles, paradigms and frameworks",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:55:01.311Z",
+    "children" : [ {
+      "id" : "390d372c-c2e4-4c5f-ad0d-e34b76d170eb",
+      "type" : "MODULE",
+      "name" : "Architectural Styles",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.312Z",
+      "children" : [ {
+        "id" : "01f6f29c-80b3-4515-bf7f-157c1568202c",
+        "type" : "TOPIC",
+        "name" : "Microservices",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.313Z"
+      }, {
+        "id" : "93432158-6b98-4c6d-bc9b-97943e969481",
+        "type" : "TOPIC",
+        "name" : "Serverless",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.314Z"
+      }, {
+        "id" : "c318510b-fc29-4e61-bbb3-c2f762164369",
+        "type" : "TOPIC",
+        "name" : "Client / Server",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.315Z"
+      }, {
+        "id" : "ae91e8d4-6bfd-4fb7-a721-ad1bc1fa4d9c",
+        "type" : "TOPIC",
+        "name" : "Layered",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.315Z"
+      }, {
+        "id" : "fd531caa-d1cd-4a4f-aadd-ad0a1565ab0a",
+        "type" : "TOPIC",
+        "name" : "Distributed Systems",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.316Z"
+      }, {
+        "id" : "b238b43b-e010-45b0-a732-6f63a67fe485",
+        "type" : "TOPIC",
+        "name" : "Service Oriented",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.317Z"
+      } ]
+    }, {
+      "id" : "94b2ba6c-6e4e-4d88-937e-da5f0d5cfaa8",
+      "type" : "MODULE",
+      "name" : "Programming Paradigms",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.318Z",
+      "children" : [ {
+        "id" : "2096938a-2521-4703-b821-5d815bf213a4",
+        "type" : "TOPIC",
+        "name" : "Reactive Programming",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.319Z"
+      }, {
+        "id" : "db5ef50f-eca4-4051-b490-70be45ef84c7",
+        "type" : "TOPIC",
+        "name" : "Functional Programming",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.321Z"
+      } ]
+    }, {
+      "id" : "3b5481b3-e2fe-45ab-b466-1e0329a2abaa",
+      "type" : "MODULE",
+      "name" : "Web, Mobile",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.321Z",
+      "children" : [ {
+        "id" : "14152125-0772-43a1-9648-e860529abfb0",
+        "type" : "TOPIC",
+        "name" : "React, Vue, Angular",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.322Z"
+      }, {
+        "id" : "a0f9d338-379a-4b82-ad3e-e5b2b2d18e6f",
+        "type" : "TOPIC",
+        "name" : "SPA, SSR, SSG",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.323Z"
+      }, {
+        "id" : "3685be6a-2a8c-4ce0-af8a-8512577059df",
+        "type" : "TOPIC",
+        "name" : "Microfrontends",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.324Z"
+      }, {
+        "id" : "393f6b40-6ff4-4974-9fd3-95d2da54b10c",
+        "type" : "TOPIC",
+        "name" : "W3C and WHATWG",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.325Z"
+      } ]
+    }, {
+      "id" : "ea21a7bc-bea5-498b-9468-1db41aeb112e",
+      "type" : "MODULE",
+      "name" : "Architecture Frameworks",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.326Z",
+      "children" : [ {
+        "id" : "ba6b85a6-3670-47fb-b9b3-1a756d1727ac",
+        "type" : "TOPIC",
+        "name" : "UML",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.327Z"
+      }, {
+        "id" : "5c146962-469a-432b-aec8-804c1932946d",
+        "type" : "TOPIC",
+        "name" : "TOGAF",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.328Z"
+      }, {
+        "id" : "64fce878-b5cf-4673-b1f2-75c6600fc1e2",
+        "type" : "TOPIC",
+        "name" : "BABOK",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.329Z"
+      }, {
+        "id" : "9bf217b1-13d1-4e5f-9d77-f6f43fc687a1",
+        "type" : "TOPIC",
+        "name" : "IAF",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.330Z"
+      } ]
+    } ]
+  }, {
+    "id" : "26031109-c194-490f-9994-f96952771369",
+    "type" : "MODULE",
+    "name" : "Phase 4 — Security, Data & Integration",
+    "description" : "Secure systems, data platforms and APIs",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:55:01.331Z",
+    "children" : [ {
+      "id" : "864a6571-a508-411e-ad03-d051e5872c9e",
+      "type" : "MODULE",
+      "name" : "Security",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.332Z",
+      "children" : [ {
+        "id" : "bf4206aa-7ecc-4c84-a2fe-4f67b5b3ad46",
+        "type" : "TOPIC",
+        "name" : "Hashing Algorithms",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.333Z"
+      }, {
+        "id" : "0ab67f8d-9702-4834-990d-5d7782f019cd",
+        "type" : "TOPIC",
+        "name" : "PKI",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.334Z"
+      }, {
+        "id" : "88811ef6-cd02-4d29-8b18-fecce6190cb5",
+        "type" : "TOPIC",
+        "name" : "OWASP",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.335Z"
+      }, {
+        "id" : "4dcc3d43-dfae-422a-b410-74e4fa6f8e37",
+        "type" : "TOPIC",
+        "name" : "Auth Strategies",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.336Z"
+      } ]
+    }, {
+      "id" : "9fd72b84-8ebb-45a1-b13b-d930bb977bb9",
+      "type" : "MODULE",
+      "name" : "Working with Data",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.338Z",
+      "children" : [ {
+        "id" : "ef8f1bfe-be44-4df8-b2ed-f3119a783270",
+        "type" : "TOPIC",
+        "name" : "SQL Databases",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.338Z"
+      }, {
+        "id" : "4153e780-6909-4819-9ea4-8f117bf04215",
+        "type" : "TOPIC",
+        "name" : "NoSQL Databases",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.339Z"
+      }, {
+        "id" : "f80a5f60-26d7-4f2c-a0a3-3e242410f045",
+        "type" : "TOPIC",
+        "name" : "ETL, Datawarehouses",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.341Z"
+      }, {
+        "id" : "fa35afba-c142-4c36-a447-80d311509e78",
+        "type" : "TOPIC",
+        "name" : "Datawarehouse Principles",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.342Z"
+      }, {
+        "id" : "7e2045f6-cb9d-4a0a-a399-7e3ea8fe4bfb",
+        "type" : "TOPIC",
+        "name" : "Analytics",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.343Z"
+      }, {
+        "id" : "e90d6803-f42c-42b5-9b54-d84b5b1d2615",
+        "type" : "TOPIC",
+        "name" : "Hadoop, Spark, MapReduce",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.344Z"
+      }, {
+        "id" : "c134233d-75d0-470e-a6a3-597cff973749",
+        "type" : "TOPIC",
+        "name" : "Apache Spark",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.345Z"
+      }, {
+        "id" : "b64de516-03db-4f6e-aad0-1c3ecf951576",
+        "type" : "TOPIC",
+        "name" : "Hadoop",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.346Z"
+      } ]
+    }, {
+      "id" : "c3a37397-a0ea-4150-8207-c1ef4f697976",
+      "type" : "MODULE",
+      "name" : "APIs & Integrations",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.347Z",
+      "children" : [ {
+        "id" : "4511d4e9-bde3-405c-b867-f22d2407f68e",
+        "type" : "TOPIC",
+        "name" : "REST",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.348Z"
+      }, {
+        "id" : "b9eafce6-87ae-4a3a-837c-46cce3e76469",
+        "type" : "TOPIC",
+        "name" : "GraphQL",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.349Z"
+      }, {
+        "id" : "a010fdf8-35db-4e64-82da-3fcf60bb017e",
+        "type" : "TOPIC",
+        "name" : "gRPC",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.350Z"
+      }, {
+        "id" : "a1d5094f-5384-4831-aa58-96b5c0388fc3",
+        "type" : "TOPIC",
+        "name" : "Messaging Queues",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.352Z"
+      }, {
+        "id" : "d23eab54-02cd-4304-9aa3-5caf6cf41f2f",
+        "type" : "TOPIC",
+        "name" : "ESB, SOAP",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.353Z"
+      }, {
+        "id" : "cdaa9291-ea79-4cd7-9ce4-e269e6c01ff9",
+        "type" : "TOPIC",
+        "name" : "BPM, BPEL",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.354Z"
+      } ]
+    } ]
+  }, {
+    "id" : "d8243915-49b1-4083-a16e-25365e000fb8",
+    "type" : "MODULE",
+    "name" : "Phase 5 — Networks & Operations",
+    "description" : "Infrastructure knowledge (see roadmap.sh DevOps roadmap)",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:55:01.354Z",
+    "children" : [ {
+      "id" : "f7aa3f74-926b-4744-9f08-5015df2a0c77",
+      "type" : "MODULE",
+      "name" : "Networks",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.356Z",
+      "children" : [ {
+        "id" : "6d5a8e77-040e-49aa-a9ce-1ab3ab2ac614",
+        "type" : "TOPIC",
+        "name" : "OSI",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.357Z"
+      }, {
+        "id" : "945e310a-6754-45a9-b9f8-a83e561f4ce0",
+        "type" : "TOPIC",
+        "name" : "TCP/IP Model",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.358Z"
+      }, {
+        "id" : "bedc0e50-ed1a-4951-a3ec-ba2889ed6ff7",
+        "type" : "TOPIC",
+        "name" : "HTTP, HTTPS",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.359Z"
+      }, {
+        "id" : "35e97448-4b43-4864-9f0a-ea06a0d3d0a4",
+        "type" : "TOPIC",
+        "name" : "Proxies",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.360Z"
+      }, {
+        "id" : "cd564ef0-b845-4dda-b660-369ba7a1f874",
+        "type" : "TOPIC",
+        "name" : "Firewalls",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.361Z"
+      } ]
+    }, {
+      "id" : "818f65be-6963-43d8-be7f-67fc72de8aca",
+      "type" : "MODULE",
+      "name" : "Operations Knowledge",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.362Z",
+      "children" : [ {
+        "id" : "60971c2e-1e8e-4636-8780-30b2e8864d2c",
+        "type" : "TOPIC",
+        "name" : "Infrastructure as Code",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.363Z"
+      }, {
+        "id" : "32a11f3e-3abf-4eb3-8762-686595d2a7f3",
+        "type" : "TOPIC",
+        "name" : "Cloud Providers",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.365Z"
+      }, {
+        "id" : "2270af44-689e-4bef-aaf9-13bff5becd38",
+        "type" : "TOPIC",
+        "name" : "Serverless Concepts",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.366Z"
+      }, {
+        "id" : "e74dda2c-541a-491a-832b-c842bc2b6fc1",
+        "type" : "TOPIC",
+        "name" : "Linux / Unix",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.367Z"
+      }, {
+        "id" : "49074936-c2fb-4539-a48f-2d1058ed969c",
+        "type" : "TOPIC",
+        "name" : "Service Mesh",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.369Z"
+      }, {
+        "id" : "d96af572-6a17-42ae-af4b-0d50bd344299",
+        "type" : "TOPIC",
+        "name" : "CI / CD",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.370Z"
+      }, {
+        "id" : "ff679ec6-931f-433f-8dbf-8afa5eba1b95",
+        "type" : "TOPIC",
+        "name" : "Containers",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.371Z"
+      }, {
+        "id" : "95ff0cff-0fbb-4175-bbbe-4056d8ebf2e9",
+        "type" : "TOPIC",
+        "name" : "Cloud Design Patterns",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.372Z"
+      } ]
+    } ]
+  }, {
+    "id" : "3660c203-527c-4d12-a3a7-7ae64a316d87",
+    "type" : "MODULE",
+    "name" : "Phase 6 — Management & Enterprise",
+    "description" : "Delivery methodologies, certifications and enterprise platforms",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:55:01.374Z",
+    "children" : [ {
+      "id" : "d14103e4-09c3-487c-81bd-46aa86bcf62b",
+      "type" : "MODULE",
+      "name" : "Agile Model",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.375Z",
+      "children" : [ {
+        "id" : "b344b201-d176-44dd-afaf-aa7f9e96df98",
+        "type" : "TOPIC",
+        "name" : "Scrum",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.376Z"
+      }, {
+        "id" : "9acdfecf-85ef-4a77-bdae-0d3ee114799d",
+        "type" : "TOPIC",
+        "name" : "Kanban",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.378Z"
+      }, {
+        "id" : "ad9beb32-9181-4ab0-97b0-5c9a83928b1f",
+        "type" : "TOPIC",
+        "name" : "XP",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.379Z"
+      }, {
+        "id" : "ff39522f-6eee-4c51-8d86-7a7ca8874593",
+        "type" : "TOPIC",
+        "name" : "LeSS",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.380Z"
+      }, {
+        "id" : "409bcc20-74fe-4883-a52b-7c3d132c617f",
+        "type" : "TOPIC",
+        "name" : "SAFe",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.381Z"
+      } ]
+    }, {
+      "id" : "91316169-a7db-4a16-9595-3d211cab7179",
+      "type" : "MODULE",
+      "name" : "Certifications",
+      "priority" : "NICE",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.382Z",
+      "children" : [ {
+        "id" : "2edee17b-d883-4cc5-be3c-91c778817c63",
+        "type" : "TOPIC",
+        "name" : "PMI",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.383Z"
+      }, {
+        "id" : "d07e00fb-99f5-4411-8a8e-94bee6d6f4bb",
+        "type" : "TOPIC",
+        "name" : "ITIL",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.385Z"
+      }, {
+        "id" : "93101ba2-f80d-4f38-b91a-36a29460c4ff",
+        "type" : "TOPIC",
+        "name" : "RUP",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.386Z"
+      }, {
+        "id" : "41762cdf-037a-4995-8935-919dbbdf0093",
+        "type" : "TOPIC",
+        "name" : "Prince2",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.387Z"
+      } ]
+    }, {
+      "id" : "f1495aa4-acd4-4823-9c48-4c853a8095b5",
+      "type" : "MODULE",
+      "name" : "Enterprise Software",
+      "priority" : "NICE",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:55:01.388Z",
+      "children" : [ {
+        "id" : "ebcb6921-51d6-4798-8108-86720c80c1f4",
+        "type" : "TOPIC",
+        "name" : "MS Dynamics",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.389Z"
+      }, {
+        "id" : "af6dfb25-c32e-46d2-8fab-423e449e8435",
+        "type" : "TOPIC",
+        "name" : "SAP ERP, HANA, Business Objects",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.390Z"
+      }, {
+        "id" : "b12385de-1ad3-4f7f-9a48-703e951b5329",
+        "type" : "TOPIC",
+        "name" : "EMC DMS",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.391Z"
+      }, {
+        "id" : "58d84dbc-f511-429a-95aa-1ac22dbf9f21",
+        "type" : "TOPIC",
+        "name" : "IBM BPM",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.393Z"
+      }, {
+        "id" : "c3eb080b-ab91-4b5e-8a34-73478ae51e16",
+        "type" : "TOPIC",
+        "name" : "Salesforce",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:55:01.394Z"
+      } ]
+    } ]
+  } ]
+}

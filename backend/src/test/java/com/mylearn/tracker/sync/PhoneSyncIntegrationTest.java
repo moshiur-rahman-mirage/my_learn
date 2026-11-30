@@ -103,6 +103,20 @@ class PhoneSyncIntegrationTest extends IntegrationTest {
         assertThat(find(r, "review", topicKey).data()).containsEntry("stage", 0);
     }
 
+    @Test
+    void planScopedSyncReturnsOnlyTheSelectedPlan() {
+        Long otherPlanId = plans.create(new CreatePlanRequest("Other plan", null)).id();
+        em.flush();
+        String otherPlanKey = key("learning_plan", otherPlanId);
+
+        SyncResponse r = sync.sync(new SyncRequest(1, "plan-phone", "Plan phone", sync.epoch(), 0L, now(),
+                List.of(), List.of(planKey)));
+
+        assertThat(r.changes()).allSatisfy(c -> assertThat(c.key()).doesNotMatch(otherPlanKey));
+        assertThat(r.changes()).anyMatch(c -> c.entity().equals("plan") && c.key().equals(planKey));
+        assertThat(r.changes()).noneMatch(c -> c.entity().equals("plan") && c.key().equals(otherPlanKey));
+    }
+
     // --- push ----------------------------------------------------------------------------------
 
     @Test

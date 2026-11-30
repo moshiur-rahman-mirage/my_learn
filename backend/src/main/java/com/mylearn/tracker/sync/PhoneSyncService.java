@@ -23,6 +23,8 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 
 /**
  * Two-way sync with the phone app: applies the phone's changes, then returns this database's
@@ -60,6 +62,10 @@ public class PhoneSyncService {
             throw new BusinessRuleException("deviceId is required");
         }
         List<Change> incoming = req.changes() == null ? List.of() : req.changes();
+        Set<String> planKeys = req.planKeys() == null ? null : new HashSet<>(req.planKeys());
+        if (planKeys != null) {
+            incoming = incoming.stream().filter(c -> incomingBelongsToPlan(c, planKeys)).toList();
+        }
         if (incoming.size() > MAX_INCOMING) {
             throw new BusinessRuleException("Too many changes in one sync (" + incoming.size() + "); the limit is " + MAX_INCOMING);
         }
@@ -95,7 +101,7 @@ public class PhoneSyncService {
 
         // After a reset the phone wipes its data, so "already came from this phone" no longer holds:
         // send everything, including what it pushed in this very request.
-        Page page = pull(since, reset ? null : req.deviceId());
+        Page page = pull(since, reset ? null : req.deviceId(), planKeys);
         if (!incoming.isEmpty() || !run.skipped.isEmpty()) {
             log.info("Sync with {}: applied {}, skipped {}, conflicts {}, sending {}{}", deviceLabel(req), run.applied,
                     run.skipped.size(), run.conflicts.size(), page.changes.size(), page.more ? " (more pages)" : "");
@@ -107,8 +113,54 @@ public class PhoneSyncService {
     private record Page(List<Change> changes, long cursor, boolean more) {
     }
 
+    private boolean incomingBelongsToPlan(Change c, Set<String> planKeys) {
+        if ("plan".equals(c.entity())) return planKeys.contains(c.key());
+        Map<String, Object> data = c.data();
+        String itemKey = data == null ? null : (String) data.get("itemKey");
+        if (itemKey == null && ("item".equals(c.entity()) || "itemTag".equals(c.entity()) || "flashcard".equals(c.entity()))) {
+            itemKey = c.key();
+            if (itemKey.contains("|")) itemKey = itemKey.substring(0, itemKey.indexOf('|'));
+        }
+        if ("item".equals(c.entity()) && data != null) {
+            Object planKey = data.get("planKey");
+            if (planKey instanceof String s) return planKeys.contains(s);
+        }
+        if (itemKey == null) return false;
+        return planKeyForItem(itemKey) != null && planKeys.contains(planKeyForItem(itemKey));
+    }
+
+    private boolean changeBelongsToPlan(String entity, String key, Set<String> planKeys) {
+        if ("plan".equals(entity)) return planKeys.contains(key);
+        String itemKey = key;
+        if ("itemTag".equals(entity) || "flashcard".equals(entity)) {
+            itemKey = key.contains("|") ? key.substring(0, key.indexOf('|')) : null;
+        } else if ("link".equals(entity)) {
+            List<String> found = jdbc.queryForList("""
+                    SELECT i.external_id FROM item_link x JOIN learning_item i ON i.id = x.item_id WHERE x.external_id = ?""",
+                    String.class, key);
+            itemKey = found.isEmpty() ? null : found.getFirst();
+        } else if ("timeLog".equals(entity)) {
+            List<String> found = jdbc.queryForList("""
+                    SELECT i.external_id FROM time_log x JOIN learning_item i ON i.id = x.item_id WHERE x.external_id = ?""",
+                    String.class, key);
+            itemKey = found.isEmpty() ? null : found.getFirst();
+        } else if ("review".equals(entity) || "confidence".equals(entity) || "note".equals(entity)) {
+            itemKey = key;
+        }
+        if (itemKey == null) return false;
+        String planKey = planKeyForItem(itemKey);
+        return planKey != null && planKeys.contains(planKey);
+    }
+
+    private String planKeyForItem(String itemKey) {
+        List<String> found = jdbc.queryForList("""
+                SELECT p.external_id FROM learning_item i JOIN learning_plan p ON p.id = i.plan_id
+                WHERE i.external_id = ?""", String.class, itemKey);
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
     /** @param excludeOrigin skip lines that came from this device (null = send everything) */
-    private Page pull(long since, String excludeOrigin) {
+    private Page pull(long since, String excludeOrigin, Set<String> planKeys) {
         List<Map<String, Object>> lines = jdbc.queryForList("""
                 SELECT seq, entity, key, changed_at, deleted FROM sync_change
                 WHERE seq > ? AND (? IS NULL OR origin IS NULL OR origin <> ?)
@@ -121,6 +173,7 @@ public class PhoneSyncService {
         for (Map<String, Object> line : lines) {
             String entity = (String) line.get("entity");
             String key = (String) line.get("key");
+            if (planKeys != null && !changeBelongsToPlan(entity, key, planKeys)) continue;
             String changedAt = (String) line.get("changed_at");
             Map<String, Object> data = ((Number) line.get("deleted")).intValue() == 1 ? null : snapshots.read(entity, key);
             changes.add(new Change(entity, key, changedAt, data == null, data));

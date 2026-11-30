@@ -14,6 +14,7 @@ import { percentLabel } from '@/domain/progress'
 import type { Plan, TreeNode } from '@/domain/types'
 import { isDone, parentIds, visibleRows } from '@/domain/visibleRows'
 import { useDataVersion, useExpanded } from '@/state/stores'
+import { useSync } from '@/sync/useSync'
 import { useQuery } from '@/state/useQuery'
 import { ActionSheet, type SheetAction } from '@/ui/ActionSheet'
 import { Chip, EmptyState, ErrorText, Loading, PriorityBadge, ProgressBar } from '@/ui/components'
@@ -28,6 +29,8 @@ export default function PlanScreen() {
   const db = useDb()
   const c = useColors()
   const bump = useDataVersion((s) => s.bump)
+  const runSync = useSync((s) => s.run)
+  const syncRunning = useSync((s) => s.running)
   const [hideDone, setHideDone] = useState(false)
   const [sheet, setSheet] = useState<{ title: string; actions: SheetAction[] } | null>(null)
   const { data, error } = useQuery(async (d) => ({
@@ -95,6 +98,7 @@ export default function PlanScreen() {
           ? { label: 'Archive plan', icon: 'archive-outline', onPress: () => void toggleArchived() }
           : { label: 'Make active again', icon: 'refresh-outline', onPress: () => void toggleArchived() },
         { label: 'Export as CSV (for the desktop or Excel)', icon: 'share-outline', onPress: () => void exportCsv() },
+        { label: syncRunning ? 'Syncing this plan…' : 'Sync only this plan', icon: 'sync-outline', onPress: () => void syncPlan() },
         { label: 'Delete plan…', icon: 'trash-outline', destructive: true, onPress: () => router.push({ pathname: '/plan-delete/[id]', params: { id: String(plan.id) } }) },
       ],
     })
@@ -105,6 +109,10 @@ export default function PlanScreen() {
     } catch (e) {
       Alert.alert('Couldn’t export', e instanceof Error ? e.message : String(e))
     }
+  }
+  const syncPlan = async () => {
+    const report = await runSync(db, [plan.externalId])
+    if (report) Alert.alert('Plan synced', `Sent ${report.pushed} · received ${report.pulled}`)
   }
   const rowMenu = (node: TreeNode) =>
     setSheet({ title: node.name, actions: itemActions(db, { id: node.id, name: node.name, planId, parentId: node.parentId }, bump) })

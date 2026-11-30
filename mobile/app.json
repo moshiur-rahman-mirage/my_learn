@@ -56,7 +56,15 @@
         }
       ],
       "expo-font",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "daily-short-read",
+          "color": "#167C69",
+          "enableRemoteNotifications": false
+        }
+      ]
     ],
     "scheme": "learningtracker",
     "experiments": {

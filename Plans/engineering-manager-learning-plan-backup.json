@@ -1,0 +1,1197 @@
+{
+  "format" : "learning-tracker-plan",
+  "version" : 1,
+  "exportedAt" : "2026-11-28T16:24:13.392333500Z",
+  "plan" : {
+    "name" : "engineering-manager-learning-plan",
+    "status" : "ACTIVE",
+    "createdAt" : "2026-11-10T02:54:47.553Z"
+  },
+  "items" : [ {
+    "id" : "c41c291b-8e98-40a4-a27f-0ecd89459629",
+    "type" : "MODULE",
+    "name" : "Phase 1 — Foundations",
+    "description" : "What engineering management is and the technical base it needs",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.556Z",
+    "children" : [ {
+      "id" : "c96fb717-4941-497b-a2df-67ede2cddb67",
+      "type" : "MODULE",
+      "name" : "Introduction",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.558Z",
+      "children" : [ {
+        "id" : "391cf78b-a0fa-40a0-8696-63d960e1bbdf",
+        "type" : "TOPIC",
+        "name" : "What is Engineering Management?",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.560Z"
+      }, {
+        "id" : "45cbe586-a29a-46ce-ba1a-f0d626526c47",
+        "type" : "TOPIC",
+        "name" : "EM vs Tech Lead vs IC",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.562Z"
+      } ]
+    }, {
+      "id" : "f0355478-eb85-41c6-89c1-63c28f86f8f9",
+      "type" : "MODULE",
+      "name" : "Key Focus Areas",
+      "description" : "The three pillars of the role",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.564Z",
+      "children" : [ {
+        "id" : "37da022b-8c03-48bb-af4a-4a1e708d4063",
+        "type" : "TOPIC",
+        "name" : "People",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.566Z"
+      }, {
+        "id" : "94653318-0566-409c-9aae-5858ef598b10",
+        "type" : "TOPIC",
+        "name" : "Product",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.569Z"
+      }, {
+        "id" : "f8ccc527-7b8c-43c1-83ef-ea74f8e20911",
+        "type" : "TOPIC",
+        "name" : "Process",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.571Z"
+      } ]
+    }, {
+      "id" : "89bc9d50-00e2-4865-be81-61ba340344b1",
+      "type" : "MODULE",
+      "name" : "Foundational Knowledge",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.573Z",
+      "children" : [ {
+        "id" : "84d22ac3-5178-4213-a65d-53b21d2dc07b",
+        "type" : "TOPIC",
+        "name" : "Software Engineering Background",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.575Z"
+      }, {
+        "id" : "b58e3e04-8bf8-4c85-8d0e-93636df41296",
+        "type" : "TOPIC",
+        "name" : "System Design and Architecture",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.577Z"
+      }, {
+        "id" : "b105c151-9a45-4962-ae85-4d11a579e530",
+        "type" : "TOPIC",
+        "name" : "Technical Debt and Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.579Z"
+      }, {
+        "id" : "fb73464d-ff5e-4527-aee6-bae48afc86e5",
+        "type" : "TOPIC",
+        "name" : "Code Review Best Practices",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.580Z"
+      }, {
+        "id" : "ba7f5c73-dd1a-4a7a-86ac-46f6a3d382ea",
+        "type" : "TOPIC",
+        "name" : "Technical Documentation",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.580Z"
+      } ]
+    } ]
+  }, {
+    "id" : "eee8efd1-66f8-4732-ab23-fa917ab61b9a",
+    "type" : "MODULE",
+    "name" : "Phase 2 — Technical Leadership",
+    "description" : "Set technical direction and quality bar",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.581Z",
+    "children" : [ {
+      "id" : "cf6a3cb2-87db-4529-8203-b337722fe5ab",
+      "type" : "MODULE",
+      "name" : "Technical Strategy",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.582Z",
+      "children" : [ {
+        "id" : "a6aa180a-a234-48ca-b16e-290435809833",
+        "type" : "TOPIC",
+        "name" : "Technical Roadmapping",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.583Z"
+      }, {
+        "id" : "0f3f82a5-e6c5-4b55-8003-6de617b6b493",
+        "type" : "TOPIC",
+        "name" : "Architectural Decision-Making",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.584Z"
+      }, {
+        "id" : "16eeb748-523a-4c20-a254-b62fa0a218f3",
+        "type" : "TOPIC",
+        "name" : "Build vs Buy Evaluation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.585Z"
+      }, {
+        "id" : "9273563a-6b10-4924-b74d-d2f35f267e7d",
+        "type" : "TOPIC",
+        "name" : "Technical Risk Assessment",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.586Z"
+      }, {
+        "id" : "c1d66544-93aa-436f-9927-569074b4bc57",
+        "type" : "TOPIC",
+        "name" : "Scaling Infrastructure",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.587Z"
+      }, {
+        "id" : "3414926a-2bf1-4b38-9745-e2297635c234",
+        "type" : "TOPIC",
+        "name" : "Legacy System Retirement",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.589Z"
+      } ]
+    }, {
+      "id" : "b6171f1d-fab1-4305-8886-7b06249ad55b",
+      "type" : "MODULE",
+      "name" : "Quality and Process",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.590Z",
+      "children" : [ {
+        "id" : "d9fb0c1c-3bb3-422e-b261-1f44cff87573",
+        "type" : "TOPIC",
+        "name" : "System Monitoring & Performance",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.591Z"
+      }, {
+        "id" : "f6b038f3-d140-45a7-b7b1-1b607f79ca85",
+        "type" : "TOPIC",
+        "name" : "CI/CD Implementation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.594Z"
+      }, {
+        "id" : "fe7e20ec-86d6-4f1e-a65f-aaaf6537b06e",
+        "type" : "TOPIC",
+        "name" : "Development / Release Workflow",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.595Z"
+      }, {
+        "id" : "96e60dd8-b37d-4ebf-b30a-4f1fbf2eea7c",
+        "type" : "TOPIC",
+        "name" : "Testing Strategies",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.597Z"
+      }, {
+        "id" : "f7571efb-4c0d-4451-9db0-1218ab1c8af8",
+        "type" : "TOPIC",
+        "name" : "Technical Standards Setting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.599Z"
+      }, {
+        "id" : "944766ef-336d-42b6-a30b-af2ce5bb2ddf",
+        "type" : "TOPIC",
+        "name" : "Security Best Practices",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.601Z"
+      }, {
+        "id" : "b8d7cb72-9e85-4e62-94e0-182022b8ed44",
+        "type" : "TOPIC",
+        "name" : "Incident Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.603Z"
+      } ]
+    } ]
+  }, {
+    "id" : "e97c8381-3c45-424b-bf35-286664ef5d62",
+    "type" : "MODULE",
+    "name" : "Phase 3 — People Management",
+    "description" : "Build, grow and lead the team",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.606Z",
+    "children" : [ {
+      "id" : "93cb2e5c-22cc-48b5-88e5-329315be5a76",
+      "type" : "MODULE",
+      "name" : "Team Development",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.608Z",
+      "children" : [ {
+        "id" : "fd188f82-2119-4791-aea2-c651a910de22",
+        "type" : "TOPIC",
+        "name" : "Hiring and Recruitment",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.611Z"
+      }, {
+        "id" : "3ed06fc8-ce95-4770-9e34-abe4cdeb48da",
+        "type" : "TOPIC",
+        "name" : "Team Structure and Design",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.612Z"
+      }, {
+        "id" : "0ccfd162-2043-46c6-8da6-5e5ef223139e",
+        "type" : "TOPIC",
+        "name" : "Performance Evaluations",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.614Z"
+      }, {
+        "id" : "e6ee3601-3ba8-4979-8833-d05d4287aa6c",
+        "type" : "TOPIC",
+        "name" : "Career Development Planning",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.616Z"
+      }, {
+        "id" : "7fb6634b-865f-4aec-accf-04e0c4391932",
+        "type" : "TOPIC",
+        "name" : "Mentoring and Coaching",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.617Z"
+      } ]
+    }, {
+      "id" : "9cc228da-35db-4b51-b246-343d0fb89fcf",
+      "type" : "MODULE",
+      "name" : "Leadership Skills",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.618Z",
+      "children" : [ {
+        "id" : "fa79df42-276e-4843-80e5-a5fd084f58a9",
+        "type" : "TOPIC",
+        "name" : "Delegation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.619Z"
+      }, {
+        "id" : "bdc90e92-6587-4fa9-9641-fea8416317bd",
+        "type" : "TOPIC",
+        "name" : "Conflict Resolution",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.620Z"
+      }, {
+        "id" : "ee041b78-c44c-4a78-a76e-0f5c47d68eea",
+        "type" : "TOPIC",
+        "name" : "Feedback Delivery",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.622Z"
+      }, {
+        "id" : "075a17a6-b1ea-4e91-922a-faa5c915679a",
+        "type" : "TOPIC",
+        "name" : "Team Motivation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.624Z"
+      }, {
+        "id" : "6c24bb8d-e80d-425a-9b2b-9616bb0b3103",
+        "type" : "TOPIC",
+        "name" : "Trust / Influence Building",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.625Z"
+      }, {
+        "id" : "f81bcef7-8b1d-4885-97df-deb2828ce7f3",
+        "type" : "TOPIC",
+        "name" : "Emotional Intelligence",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.627Z"
+      } ]
+    }, {
+      "id" : "c823e1b4-d815-4c49-b702-7d7449a46bb2",
+      "type" : "MODULE",
+      "name" : "Communication",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.629Z",
+      "children" : [ {
+        "id" : "225adc34-2411-4f80-9ed6-c1b8ee7e3bc8",
+        "type" : "TOPIC",
+        "name" : "One-on-One Meetings",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.630Z"
+      }, {
+        "id" : "d7c1d45b-feb0-4edb-8388-4334d82172aa",
+        "type" : "TOPIC",
+        "name" : "Team Meetings",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.631Z"
+      }, {
+        "id" : "c3008ed6-ae35-4281-82c9-84dea58b3e09",
+        "type" : "TOPIC",
+        "name" : "Status Reporting",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.633Z"
+      }, {
+        "id" : "bac126a0-8343-45d2-844a-5ec551bae0b8",
+        "type" : "TOPIC",
+        "name" : "Stakeholder Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.635Z"
+      }, {
+        "id" : "deb7c5ee-f2f1-4754-b95f-26167749f5c8",
+        "type" : "TOPIC",
+        "name" : "Cross-functional Collaboration",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.636Z"
+      } ]
+    } ]
+  }, {
+    "id" : "97853a8e-b739-4635-9f2b-8a8dd7cc44ad",
+    "type" : "MODULE",
+    "name" : "Phase 4 — Execution",
+    "description" : "Plan, deliver and measure work",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.638Z",
+    "children" : [ {
+      "id" : "e752b4e1-08d5-4d62-9c64-842909f49f08",
+      "type" : "MODULE",
+      "name" : "Project Planning",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.640Z",
+      "children" : [ {
+        "id" : "42b91295-d752-4639-9378-a656dad2cc48",
+        "type" : "TOPIC",
+        "name" : "Resource Allocation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.641Z"
+      }, {
+        "id" : "04dfdd33-bbb6-439d-9ba6-807ef748fe9e",
+        "type" : "TOPIC",
+        "name" : "Sprint Planning",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.643Z"
+      }, {
+        "id" : "92136a06-aa51-408a-9acb-e6ba60e7a681",
+        "type" : "TOPIC",
+        "name" : "Release Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.644Z"
+      }, {
+        "id" : "74b51f86-b32e-432e-82b4-0a91e2cdb5c0",
+        "type" : "TOPIC",
+        "name" : "Risk Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.646Z"
+      }, {
+        "id" : "aa86e345-e8d9-4a03-a0fd-fcf4ef4d6ce3",
+        "type" : "TOPIC",
+        "name" : "Dependency management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.647Z"
+      } ]
+    }, {
+      "id" : "6744e57c-b0c0-4bfd-a583-a25f8e4a2a9a",
+      "type" : "MODULE",
+      "name" : "Project Management",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.648Z",
+      "children" : [ {
+        "id" : "43594341-224f-4197-9902-7450e07e3fe9",
+        "type" : "TOPIC",
+        "name" : "Agile methodologies",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.650Z"
+      }, {
+        "id" : "19a62ce8-32cf-4c57-9b7b-a592517da9c5",
+        "type" : "TOPIC",
+        "name" : "Project Tracking",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.651Z"
+      }, {
+        "id" : "17355a39-1e13-4b84-b1cd-011fa0ca914a",
+        "type" : "TOPIC",
+        "name" : "Milestone Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.652Z"
+      }, {
+        "id" : "6648ebc1-fef7-46d6-b16d-0d07a50acbed",
+        "type" : "TOPIC",
+        "name" : "Scope Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.654Z"
+      }, {
+        "id" : "a92e5a9f-43aa-420f-81d2-e2acfebbce16",
+        "type" : "TOPIC",
+        "name" : "Timeline Estimation",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.656Z"
+      } ]
+    }, {
+      "id" : "847babbb-2335-4dfb-8b85-27c6774af5b1",
+      "type" : "MODULE",
+      "name" : "Measurement",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.657Z",
+      "children" : [ {
+        "id" : "8c3d8109-4aee-4bee-bdad-4be1eae7199a",
+        "type" : "TOPIC",
+        "name" : "KPI Definition",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.659Z"
+      }, {
+        "id" : "4f9296ac-0796-41bd-b715-4707a12d3270",
+        "type" : "TOPIC",
+        "name" : "Velocity Tracking",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.660Z"
+      }, {
+        "id" : "88de9673-3b2e-458d-8b44-bc6c5aa0c621",
+        "type" : "TOPIC",
+        "name" : "Quality Metrics",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.662Z"
+      }, {
+        "id" : "856e8710-c8c7-415e-89bc-704cd5745145",
+        "type" : "TOPIC",
+        "name" : "Team Health Metrics",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.664Z"
+      }, {
+        "id" : "10139870-8714-43d2-97be-1398752d2e3c",
+        "type" : "TOPIC",
+        "name" : "Project Postmortems",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.665Z"
+      } ]
+    } ]
+  }, {
+    "id" : "852bbe87-f8f0-403a-9d39-fddc9c67e40c",
+    "type" : "MODULE",
+    "name" : "Phase 5 — Strategy & Business",
+    "description" : "Connect engineering to business outcomes",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.666Z",
+    "children" : [ {
+      "id" : "5184345e-8334-451c-add1-c20a7fcad845",
+      "type" : "MODULE",
+      "name" : "Strategic Thinking",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.668Z",
+      "children" : [ {
+        "id" : "388d0f8d-29e0-4b3b-af2d-833519adab7a",
+        "type" : "TOPIC",
+        "name" : "Product strategy alignment",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.670Z"
+      }, {
+        "id" : "8f82cd4c-4616-4aab-a617-9479d1c218ed",
+        "type" : "TOPIC",
+        "name" : "Business Case Development",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.671Z"
+      }, {
+        "id" : "c21b38a0-838c-4336-9e0c-df944615c7d8",
+        "type" : "TOPIC",
+        "name" : "ROI analysis",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.673Z"
+      }, {
+        "id" : "376c7b6c-a4d7-48f9-9d77-4fe891ee6280",
+        "type" : "TOPIC",
+        "name" : "Market awareness",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.674Z"
+      }, {
+        "id" : "3158a29e-5a8e-414a-9e5b-c6bf1f1e0bf1",
+        "type" : "TOPIC",
+        "name" : "Competitive Analysis",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.676Z"
+      } ]
+    }, {
+      "id" : "55b1d3e2-d1f4-41e6-b23a-9e72c4eb3dcd",
+      "type" : "MODULE",
+      "name" : "Business Acumen",
+      "description" : "Financial management",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.677Z",
+      "children" : [ {
+        "id" : "44bdb24d-290c-4d70-9a71-c88d6df7d763",
+        "type" : "TOPIC",
+        "name" : "Budget Planning",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.679Z"
+      }, {
+        "id" : "72181d9b-dc81-41b8-af19-317af142f2e4",
+        "type" : "TOPIC",
+        "name" : "Resource forecasting",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.680Z"
+      }, {
+        "id" : "b3e546e4-a55e-4600-985d-0f6e649c10b4",
+        "type" : "TOPIC",
+        "name" : "Cost Optimization",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.681Z"
+      }, {
+        "id" : "9796045d-bd33-4e6c-9801-f49ac51ccbc6",
+        "type" : "TOPIC",
+        "name" : "Vendor Management",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.683Z"
+      } ]
+    }, {
+      "id" : "f38c092c-0572-4886-af20-a164992a770e",
+      "type" : "MODULE",
+      "name" : "Organizational Awareness",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.685Z",
+      "children" : [ {
+        "id" : "c5e99473-df5c-42a6-beac-98fdd5f991ff",
+        "type" : "TOPIC",
+        "name" : "Company Culture",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.688Z"
+      }, {
+        "id" : "b3b2b8a0-02a7-419c-b8c3-f3e890772898",
+        "type" : "TOPIC",
+        "name" : "Change management",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.690Z"
+      }, {
+        "id" : "ede0885e-2755-4699-9751-da7f067b4983",
+        "type" : "TOPIC",
+        "name" : "Organization structure",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.692Z"
+      }, {
+        "id" : "2256dd9a-fc53-49de-ba0d-2117acd31743",
+        "type" : "TOPIC",
+        "name" : "Politics navigation",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.693Z"
+      }, {
+        "id" : "e56d0cd2-ea63-4ee3-9e65-f7313a68dc11",
+        "type" : "TOPIC",
+        "name" : "Cross-department collaboration",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.695Z"
+      } ]
+    } ]
+  }, {
+    "id" : "a57a15cb-38c5-497e-9968-29ee902e1b73",
+    "type" : "MODULE",
+    "name" : "Phase 6 — Culture Building",
+    "description" : "Shape how the team works together",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.696Z",
+    "children" : [ {
+      "id" : "2d4a447f-c302-4da0-84f4-f906362bac6e",
+      "type" : "MODULE",
+      "name" : "Team Culture",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.698Z",
+      "children" : [ {
+        "id" : "935b7526-c14a-4b91-bdaa-6d118c99047c",
+        "type" : "TOPIC",
+        "name" : "Defining and Enforcing Values",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.698Z"
+      }, {
+        "id" : "7e253db3-e09b-4ec9-bf72-1d784e3ec7b4",
+        "type" : "TOPIC",
+        "name" : "Inclusive environment creation",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.700Z"
+      }, {
+        "id" : "dd2ad085-6a40-4b68-9a69-df9fe25a6bbd",
+        "type" : "TOPIC",
+        "name" : "Team Traditions and Rituals",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.702Z"
+      }, {
+        "id" : "101bcdf0-b43a-479c-9309-0c41e0df2542",
+        "type" : "TOPIC",
+        "name" : "Recognition programs",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.703Z"
+      }, {
+        "id" : "29fd5739-86e3-4967-8aa2-49dc78df5bf0",
+        "type" : "TOPIC",
+        "name" : "Social connections",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.705Z"
+      }, {
+        "id" : "7ddfebb5-b277-4184-a1a7-725158c010a3",
+        "type" : "TOPIC",
+        "name" : "Bias Recognition / Mitigation",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.706Z"
+      } ]
+    }, {
+      "id" : "7e001bc9-89e0-4e07-a369-c546f2b81966",
+      "type" : "MODULE",
+      "name" : "Engineering Culture",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.708Z",
+      "children" : [ {
+        "id" : "5026fb9e-c763-4671-a4bc-968b1a5dcd43",
+        "type" : "TOPIC",
+        "name" : "Innovation fostering",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.710Z"
+      }, {
+        "id" : "c75bb303-a40c-4517-9cfb-4d070aebe0fa",
+        "type" : "TOPIC",
+        "name" : "Learning culture development",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.712Z"
+      }, {
+        "id" : "b810f20d-bd40-47c9-b1bc-6bbc4a29e4dc",
+        "type" : "TOPIC",
+        "name" : "Knowledge sharing practices",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.713Z"
+      }, {
+        "id" : "52b4347c-5402-4dd1-bbab-f015a192d052",
+        "type" : "TOPIC",
+        "name" : "Technical excellence mindset",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.714Z"
+      }, {
+        "id" : "ffd660ed-f7e8-4dff-8813-c9e0498fdfbd",
+        "type" : "TOPIC",
+        "name" : "Blameless Post-mortems",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.716Z"
+      } ]
+    } ]
+  }, {
+    "id" : "5d669a66-72cd-49f6-9b90-a0a890d197b1",
+    "type" : "MODULE",
+    "name" : "Phase 7 — Crisis Management",
+    "description" : "Prepare for and handle incidents",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.718Z",
+    "children" : [ {
+      "id" : "1ed1a516-b7c4-4ad3-aa01-b5bae1b95227",
+      "type" : "MODULE",
+      "name" : "Team Support & Risk Mitigation",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.719Z",
+      "children" : [ {
+        "id" : "40320dc1-9ea9-4a48-a11f-2e96ab794b0a",
+        "type" : "TOPIC",
+        "name" : "Contingency planning",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.721Z"
+      }, {
+        "id" : "0b69adc0-a95a-4321-a896-f58ba7cf99f4",
+        "type" : "TOPIC",
+        "name" : "Disaster recovery",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.723Z"
+      }, {
+        "id" : "e5955428-9ff9-4198-bf64-fd6ccf332cbe",
+        "type" : "TOPIC",
+        "name" : "Business continuity",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.725Z"
+      }, {
+        "id" : "302e3147-3607-4dd9-88c0-4aefb30deb6b",
+        "type" : "TOPIC",
+        "name" : "Security incident handling",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.726Z"
+      }, {
+        "id" : "94b18696-dcfa-4b54-b94a-204d81d21d51",
+        "type" : "TOPIC",
+        "name" : "Production issues management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.728Z"
+      } ]
+    }, {
+      "id" : "5acdd494-4acf-4392-9ccc-0fc12f1528e4",
+      "type" : "MODULE",
+      "name" : "Incident Response",
+      "priority" : "MUST",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.730Z",
+      "children" : [ {
+        "id" : "0665cbb1-946d-47f0-99e7-206d7dbc4a55",
+        "type" : "TOPIC",
+        "name" : "Emergency protocols",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.731Z"
+      }, {
+        "id" : "3eb1433c-6925-43e7-b25f-3a0fd9f29f1a",
+        "type" : "TOPIC",
+        "name" : "War Room Management",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.732Z"
+      }, {
+        "id" : "183048d3-c73b-410c-bdd2-acb7d885882c",
+        "type" : "TOPIC",
+        "name" : "Stakeholder Communication",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.734Z"
+      }, {
+        "id" : "b23424cd-82cb-4496-b5a6-dc5cbb1410df",
+        "type" : "TOPIC",
+        "name" : "Service Recovery",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.735Z"
+      }, {
+        "id" : "83a54f72-1aac-430d-9f5c-52512078b01b",
+        "type" : "TOPIC",
+        "name" : "Post-incident analysis",
+        "priority" : "MUST",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.737Z"
+      } ]
+    } ]
+  }, {
+    "id" : "e09a5af4-71ae-45fa-99ac-a9cca2f5b876",
+    "type" : "MODULE",
+    "name" : "Phase 8 — Stakeholder Management",
+    "description" : "Partners, customers and executives",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.738Z",
+    "children" : [ {
+      "id" : "75d02636-3cc4-47e4-8796-02ade7d46ef1",
+      "type" : "MODULE",
+      "name" : "Partner Management",
+      "priority" : "NICE",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.740Z",
+      "children" : [ {
+        "id" : "0b823420-6bb3-4165-9142-4fab35422ad4",
+        "type" : "TOPIC",
+        "name" : "Vendor relationships",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.741Z"
+      }, {
+        "id" : "412b0533-5956-4b2f-abba-13c993c0a8ef",
+        "type" : "TOPIC",
+        "name" : "Technology partnerships",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.743Z"
+      }, {
+        "id" : "b1a91ba6-3861-40d2-8045-bf0415d7074c",
+        "type" : "TOPIC",
+        "name" : "Integration management",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.744Z"
+      }, {
+        "id" : "a11b13c4-39b3-4946-b45d-74d638e86504",
+        "type" : "TOPIC",
+        "name" : "API strategy",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.746Z"
+      }, {
+        "id" : "77e9ab9e-3d02-4635-ae97-80cb31dbe17e",
+        "type" : "TOPIC",
+        "name" : "External collaboration",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.747Z"
+      } ]
+    }, {
+      "id" : "b17a7604-c3ea-458c-933c-45a6d104dc09",
+      "type" : "MODULE",
+      "name" : "Customer Relations",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.749Z",
+      "children" : [ {
+        "id" : "cf806cad-e443-43c9-b02e-d02611f2cd99",
+        "type" : "TOPIC",
+        "name" : "Customer feedback integration",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.750Z"
+      }, {
+        "id" : "661af04c-09d7-4a39-a8c1-3b6ca9301c58",
+        "type" : "TOPIC",
+        "name" : "Technical customer support",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.752Z"
+      }, {
+        "id" : "81e82c87-1523-4c21-85af-ffbe6a80c383",
+        "type" : "TOPIC",
+        "name" : "Customer success alignment",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.753Z"
+      }, {
+        "id" : "67522a89-cb1a-4a7d-8c9d-4b35ce894e6f",
+        "type" : "TOPIC",
+        "name" : "Feature prioritization",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.755Z"
+      }, {
+        "id" : "58e2c8d2-c87d-4dee-9b3c-594aeb7065bf",
+        "type" : "TOPIC",
+        "name" : "Technical partnerships",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.757Z"
+      } ]
+    }, {
+      "id" : "ded6dd62-aff9-463d-9100-fd5ac13cd997",
+      "type" : "MODULE",
+      "name" : "Executive Communication",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.758Z",
+      "children" : [ {
+        "id" : "fe54a452-eaff-4d9c-b199-b16f3c4d16b9",
+        "type" : "TOPIC",
+        "name" : "Executive summaries",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.760Z"
+      }, {
+        "id" : "c19e616e-d8ab-4f4b-aa69-c605d271879d",
+        "type" : "TOPIC",
+        "name" : "Strategic proposals",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.761Z"
+      }, {
+        "id" : "b45a1fd0-83ac-42c8-bb4f-ad87ad257c4d",
+        "type" : "TOPIC",
+        "name" : "Budget requests",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.763Z"
+      }, {
+        "id" : "4ed2a89d-f15f-41ae-8350-89f713b36f88",
+        "type" : "TOPIC",
+        "name" : "Vision alignment",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.764Z"
+      }, {
+        "id" : "e206a84e-0420-450c-9e4a-268f838e830b",
+        "type" : "TOPIC",
+        "name" : "Board presentations",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.768Z"
+      } ]
+    } ]
+  }, {
+    "id" : "73531556-ae73-4efd-aabb-6b87815b5ab4",
+    "type" : "MODULE",
+    "name" : "Phase 9 — Knowledge Management",
+    "description" : "Capture and spread knowledge",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.769Z",
+    "children" : [ {
+      "id" : "dcb2f16f-ed40-4416-a529-c03f083918d3",
+      "type" : "MODULE",
+      "name" : "Documentation",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.858Z",
+      "children" : [ {
+        "id" : "d7f7ae8e-e9da-4cdd-a490-40d140ce9dd7",
+        "type" : "TOPIC",
+        "name" : "Architecture documentation",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.861Z"
+      }, {
+        "id" : "28c30a71-6fd6-4ed8-95cf-4fb41466fb42",
+        "type" : "TOPIC",
+        "name" : "Process documentation",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.863Z"
+      }, {
+        "id" : "2eb8223c-b520-483e-88b3-e59d205377f6",
+        "type" : "TOPIC",
+        "name" : "Decision records",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.865Z"
+      }, {
+        "id" : "7bf3c3a7-5c25-43b0-9586-d73b4909377e",
+        "type" : "TOPIC",
+        "name" : "Best Practices",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.866Z"
+      }, {
+        "id" : "42ed8de8-a306-4d71-95be-3a4cd7d3e8e8",
+        "type" : "TOPIC",
+        "name" : "Lessons Learned",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.868Z"
+      } ]
+    }, {
+      "id" : "33bda96c-b63f-4b73-92d8-93d9b5a78677",
+      "type" : "MODULE",
+      "name" : "Knowledge Transfer",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.870Z",
+      "children" : [ {
+        "id" : "952dba65-4410-4d39-9983-adf167f22e90",
+        "type" : "TOPIC",
+        "name" : "Mentoring Programs",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.873Z"
+      }, {
+        "id" : "43d9b64b-2ea7-43f3-a63a-b5f7caef09ec",
+        "type" : "TOPIC",
+        "name" : "Knowledge bases",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.874Z"
+      }, {
+        "id" : "c0741b7d-b902-498c-a91c-59cc0fe60850",
+        "type" : "TOPIC",
+        "name" : "Tech Talks",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.877Z"
+      }, {
+        "id" : "e8704b77-4096-4468-a3ed-3d51455a2aea",
+        "type" : "TOPIC",
+        "name" : "Brown Bags",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.879Z"
+      } ]
+    } ]
+  }, {
+    "id" : "144254ce-63d7-44d2-8586-999d87c8fec1",
+    "type" : "MODULE",
+    "name" : "Phase 10 — Change Management",
+    "description" : "Lead technical, team and organizational change",
+    "completed" : false,
+    "createdAt" : "2026-11-10T02:54:47.881Z",
+    "children" : [ {
+      "id" : "b515086f-9f0a-469d-8a71-0428fa0bc4e2",
+      "type" : "MODULE",
+      "name" : "Technical Change",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.882Z",
+      "children" : [ {
+        "id" : "9bdab4a1-864b-42b7-86a6-1f0adb462762",
+        "type" : "TOPIC",
+        "name" : "Migration planning",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.884Z"
+      }, {
+        "id" : "d7684e47-ff87-4ef2-b431-eaadff8e77e8",
+        "type" : "TOPIC",
+        "name" : "Legacy system retirement",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.886Z"
+      }, {
+        "id" : "235a1d77-0ff2-4d7c-a81c-84408531a7b3",
+        "type" : "TOPIC",
+        "name" : "Technology adoption",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.887Z"
+      }, {
+        "id" : "ca7b446f-b29b-4c63-8680-ef9b83274f36",
+        "type" : "TOPIC",
+        "name" : "Tool transitions",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.889Z"
+      }, {
+        "id" : "fd976cbc-34fb-47b2-b1fe-51acfe51d2b2",
+        "type" : "TOPIC",
+        "name" : "Process changes",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.891Z"
+      } ]
+    }, {
+      "id" : "0e3cf039-83c0-4f12-9974-0641f11e460b",
+      "type" : "MODULE",
+      "name" : "Team Change",
+      "priority" : "SHOULD",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.893Z",
+      "children" : [ {
+        "id" : "55c249de-b990-475e-acbb-4937f85d4377",
+        "type" : "TOPIC",
+        "name" : "Reorganizations",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.895Z"
+      }, {
+        "id" : "5eca9178-de9e-4b3b-bc3e-f7c653d10c77",
+        "type" : "TOPIC",
+        "name" : "Team mergers",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.896Z"
+      }, {
+        "id" : "b1f083d2-97cb-4b91-9568-aee1852a79b4",
+        "type" : "TOPIC",
+        "name" : "Role transitions",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.897Z"
+      }, {
+        "id" : "3e23c402-c689-4159-b25f-aa7edce433ef",
+        "type" : "TOPIC",
+        "name" : "Responsibility shifts",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.899Z"
+      }, {
+        "id" : "9382d6f7-8655-4112-a565-9330d5325d81",
+        "type" : "TOPIC",
+        "name" : "Culture evolution",
+        "priority" : "SHOULD",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.900Z"
+      } ]
+    }, {
+      "id" : "e3e11e26-62d8-4e21-b721-ea283c3f4307",
+      "type" : "MODULE",
+      "name" : "Organizational Change",
+      "priority" : "NICE",
+      "completed" : false,
+      "createdAt" : "2026-11-10T02:54:47.902Z",
+      "children" : [ {
+        "id" : "de3e740e-b449-4fdb-b4e7-8f540e2bbf8a",
+        "type" : "TOPIC",
+        "name" : "Change strategy",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.903Z"
+      }, {
+        "id" : "580dfacc-aa57-4599-8772-680a7188f988",
+        "type" : "TOPIC",
+        "name" : "Impact assessment",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.905Z"
+      }, {
+        "id" : "c501489c-5d22-4457-bbe5-ea29cdb90717",
+        "type" : "TOPIC",
+        "name" : "Stakeholder management",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.907Z"
+      }, {
+        "id" : "7b69dd87-49d6-4ac8-882a-88d97debee25",
+        "type" : "TOPIC",
+        "name" : "Communication planning",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.909Z"
+      }, {
+        "id" : "fd6f29c8-9361-4c0d-ba5f-d552b1cdca0f",
+        "type" : "TOPIC",
+        "name" : "Resistance management",
+        "priority" : "NICE",
+        "completed" : false,
+        "createdAt" : "2026-11-10T02:54:47.911Z"
+      } ]
+    } ]
+  } ]
+}

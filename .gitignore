@@ -1,9 +1,10 @@
 # Local database & backups — never commit
 data/
-# The mobile app's data layer is source code, not local database data.
+# Mobile and Flutter data layers are source code, not local database data.
 !mobile/src/data/
 mobile/src/data/*
 !mobile/src/data/shortRead.ts
+!flutter_learn_app/lib/data/
 *.db
 *.db-shm
 *.db-wal

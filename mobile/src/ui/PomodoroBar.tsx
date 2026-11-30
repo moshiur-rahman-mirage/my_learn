@@ -26,17 +26,30 @@ export function PomodoroBar() {
 
   useEffect(() => {
     if (!running) return
+    let active = true
+    let checking = false
     const check = async () => {
-      setNow(Date.now())
-      const done = await finishIfDue(db)
-      if (done) {
-        bump()
-        Alert.alert('Focus session done', `${done.minutes} minutes logged on “${done.itemName}”. Take a short break.`)
+      if (!active || checking) return
+      checking = true
+      try {
+        const done = await finishIfDue(db)
+        if (!active) return
+        setNow(Date.now())
+        if (done) {
+          bump()
+          Alert.alert('Focus session done', `${done.minutes} minutes logged on “${done.itemName}”. Take a short break.`)
+        }
+      } finally {
+        checking = false
       }
     }
-    const timer = setInterval(() => void check(), 1000)
+    const timer = setInterval(() => {
+      if (active) setNow(Date.now())
+      void check()
+    }, 1000)
     const sub = AppState.addEventListener('change', (s) => s === 'active' && void check())
     return () => {
+      active = false
       clearInterval(timer)
       sub.remove()
     }

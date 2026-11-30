@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardCounts, dueCards, reviewCard } from '../src/data/flashcards'
+import { cardCounts, dueCards, retireCard, reviewCard } from '../src/data/flashcards'
 import { RuleError, setCompletion } from '../src/data/items'
 import { backlinks, getNote, isEmptyNote, resolveLink, saveNote } from '../src/data/notes'
 import { dueReviews, reviewTopic } from '../src/data/reviews'
@@ -157,6 +157,18 @@ describe('flashcards (FlashcardService): 1, 3, 7, 14, 30, 60, 120 days', () => {
     const [card] = await dueCards(db)
     await reviewCard(db, card.id, true)
     expect(await db.first("SELECT deleted FROM sync_change WHERE entity = 'flashcard'")).toEqual({ deleted: 0 })
+  })
+
+  it('keeps a retired card out of the queue after its note is re-indexed', async () => {
+    const { db, topicId } = await setup()
+    await saveNote(db, topicId, 'Q: q\nA: first answer')
+    const [card] = await dueCards(db)
+
+    await retireCard(db, card.id)
+    await saveNote(db, topicId, 'Q: q\nA: updated answer')
+
+    expect(await dueCards(db)).toEqual([])
+    expect(await db.first('SELECT COUNT(*) AS count FROM flashcard WHERE item_id = ?', [topicId])).toEqual({ count: 1 })
   })
 })
 

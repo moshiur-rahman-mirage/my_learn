@@ -1,48 +1,46 @@
 import type { Accent } from '@/state/prefs'
 
 /**
- * Calm, study-friendly colours: neutral bases (warm off-white by day, charcoal without a colour
- * cast by night, with softened text to cut glare) and ONE restrained accent the user can pick in
- * Settings. Accents have a deeper shade for light mode and a softer, lighter one for dark mode, so
- * they never glow on a dark screen.
+ * A crisp, study-friendly palette: cool paper surfaces by day, deep blue slate at night, and one
+ * confident accent the user can choose in Settings. Dark accents stay luminous without glowing.
  */
 const lightBase = {
-  bg: '#f6f7f5',
+  bg: '#f8fafc',
   card: '#ffffff',
-  border: '#e3e7e4',
-  text: '#1c2321',
-  muted: '#5f6b67',
-  faint: '#949f9b',
-  track: '#e7ebe8',
-  danger: '#c2410c',
-  warn: '#b45309',
-  link: '#2563eb',
-  must: '#c2410c',
-  should: '#b45309',
-  nice: '#2563eb',
+  border: '#e2e8f0',
+  text: '#0f172a',
+  muted: '#64748b',
+  faint: '#94a3b8',
+  track: '#e2e8f0',
+  danger: '#dc2626',
+  warn: '#d97706',
+  link: '#059669',
+  must: '#dc2626',
+  should: '#d97706',
+  nice: '#0369a1',
   /** the dark feature cards (Continue reading, library header, focus timer) */
-  hero: '#1f2a2c',
-  heroText: '#f3f6f5',
-  heroMuted: '#a9b5b2',
+  hero: '#0f172a',
+  heroText: '#f8fafc',
+  heroMuted: '#94a3b8',
 }
 
 const darkBase: typeof lightBase = {
-  bg: '#111315',
-  card: '#191c1f',
-  border: '#272b2f',
-  text: '#e6e9eb',
-  muted: '#9ba4aa',
-  faint: '#646d73',
-  track: '#2a2f33',
-  danger: '#f2937a',
-  warn: '#e8b462',
-  link: '#8ab4f8',
-  must: '#f2937a',
-  should: '#e8b462',
-  nice: '#8ab4f8',
-  hero: '#1d2226',
-  heroText: '#eef2f3',
-  heroMuted: '#a3adb2',
+  bg: '#020617',
+  card: '#0f172a',
+  border: '#1e293b',
+  text: '#f1f5f9',
+  muted: '#94a3b8',
+  faint: '#64748b',
+  track: '#1e293b',
+  danger: '#f87171',
+  warn: '#fbbf24',
+  link: '#34d399',
+  must: '#f87171',
+  should: '#fbbf24',
+  nice: '#38bdf8',
+  hero: '#0f172a',
+  heroText: '#f8fafc',
+  heroMuted: '#94a3b8',
 }
 
 interface AccentShades {
@@ -56,28 +54,28 @@ interface AccentShades {
 export const ACCENTS: Record<Accent, { label: string; light: AccentShades; dark: AccentShades }> = {
   teal: {
     label: 'Teal',
-    light: { primary: '#0f766e', primaryText: '#ffffff', chipOn: '#e3f2ef' },
-    dark: { primary: '#5ec4b6', primaryText: '#0b1f1c', chipOn: '#16302d' },
+    light: { primary: '#087f8c', primaryText: '#ffffff', chipOn: '#ddf4f2' },
+    dark: { primary: '#62d3c8', primaryText: '#092523', chipOn: '#153835' },
   },
   blue: {
     label: 'Blue',
-    light: { primary: '#2f5fd0', primaryText: '#ffffff', chipOn: '#e7eefc' },
-    dark: { primary: '#86a8f0', primaryText: '#0e1a33', chipOn: '#1a2640' },
+    light: { primary: '#315fc1', primaryText: '#ffffff', chipOn: '#e5edff' },
+    dark: { primary: '#96b5ff', primaryText: '#101d38', chipOn: '#1b2b47' },
   },
   green: {
-    label: 'Green',
-    light: { primary: '#2f7d4b', primaryText: '#ffffff', chipOn: '#e5f3ea' },
-    dark: { primary: '#79c495', primaryText: '#0e2117', chipOn: '#182d21' },
+    label: 'Green - Desktop',
+    light: { primary: '#047857', primaryText: '#ffffff', chipOn: '#d1fae5' },
+    dark: { primary: '#10b981', primaryText: '#062e1b', chipOn: '#064e3b' },
   },
   amber: {
     label: 'Amber',
-    light: { primary: '#a8590f', primaryText: '#ffffff', chipOn: '#f8eddf' },
-    dark: { primary: '#e2ad66', primaryText: '#2a1a07', chipOn: '#33281a' },
+    light: { primary: '#9c570d', primaryText: '#ffffff', chipOn: '#f8ecdc' },
+    dark: { primary: '#efb96d', primaryText: '#2a1c0c', chipOn: '#382a1b' },
   },
   violet: {
     label: 'Violet',
-    light: { primary: '#5f52c4', primaryText: '#ffffff', chipOn: '#ecebfa' },
-    dark: { primary: '#a59cec', primaryText: '#1a1636', chipOn: '#24213e' },
+    light: { primary: '#6852c6', primaryText: '#ffffff', chipOn: '#eeebff' },
+    dark: { primary: '#b7a9ff', primaryText: '#21183f', chipOn: '#292445' },
   },
 }
 

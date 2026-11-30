@@ -11,4 +11,4 @@ export function useColors(): Colors {
 }
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 }
-export const radius = { sm: 12, md: 16, card: 20, pill: 999 }
+export const radius = { sm: 8, md: 12, card: 12, pill: 999 }

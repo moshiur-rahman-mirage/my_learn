@@ -31,7 +31,9 @@ export default function ItemForm() {
 
   useEffect(() => {
     if (!editing) return
+    let active = true
     getItem(db, Number(params.id)).then((item) => {
+      if (!active) return
       if (!item) {
         setError('This item no longer exists.')
         return
@@ -42,7 +44,13 @@ export default function ItemForm() {
       setDescription(item.description ?? '')
       setVersion(item.version)
       setLoaded(true)
+    }).catch((e: unknown) => {
+      if (!active) return
+      setError(e instanceof Error ? e.message : String(e))
     })
+    return () => {
+      active = false
+    }
   }, [db, editing, params.id])
 
   const save = async () => {

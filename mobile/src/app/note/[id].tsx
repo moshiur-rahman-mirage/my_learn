@@ -42,9 +42,19 @@ export default function NoteEditor() {
   const saved = useRef('')
   const latest = useRef('')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mounted = useRef(false)
 
   useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
     getItemDetail(db, itemId).then((d) => {
+      if (!active) return
       setLoaded(d)
       if (!d) return
       if (d.note.format === 'HTML' && d.note.content) setHtmlSource(d.note.content)
@@ -52,7 +62,13 @@ export default function NoteEditor() {
         setText(d.note.content ?? '')
         saved.current = latest.current = d.note.content ?? ''
       }
+    }).catch((e: unknown) => {
+      if (!active) return
+      setError(e instanceof Error ? e.message : String(e))
     })
+    return () => {
+      active = false
+    }
   }, [db, itemId])
 
   const flush = useCallback(async () => {
@@ -60,16 +76,20 @@ export default function NoteEditor() {
     timer.current = null
     const content = latest.current
     if (content === saved.current) return
-    setStatus('saving')
+    if (mounted.current) setStatus('saving')
     try {
       await saveNote(db, itemId, content, 'MARKDOWN')
       saved.current = content
-      setStatus(latest.current === content ? 'saved' : 'dirty')
-      setError(null)
+      if (mounted.current) {
+        setStatus(latest.current === content ? 'saved' : 'dirty')
+        setError(null)
+      }
       bump()
     } catch (e) {
-      setStatus('dirty')
-      setError(e instanceof Error ? e.message : String(e))
+      if (mounted.current) {
+        setStatus('dirty')
+        setError(e instanceof Error ? e.message : String(e))
+      }
     }
   }, [db, itemId, bump])
 
@@ -95,9 +115,14 @@ export default function NoteEditor() {
 
   const convert = async () => {
     if (!htmlSource || !viewer.current) return
-    const md = await viewer.current.toMarkdown(htmlSource)
-    setHtmlSource(null)
-    onChange(md)
+    try {
+      const md = await viewer.current.toMarkdown(htmlSource)
+      if (!mounted.current) return
+      setHtmlSource(null)
+      onChange(md)
+    } catch (e) {
+      if (mounted.current) setError(e instanceof Error ? e.message : String(e))
+    }
   }
 
   if (loaded === undefined) return <Loading />

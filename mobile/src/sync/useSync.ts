@@ -13,7 +13,7 @@ interface SyncState {
   lastReport: SyncReport | null
   lastError: string | null
   errorKind: SyncError['kind'] | null
-  run: (db: Db) => Promise<SyncReport | null>
+  run: (db: Db, planKeys?: string[] | null) => Promise<SyncReport | null>
 }
 
 /** A readable name for this phone, shown on the desktop's list of synced devices. */
@@ -28,14 +28,14 @@ export const useSync = create<SyncState>((set, get) => ({
   lastReport: null,
   lastError: null,
   errorKind: null,
-  run: async (db) => {
+  run: async (db, planKeys = null) => {
     if (get().running) return null
     set({ running: true, progress: null, lastError: null, errorKind: null })
     try {
       const report = await syncNow(db, fetchTransport(), deviceName(), (progress) => {
         set({ progress })
         useDataVersion.getState().bump() // show each page as it lands
-      })
+      }, planKeys)
       set({ lastReport: report })
       return report
     } catch (e) {

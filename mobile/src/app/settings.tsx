@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
-import { Alert, Pressable, ScrollView, Text, View, useColorScheme } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View, useColorScheme } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
+import { readDailyReminderSettings, refreshDailyReminderSchedule, requestDailyReminderPermission, saveDailyReminderSettings, type DailyReminderSettings } from '@/data/dailyReminder'
 import { useDb } from '@/db/DbProvider'
 import { NoteView } from '@/note/NoteView'
 import { sharePhoneBackup } from '@/platform/share'
@@ -74,6 +76,79 @@ export default function SettingsScreen() {
   const c = useColors()
   const p = usePrefs()
   const scheme = useColorScheme()
+  const [reminder, setReminder] = useState<DailyReminderSettings | null>(null)
+  const [reminderBusy, setReminderBusy] = useState(false)
+  const [showReminderTime, setShowReminderTime] = useState(false)
+  const [reminderTimeDraft, setReminderTimeDraft] = useState('20:00')
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    let active = true
+    readDailyReminderSettings(db).then((settings) => {
+      if (active && mounted.current) setReminder(settings)
+    }).catch((error: unknown) => {
+      if (active && mounted.current) Alert.alert('Could not load reminder settings', error instanceof Error ? error.message : String(error))
+    })
+    return () => {
+      active = false
+      mounted.current = false
+    }
+  }, [db])
+
+  const updateReminder = async (patch: Partial<DailyReminderSettings>) => {
+    if (!reminder || reminderBusy) return
+    const next = { ...reminder, ...patch }
+    setReminderBusy(true)
+    let saved = false
+    try {
+      await saveDailyReminderSettings(db, next)
+      saved = true
+      if (mounted.current) setReminder(next)
+      const count = await refreshDailyReminderSchedule(db)
+      if (mounted.current && next.enabled && count === 0) {
+        Alert.alert('No Short Reads available', 'The reminder will start when an unread note of 15 minutes or less is available.')
+      }
+    } catch (error) {
+      if (mounted.current) {
+        if (!saved) setReminder(reminder)
+        Alert.alert('Could not update reminder', error instanceof Error ? error.message : String(error))
+      }
+    } finally {
+      if (mounted.current) setReminderBusy(false)
+    }
+  }
+
+  const toggleReminder = async (enabled: boolean) => {
+    if (enabled) {
+      try {
+        if (!await requestDailyReminderPermission()) {
+          if (mounted.current) Alert.alert('Notifications are off', 'Allow notifications in system settings to receive reading reminders.')
+          return
+        }
+      } catch (error) {
+        if (mounted.current) Alert.alert('Could not request notifications', error instanceof Error ? error.message : String(error))
+        return
+      }
+    }
+    await updateReminder({ enabled })
+  }
+
+  const openReminderTime = () => {
+    setReminderTimeDraft(`${String(reminder?.hour ?? 20).padStart(2, '0')}:${String(reminder?.minute ?? 0).padStart(2, '0')}`)
+    setShowReminderTime(true)
+  }
+
+  const saveReminderTime = () => {
+    const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(reminderTimeDraft.trim())
+    if (!match) {
+      Alert.alert('Invalid time', 'Enter a time in 24-hour HH:MM format, for example 20:00.')
+      return
+    }
+    setShowReminderTime(false)
+    void updateReminder({ hour: Number(match[1]), minute: Number(match[2]) })
+  }
+
   const backup = async () => {
     try {
       await sharePhoneBackup(db)
@@ -174,6 +249,65 @@ export default function SettingsScreen() {
         <Text style={{ color: c.muted, fontSize: 13 }}>Each ticked topic, review and flashcard counts as one action.</Text>
       </Section>
 
+      <Section title="Reading reminder">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '700' }}>Daily Short Read reminder</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>
+              Suggests a random unread note of 15 minutes or less. Pauses when none are available.
+            </Text>
+          </View>
+          <Switch
+            value={reminder?.enabled ?? false}
+            onValueChange={(enabled) => void toggleReminder(enabled)}
+            disabled={!reminder || reminderBusy}
+            trackColor={{ true: c.primary }}
+            accessibilityLabel="Daily Short Read reminder"
+          />
+        </View>
+        <Pressable
+          onPress={openReminderTime}
+          disabled={!reminder || reminderBusy}
+          accessibilityRole="button"
+          accessibilityLabel={`Choose reminder time, currently ${formatTime(reminder?.hour ?? 20, reminder?.minute ?? 0)}`}
+          style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md, opacity: reminderBusy ? 0.5 : 1 }}
+        >
+          <Ionicons name="time-outline" size={20} color={c.primary} />
+          <Text style={{ color: c.text, flex: 1, fontWeight: '600' }}>Reminder time</Text>
+          <Text style={{ color: c.primary, fontWeight: '800' }}>{formatTime(reminder?.hour ?? 20, reminder?.minute ?? 0)}</Text>
+          <Ionicons name="chevron-forward" size={18} color={c.faint} />
+        </Pressable>
+        {showReminderTime ? (
+          <Modal transparent animationType="fade" visible onRequestClose={() => setShowReminderTime(false)}>
+            <View style={{ flex: 1, justifyContent: 'center', padding: space.xl, backgroundColor: '#00000066' }}>
+              <View style={{ backgroundColor: c.card, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.md }}>
+                <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Reminder time</Text>
+                <Text style={{ color: c.muted, fontSize: 13 }}>Use 24-hour HH:MM format.</Text>
+                <TextInput
+                  value={reminderTimeDraft}
+                  onChangeText={setReminderTimeDraft}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  placeholder="20:00"
+                  placeholderTextColor={c.faint}
+                  accessibilityLabel="Reminder time in 24-hour format"
+                  style={{ color: c.text, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, padding: space.md, fontSize: 22, fontWeight: '700', textAlign: 'center' }}
+                />
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
+                  <Pressable onPress={() => setShowReminderTime(false)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
+                    <Text style={{ color: c.muted, fontWeight: '700' }}>Cancel</Text>
+                  </Pressable>
+                  <Pressable onPress={saveReminderTime} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
+                    <Text style={{ color: c.primary, fontWeight: '800' }}>Save</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          </Modal>
+        ) : null}
+        <Text style={{ color: c.faint, fontSize: 12 }}>Uses local time. Android may deliver a little later.</Text>
+      </Section>
+
       <Section title="Data">
         <Pressable onPress={() => void backup()} accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
@@ -201,4 +335,10 @@ export default function SettingsScreen() {
       </Text>
     </ScrollView>
   )
+}
+
+function formatTime(hour: number, minute: number): string {
+  const date = new Date()
+  date.setHours(hour, minute, 0, 0)
+  return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
 }

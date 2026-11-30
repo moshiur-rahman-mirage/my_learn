@@ -70,7 +70,7 @@ export function NoteView({
   const [uri, setUri] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   const [height, setHeight] = useState(minHeight)
-  const pending = useRef<((md: string) => void) | null>(null)
+  const pending = useRef<{ resolve: (md: string) => void; reject: (error: Error) => void } | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -78,6 +78,11 @@ export function NoteView({
     return () => {
       alive = false
     }
+  }, [])
+
+  useEffect(() => () => {
+    pending.current?.reject(new Error('The note viewer closed before conversion finished.'))
+    pending.current = null
   }, [])
 
   // (re)render whenever the note or theme changes
@@ -94,9 +99,14 @@ export function NoteView({
 
   useImperativeHandle(ref, () => ({
     toMarkdown: (html: string) =>
-      new Promise<string>((resolve) => {
-        pending.current = resolve
-        web.current?.injectJavaScript(`window.convertToMarkdown(${JSON.stringify(html)}); true;`)
+      new Promise<string>((resolve, reject) => {
+        if (!web.current) {
+          reject(new Error('The note viewer is not ready to convert this note.'))
+          return
+        }
+        pending.current?.reject(new Error('A newer note conversion replaced this request.'))
+        pending.current = { resolve, reject }
+        web.current.injectJavaScript(`window.convertToMarkdown(${JSON.stringify(html)}); true;`)
       }),
   }), [])
 
@@ -114,7 +124,7 @@ export function NoteView({
     else if (msg.type === 'wiki' && msg.target) onWikiLink?.(msg.target)
     else if (msg.type === 'link' && msg.href && /^https?:|^mailto:/i.test(msg.href)) void Linking.openURL(msg.href)
     else if (msg.type === 'markdown' && typeof msg.value === 'string') {
-      pending.current?.(msg.value)
+      pending.current?.resolve(msg.value)
       pending.current = null
     }
   }

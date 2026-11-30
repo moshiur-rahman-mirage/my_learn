@@ -83,9 +83,23 @@ async function applyOne(db: Db, c: Change, touched: Map<string, [number, number 
       }
       const status = str(d, 'status') ?? 'ACTIVE'
       if (status !== 'ACTIVE' && status !== 'ARCHIVED') throw new Skip('INVALID')
-      const name = await freePlanName(db, requireText(d, 'name', 200), c.key)
+      const serverName = requireText(d, 'name', 200)
+      const name = await freePlanName(db, serverName, c.key)
       const now = nowIso()
       if (id === null) {
+        // Restores and older installs may hold the same plan under a different UUID.
+        // Adopt that plan instead of creating a suffixed duplicate that stays empty.
+        const sameName = await db.first<{ id: number }>(
+          'SELECT id FROM learning_plan WHERE name = ? COLLATE NOCASE',
+          [serverName],
+        )
+        if (sameName) {
+          await db.run(
+            'UPDATE learning_plan SET external_id = ?, description = ?, status = ?, target_date = ?, updated_at = ?, version = version + 1 WHERE id = ?',
+            [c.key, str(d, 'description'), status, str(d, 'targetDate'), str(d, 'updatedAt') ?? now, sameName.id],
+          )
+          return
+        }
         await db.run(
           `INSERT INTO learning_plan (external_id, name, description, status, target_date, version, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,

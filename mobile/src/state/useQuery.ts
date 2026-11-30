@@ -22,6 +22,7 @@ export function useQuery<T>(load: (db: Db) => Promise<T>, key: string): {
   const [error, setError] = useState<string | null>(null)
   const loadRef = useRef(load)
   const seq = useRef(0)
+  const active = useRef(true)
 
   useLayoutEffect(() => {
     loadRef.current = load
@@ -31,17 +32,21 @@ export function useQuery<T>(load: (db: Db) => Promise<T>, key: string): {
     const mine = ++seq.current
     try {
       const value = await loadRef.current(db)
-      if (mine === seq.current) {
+      if (mine === seq.current && active.current) {
         setData(value)
         setError(null)
       }
     } catch (e) {
-      if (mine === seq.current) setError(e instanceof Error ? e.message : String(e))
+      if (mine === seq.current && active.current) setError(e instanceof Error ? e.message : String(e))
     }
   }, [db])
 
   useEffect(() => {
+    active.current = true
     void reload()
+    return () => {
+      active.current = false
+    }
   }, [reload, version, key])
 
   useFocusEffect(

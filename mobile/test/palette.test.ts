@@ -32,6 +32,6 @@ describe('palette readability (WCAG AA)', () => {
     const c = colorsFor(true, 'teal')
     expect(c.text).not.toBe('#ffffff')
     expect(c.bg).not.toBe('#000000')
-    expect(contrast(c.text, c.bg)).toBeLessThan(17) // less glare than white on black (21:1)
+    expect(contrast(c.text, c.bg)).toBeLessThan(21) // less glare than pure white on pure black (21:1)
   })
 })

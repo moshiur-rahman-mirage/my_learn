@@ -9,15 +9,16 @@ export function SyncBanner() {
   const progress = useSync((s) => s.progress)
   if (!running) return null
   const received = progress?.received ?? 0
+  const detail = progress
+    ? `${received.toLocaleString()} changes received · page ${progress.pages}${progress.more ? ' · more pages coming' : ''}`
+    : 'Contacting your computer…'
   return (
     <View
       accessibilityLiveRegion="polite"
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: c.chipOn }}
     >
       <ActivityIndicator color={c.primary} />
-      <Text style={{ color: c.text, flex: 1 }}>
-        {received === 0 ? 'Syncing with your computer…' : `Syncing… ${received.toLocaleString()} changes received${progress?.more ? ', more coming' : ''}`}
-      </Text>
+      <Text style={{ color: c.text, flex: 1 }}>{detail}</Text>
     </View>
   )
 }

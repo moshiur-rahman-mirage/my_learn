@@ -54,6 +54,45 @@ describe('syncNow', () => {
     await expect(syncNow(db, fakeServer([]).transport)).rejects.toThrow(/Pair/)
   })
 
+  it('can push only one plan', async () => {
+    const db = await migratedDb()
+    const one = await insertPlan(db, 'Only one')
+    const other = await insertPlan(db, 'Leave alone')
+    await insertItem(db, one, 'One topic', 'TOPIC')
+    await insertItem(db, other, 'Other topic', 'TOPIC')
+    const oneKey = (await db.first<{ external_id: string }>('SELECT external_id FROM learning_plan WHERE id = ?', [one]))!.external_id
+    const server = fakeServer([() => response([])])
+    await pair(db, server.transport, 'pc:1', 't')
+
+    await syncNow(db, server.transport, null, undefined, [oneKey])
+
+    expect(server.requests[0].planKeys).toEqual([oneKey])
+    expect(server.requests[0].changes.map((c) => c.data?.name).filter(Boolean).sort()).toEqual(['One topic', 'Only one'])
+    expect(await pendingCount(db)).toBe(2)
+  })
+
+  it('adopts a same-named plan instead of creating an empty duplicate', async () => {
+    const db = await migratedDb()
+    await insertPlan(db, 'System Design')
+    const serverKey = 'dc5058c1-fb9f-4dfe-bb59-8da24bcd0553'
+    const server = fakeServer([
+      () => response([
+        { entity: 'plan', key: serverKey, changedAt: T0, deleted: false,
+          data: { name: 'System Design', status: 'ACTIVE' } },
+        { entity: 'item', key: 'system-topic', changedAt: T0, deleted: false,
+          data: { planKey: serverKey, parentKey: null, type: 'TOPIC', name: 'Introduction', completed: false, displayOrder: 0 } },
+      ]),
+    ])
+    await pair(db, server.transport, 'pc:1', 't')
+
+    await syncNow(db, server.transport)
+
+    expect(await db.all('SELECT name, external_id FROM learning_plan')).toEqual([
+      { name: 'System Design', external_id: serverKey },
+    ])
+    expect(await db.first('SELECT name FROM learning_item')).toEqual({ name: 'Introduction' })
+  })
+
   it('coalesces overlapping sync requests for the same database', async () => {
     const db = await migratedDb()
     let start!: () => void
@@ -139,6 +178,30 @@ describe('syncNow', () => {
     expect((await readConfig(db)).since).toBe(9)
     expect(await db.first('SELECT name FROM learning_item')).toEqual({ name: 'Leaf' })
     expect(await pendingCount(db)).toBe(0) // what came from the server isn't pushed back
+  })
+
+  it('defers a child until its parent arrives on a later page', async () => {
+    const db = await migratedDb()
+    const planKey = 'plan-1'
+    const parentKey = 'parent-1'
+    const childKey = 'child-1'
+    const server = fakeServer([
+      () => response([
+        { entity: 'plan', key: planKey, changedAt: T0, deleted: false, data: { name: 'Paged', status: 'ACTIVE' } },
+        { entity: 'item', key: childKey, changedAt: T0, deleted: false,
+          data: { planKey, parentKey, type: 'TOPIC', name: 'Child', completed: false, displayOrder: 0 } },
+      ], { more: true, cursor: 5 }),
+      () => response([
+        { entity: 'item', key: parentKey, changedAt: T0, deleted: false,
+          data: { planKey, parentKey: null, type: 'MODULE', name: 'Parent', completed: false, displayOrder: 0 } },
+      ], { cursor: 9 }),
+    ])
+    await pair(db, server.transport, 'pc:1', 't')
+
+    const report = await syncNow(db, server.transport)
+
+    expect(report.skipped).toEqual([])
+    expect(await db.all('SELECT name FROM learning_item ORDER BY name')).toEqual([{ name: 'Child' }, { name: 'Parent' }])
   })
 
   it('a failed page leaves the cursor alone so the next sync repeats safely', async () => {

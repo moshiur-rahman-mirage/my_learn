@@ -34,7 +34,9 @@ export default function PlanForm() {
 
   useEffect(() => {
     if (!editing) return
+    let active = true
     getPlan(db, Number(id)).then((p) => {
+      if (!active) return
       if (!p) return setError('This plan no longer exists.')
       setName(p.name)
       setDescription(p.description ?? '')
@@ -42,7 +44,13 @@ export default function PlanForm() {
       setStatus(p.status)
       setVersion(p.version)
       setLoaded(true)
+    }).catch((e: unknown) => {
+      if (!active) return
+      setError(e instanceof Error ? e.message : String(e))
     })
+    return () => {
+      active = false
+    }
   }, [db, editing, id])
 
   const save = async () => {
