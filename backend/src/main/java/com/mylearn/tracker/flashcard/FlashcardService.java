@@ -76,21 +76,27 @@ public class FlashcardService {
         return cards.size();
     }
 
-    /** Cards due today or earlier in active plans (optionally one plan), most overdue first. */
+    /**
+     * Cards due today or earlier in active plans (optionally one plan): cards you've reviewed before
+     * come first, most overdue first, then cards never reviewed, so a pile of new cards can't bury
+     * the ones that are slipping.
+     */
     public List<DueCard> due(Long planId) {
         em.flush();
         return jdbc.query("""
                         SELECT f.id, f.item_id, f.question, f.answer, f.stage, f.due_on,
+                               CASE WHEN f.last_reviewed_at IS NULL THEN 1 ELSE 0 END AS is_new,
                                i.name AS item_name, i.plan_id, p.name AS plan_name, COALESCE(n.format, 'MARKDOWN') AS format
                         FROM flashcard f
                         JOIN learning_item i ON i.id = f.item_id
                         JOIN learning_plan p ON p.id = i.plan_id
                         LEFT JOIN item_note n ON n.item_id = f.item_id
                         WHERE p.status = 'ACTIVE' AND f.due_on <= ? AND (? IS NULL OR i.plan_id = ?)
-                        ORDER BY f.due_on, i.plan_id, i.display_order, f.item_id, f.position""",
+                        ORDER BY is_new, f.due_on, i.plan_id, i.display_order, f.item_id, f.position""",
                 (rs, n) -> new DueCard(rs.getLong("id"), rs.getLong("item_id"), rs.getString("item_name"),
                         rs.getLong("plan_id"), rs.getString("plan_name"), rs.getString("question"), rs.getString("answer"),
-                        NoteFormat.valueOf(rs.getString("format")), rs.getInt("stage"), LocalDate.parse(rs.getString("due_on"))),
+                        NoteFormat.valueOf(rs.getString("format")), rs.getInt("stage"), LocalDate.parse(rs.getString("due_on")),
+                        rs.getInt("is_new") == 1),
                 today().toString(), planId, planId);
     }
 
@@ -139,7 +145,7 @@ public class FlashcardService {
     }
 
     public record DueCard(Long id, Long itemId, String itemName, Long planId, String planName, String question,
-                          String answer, NoteFormat format, int stage, LocalDate dueOn) {
+                          String answer, NoteFormat format, int stage, LocalDate dueOn, boolean newCard) {
     }
 
     public record ItemCard(Long id, String question, int stage, LocalDate dueOn) {

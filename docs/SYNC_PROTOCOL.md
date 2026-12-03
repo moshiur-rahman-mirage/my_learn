@@ -25,6 +25,7 @@ Database `id`s differ per device, so rows are matched by keys that never change:
 | `review` | item_review | the item's external_id |
 | `confidence` | item_confidence | the item's external_id |
 | `flashcard` | flashcard | `<itemExtId>\|<card_key>`; **schedule only** (`stage`, `due_on`, `last_reviewed_at`) |
+| `noteRead` | note_read (V9) | `<itemExtId>\|<read_on>`: a note read to the end on that local day; rows are only inserted (and go with their item) |
 
 **Not synced** (each side derives them locally from synced data): `search_index`, `note_ref`, `tag` rows
 (created on demand, orphans removed), flashcard rows themselves and their question/answer/position
@@ -102,6 +103,7 @@ CREATE TABLE sync_device (       -- server only uses it; harmless on the phone
 | review | `itemKey, stage, dueOn, lastReviewedAt` |
 | confidence | `itemKey, level, ratedAt` |
 | flashcard | `itemKey, cardKey, stage, dueOn, lastReviewedAt` |
+| noteRead | `itemKey, readOn, readAt` |
 
 ### Response
 ```jsonc
@@ -126,7 +128,7 @@ Errors: `401` bad or missing token · `409 PROTOCOL_MISMATCH` · `413` too large
    shifted by `skew`, so both clocks are compared in server time.
 2. `reset = (request.epoch != null && request.epoch != serverEpoch)`. On reset, `since` is treated as 0.
 3. `before = max(seq)`. Apply the incoming changes in **entity order**: plan → item → note → link → timeLog → itemTag →
-   review → confidence → flashcard. Items are applied parents first, in repeated passes over the batch.
+   review → confidence → noteRead → flashcard. Items are applied parents first, in repeated passes over the batch.
    For each change, take the local line `L = sync_change(entity, key)`:
    - `L` exists and `L.changed_at > shifted changedAt` → **the local row wins**. Skip the change, except for notes (step 4).
    - otherwise → **the incoming change wins**. Upsert or delete the row with plain JDBC, mapping keys to ids. Item updates do `version = version + 1`.

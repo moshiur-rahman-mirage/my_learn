@@ -1,4 +1,5 @@
 import type { Db, SqlValue } from '@/db/types'
+import { nowIso, today } from '@/domain/dates'
 import { estimateReadingTime, excerptOf, type ShortReadCandidate } from '@/domain/shortRead'
 import type { NoteFormat } from '@/domain/types'
 import { readingWpm } from './readingSpeed'
@@ -19,7 +20,7 @@ interface ShortReadRow {
  * Unread leaf-topic notes (of any length) on active plans that are included in Short Read. Only
  * ids are selected here, so SQLite never reads the (often large) note bodies while choosing.
  */
-const UNREAD_IDS = `
+const candidateIds = (read: boolean) => `
   SELECT i.id AS item_id
   FROM learning_item i
   JOIN learning_plan p ON p.id = i.plan_id AND p.status = 'ACTIVE'
@@ -28,8 +29,12 @@ const UNREAD_IDS = `
   LEFT JOIN app_meta plan_pref ON plan_pref.key = ('${PLAN_ENABLED_PREFIX}' || p.id) AND plan_pref.value = '0'
   WHERE i.item_type = 'TOPIC'
     AND NOT EXISTS (SELECT 1 FROM learning_item child WHERE child.parent_id = i.id)
-    AND seen.key IS NULL
+    AND seen.key IS ${read ? 'NOT NULL' : 'NULL'}
     AND plan_pref.key IS NULL`
+const UNREAD_IDS = candidateIds(false)
+
+/** Which notes a pick draws from: ones you haven't read, or ones you have. */
+export type ShortReadKind = 'unread' | 'read'
 
 /** Reads and sizes the notes of these items, keeping the given order and skipping empty notes. */
 async function describe(db: Db, ids: number[]): Promise<ShortReadCandidate[]> {
@@ -60,10 +65,10 @@ async function describe(db: Db, ids: number[]): Promise<ShortReadCandidate[]> {
   })
 }
 
-async function randomUnreadIds(db: Db, limit: number, exclude: number[]): Promise<number[]> {
+async function randomIds(db: Db, limit: number, exclude: number[], kind: ShortReadKind = 'unread'): Promise<number[]> {
   const params: SqlValue[] = [...exclude, limit]
   const notIn = exclude.length ? ` AND i.id NOT IN (${exclude.map(() => '?').join(',')})` : ''
-  const rows = await db.all<{ item_id: number }>(`${UNREAD_IDS}${notIn} ORDER BY RANDOM() LIMIT ?`, params)
+  const rows = await db.all<{ item_id: number }>(`${candidateIds(kind === 'read')}${notIn} ORDER BY RANDOM() LIMIT ?`, params)
   return rows.map((row) => row.item_id)
 }
 
@@ -71,17 +76,17 @@ async function randomUnreadIds(db: Db, limit: number, exclude: number[]): Promis
  * Picks `count` random unread notes. Items in `avoid` (the picks being replaced) are only used
  * when there aren't enough other unread notes. Only the picked notes are read and sized.
  */
-export async function pickShortReads(db: Db, count: number, avoid: number[] = []): Promise<ShortReadCandidate[]> {
+export async function pickShortReads(db: Db, count: number, avoid: number[] = [], kind: ShortReadKind = 'unread'): Promise<ShortReadCandidate[]> {
   // a little extra so notes that turn out to have no words can be skipped
   const want = count + 3
-  let ids = await randomUnreadIds(db, want, avoid)
-  if (ids.length < want && avoid.length) ids = [...ids, ...(await randomUnreadIds(db, want - ids.length, ids))]
+  let ids = await randomIds(db, want, avoid, kind)
+  if (ids.length < want && avoid.length) ids = [...ids, ...(await randomIds(db, want - ids.length, ids, kind))]
   return (await describe(db, ids)).slice(0, count)
 }
 
 /** Random unread notes of at most `maxMinutes`, sampled from a bounded set (for reminders). */
 export async function sampleShortReads(db: Db, count: number, maxMinutes: number): Promise<ShortReadCandidate[]> {
-  const ids = await randomUnreadIds(db, count * 3, [])
+  const ids = await randomIds(db, count * 3, [])
   return (await describe(db, ids)).filter((c) => c.minutes > 0 && c.minutes <= maxMinutes).slice(0, count)
 }
 
@@ -95,13 +100,29 @@ export async function unreadAmong(db: Db, ids: number[]): Promise<Set<number>> {
   return new Set(rows.map((row) => row.item_id))
 }
 
-/** Marks the current note revision as read, so later edits become unread again. */
-export async function markShortRead(db: Db, itemId: number): Promise<void> {
-  await db.run(
-    `INSERT OR REPLACE INTO app_meta (key, value)
-     SELECT ?, updated_at FROM item_note WHERE item_id = ?`,
-    [`${SEEN_PREFIX}${itemId}`, itemId],
+/**
+ * Marks the current note revision as read, so later edits become unread again, and logs the read
+ * for today (once per note per day) so it counts towards XP, the daily goal and the streak.
+ */
+export async function markShortRead(db: Db, itemId: number, now: Date = new Date()): Promise<void> {
+  await db.transaction(async () => {
+    await db.run(
+      `INSERT OR REPLACE INTO app_meta (key, value)
+       SELECT ?, updated_at FROM item_note WHERE item_id = ?`,
+      [`${SEEN_PREFIX}${itemId}`, itemId],
+    )
+    // note_read syncs to the computer (entity 'noteRead'), so reads count there too
+    await db.run('INSERT OR IGNORE INTO note_read (item_id, read_on, read_at) VALUES (?, ?, ?)', [itemId, today(now), nowIso()])
+  })
+}
+
+/** Notes read to the end, by local day (yyyy-MM-dd → count), optionally from a day on. */
+export async function readsByDay(db: Db, from: string | null = null): Promise<Map<string, number>> {
+  const rows = await db.all<{ day: string; n: number }>(
+    `SELECT read_on AS day, COUNT(*) AS n FROM note_read${from ? ' WHERE read_on >= ?' : ''} GROUP BY read_on`,
+    from ? [from] : [],
   )
+  return new Map(rows.map((r) => [r.day, r.n]))
 }
 
 export async function isShortReadRead(db: Db, itemId: number): Promise<boolean> {

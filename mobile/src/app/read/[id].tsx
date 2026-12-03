@@ -33,6 +33,8 @@ function chromeFor(accent: Accent): Record<Theme, Chrome> {
 
 /** The point where a note counts as read to the end. */
 const END = 0.97
+/** Once finished, scrolling back above this brings the normal bar back. */
+const LEAVE_END = 0.9
 
 function IconButton({ name, label, onPress, disabled, color }: {
   name: keyof typeof Ionicons.glyphMap
@@ -61,7 +63,7 @@ export default function ReaderScreen() {
   const insets = useSafeAreaInsets()
   const bump = useDataVersion((s) => s.bump)
   const prefs = usePrefs()
-  const [read, setRead] = useState({ itemId, fraction: 0 })
+  const [read, setRead] = useState({ itemId, fraction: 0, finished: false })
   const progress = read.itemId === itemId ? read.fraction : 0
   const [chrome, setChrome] = useState(true)
   const [panel, setPanel] = useState(false)
@@ -114,7 +116,8 @@ export default function ReaderScreen() {
   }, [db, itemId])
 
   const isRead = local.read ?? data?.shortReadRead ?? false
-  const atEnd = !!content && progress >= END
+  // latched: pulling the page past its end makes the scroll position jitter around END, which must not flip the bar back and forth
+  const atEnd = !!content && read.itemId === itemId && read.finished
 
   const markAsRead = async () => {
     patch({ read: true })
@@ -135,7 +138,11 @@ export default function ReaderScreen() {
     if (saveTimer.current) clearTimeout(saveTimer.current)
   }, [])
   const onProgress = (fraction: number) => {
-    setRead({ itemId, fraction })
+    setRead((r) => {
+      const was = r.itemId === itemId && r.finished
+      const finished = was ? fraction >= LEAVE_END : fraction >= END
+      return r.itemId === itemId && r.fraction === fraction && r.finished === finished ? r : { itemId, fraction, finished }
+    })
     // reaching the end of a note marks it read
     if (fraction >= END && content) {
       if (!isRead) void markAsRead()

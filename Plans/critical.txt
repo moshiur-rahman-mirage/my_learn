@@ -1,0 +1,426 @@
+# **Syllabus: Critical Thinking with Metacognition**
+
+A structured learning programme | Beginner to Advanced
+
+## **1. Course overview**
+
+**Critical Thinking with Metacognition** is a learning programme designed to develop two complementary abilities:
+
+- **Critical Thinking:** The ability to analyse information, evaluate evidence, identify assumptions, solve problems, and make logical decisions.
+- **Metacognition:** The ability to understand, monitor, evaluate, and improve your own thinking and learning processes.
+
+The ultimate goal is to become a person who doesn't just think, but also understands *how and why they think*.
+
+## **2. Learning objectives**
+
+By completing this syllabus, you should be able to:
+
+1. Recognise how your brain processes information.
+2. Distinguish facts, opinions, assumptions, and interpretations.
+3. Identify logical fallacies and cognitive biases.
+4. Analyse complex problems systematically.
+5. Evaluate arguments and evidence objectively.
+6. Make decisions under uncertainty.
+7. Monitor and improve your own thinking process.
+8. Develop independent judgement rather than blindly accepting information.
+9. Reflect on mistakes and learn from them.
+10. Apply critical thinking to software engineering, business, relationships, and everyday decisions.
+
+## **3. Complete syllabus**
+
+**Level 1 — Foundations of Thinking**
+
+Beginner
+
+Understand how thinking works.
+
+[O que é a Cognição? Conceito, processos cognitivos e Teoria de Piaget - Significados](https://images.openai.com/static-rsc-4/TqaqGaa5IzjloipM-zCXRrqoRPToyD2wliULe9zieeWzrOBaf4mWQCACt7bOsgbGX3HtpX6cAvoHl3wToC6dNfFwNpGrMPMUFlG6QHovkW1dmnPNbXlvRMPW0u-GPfpS1RBdrqGtdqKSCvqNnwnhEiJN2DmsKR8lnN5WirnOTJQ?purpose=inline)
+
+[significados.com.br](https://www.significados.com.br/cognicao/?utm_source=chatgpt.com)
+
+**Module 1: Understanding Human Thinking**
+
+- What is thinking?
+- Types of thinking: analytical, creative, logical, and intuitive
+- System 1 vs System 2 thinking
+- Conscious and unconscious thinking
+- How emotions influence reasoning
+
+**Module 2: Introduction to Critical Thinking**
+
+- Definition and importance
+- Characteristics of a critical thinker
+- Critical thinking vs ordinary thinking
+- Critical thinking vs criticism
+- Intellectual curiosity and open-mindedness
+
+**Module 3: Introduction to Metacognition**
+
+- What is metacognition?
+- Thinking about thinking
+- Metacognitive knowledge
+- Metacognitive regulation
+- Planning, monitoring, and evaluating your thoughts
+
+  **Level 2 — Logical Reasoning**
+
+  Beginner–Intermediate
+
+  Learn to distinguish good reasoning from bad reasoning.
+
+  [Abstract Reasoning vs Logical Reasoning: What’s the Difference?](https://images.openai.com/static-rsc-4/jGwyPNs0pb-Lr81GveX-EfWK4q4KW0_aRnR1Cd8n_rpGm6g9hSeDgqNXtAfMHT6NukhMtBpDI15pYdhSS8IgtjTxwo8CWAQpRcMKi2VWN9odMZqllR39aJulBSe6fNKr9KLXmmmJJvZDq_zj6zsUBleg4ktayq8VV3a186rgI0Q?purpose=inline)
+
+  [iqexamfree.com](https://iqexamfree.com/iq-guides/abstract-reasoning/abstract-reasoning-vs-logical-reasoning-whats-the-difference.html?utm_source=chatgpt.com)
+
+  **Module 4: Fundamentals of Logic**
+- Premises and conclusions
+- Deductive reasoning
+- Inductive reasoning
+- Abductive reasoning
+- Validity vs soundness
+- Necessary and sufficient conditions
+
+**Module 5: Arguments and Evidence**
+
+- Structure of an argument
+- Claims, reasons, and evidence
+- Facts vs opinions
+- Correlation vs causation
+- Evaluating sources
+- Burden of proof
+
+**Module 6: Logical Fallacies**
+
+- Ad hominem
+- Straw man
+- False dilemma
+- Slippery slope
+- Circular reasoning
+- Hasty generalisation
+- Appeal to authority
+- Confirmation bias
+
+  **Level 3 — Cognitive Psychology**
+
+  Intermediate
+
+  Understand the hidden mechanisms behind your decisions.
+
+  [TRAILS Faculty Launch New Study on Perception Bias and AI Systems | UMD Department of Computer Science](https://images.openai.com/static-rsc-4/8un3jNfy1FcgUjSweiixpOf4fUgKRaE2eVM7XAWGRjQ_AQwmnSyutH2yi1ZNdyG8MYTFrvdMcDdkhMzn3ynKKj7hbAJPEwtV5Et5SMxpcOmnQwd2IhzGdtHOdI9-15220WbL8cu7OxFKXiUWj9PWzcz3rMMKxc5qSYhdoJjUihg?purpose=inline)
+
+  [cs.umd.edu](https://www.cs.umd.edu/article/2024/08/trails-faculty-launch-new-study-perception-bias-and-ai-systems?utm_source=chatgpt.com)
+
+  **Module 7: Cognitive Biases**
+- Confirmation bias
+- Anchoring bias
+- Availability heuristic
+- Survivorship bias
+- Dunning–Kruger effect
+- Sunk cost fallacy
+- Halo effect
+- Framing effect
+
+**Module 8: Perception and Mental Models**
+
+- How beliefs shape perception
+- Mental models and their importance
+- First-principles thinking
+- Second-order thinking
+- Inversion thinking
+- Opportunity cost
+- Map vs territory
+
+**Module 9: Emotional Intelligence in Thinking**
+
+- Emotional reasoning
+- Separating emotions from evidence
+- Managing cognitive stress
+- Intellectual humility
+- Recognising personal blind spots
+
+  **Level 4 — Advanced Problem Solving**
+
+  Advanced
+
+  Develop systematic approaches to complex problems.
+
+  [Medium](https://images.openai.com/static-rsc-4/3nY5ddxWSc1ISFsMufOE0KFWiu7Jt3NHhoo-e5WKpMvedmg_TRyKi1Org34fzaV8lWjwUk5e9aqIlpCmbHL2XpueYp5bjlO40brIJvxdXeI_aVqYZBGOvi6fbwrdCsG_vHZZb_Zy2PIsqgPcezNG_OWYZr9ZeXxOuriN2XteCRI?purpose=inline)
+
+  [medium.com](https://medium.com/transformation-capital/what-is-systemic-investing-8783be368ca3?utm_source=chatgpt.com)
+
+  **Module 10: Structured Problem Solving**
+- Problem identification
+- Root cause analysis
+- The Five Whys technique
+- Fishbone diagrams
+- Hypothesis-driven thinking
+- Breaking complex problems into smaller parts
+- Pareto principle
+
+**Module 11: Systems Thinking**
+
+- Understanding systems and components
+- Feedback loops
+- Cause-and-effect relationships
+- Linear vs nonlinear thinking
+- Emergent behaviour
+- Systems boundaries
+- Unintended consequences
+
+**Module 12: Decision Making Under Uncertainty**
+
+- Probability and risk
+- Expected value
+- Bayesian reasoning
+- Decision trees
+- Cost-benefit analysis
+- Reversible vs irreversible decisions
+- Making decisions with incomplete information
+
+  **Level 5 — Metacognitive Mastery**
+
+  Advanced
+
+  Learn to monitor, evaluate, and optimise your thinking.
+
+  [Farkındalığın farklı bir tanımı | Independent Türkçe](https://images.openai.com/static-rsc-4/21XhiR9l4wqOh1lfhW_PcMP8L_2KmTxbT8CDz5fogtwNEbeqPUstaI_8DEPAzIymaztkRtl5DsZEmtj1fLLAr6reEofcLJLtDA6xaBI_L5bZg9G1PEvKyV4VV3K8QaIW5TVISeYYOftzOmgFNqHcBHGUpb_ZabhxaJzQYnEUFy8?purpose=inline)
+
+  [indyturk.com](https://www.indyturk.com/node/764072/d%C3%BCnyadan-sesler/fark%C4%B1ndal%C4%B1%C4%9F%C4%B1n-farkl%C4%B1-bir-tan%C4%B1m%C4%B1?utm_source=chatgpt.com)
+
+  **Module 13: Metacognitive Strategies**
+- Metacognitive planning
+- Monitoring comprehension
+- Self-questioning techniques
+- Reflective thinking
+- Learning from mistakes
+- Self-assessment
+- Cognitive load management
+
+**Module 14: Improving Learning Efficiency**
+
+- Active recall
+- Spaced repetition
+- Feynman technique
+- Deliberate practice
+- Interleaving
+- Learning transfer
+- Identifying knowledge gaps
+
+**Module 15: Advanced Self-Reflection**
+
+- Recognising thinking patterns
+- Analysing decision-making mistakes
+- Identifying recurring biases
+- Challenging personal assumptions
+- Maintaining a thinking journal
+- Building a personal improvement system
+
+  **Level 6 — Real-World Application**
+
+  Practical mastery
+
+  Apply your skills to real-world situations.
+
+  [Strategieentwicklung & Strategieberatung für Unternehmen | Leannova](https://images.openai.com/static-rsc-4/PeDSjxeaFC7koTw8a9Tw9nahDiIIU_aKnRuymVZGQ71S3jpjZ3C23GM-Zn79ceRhlaXs8jcSlXfN24QlyecPdbNV4-o_UvgD9oQ--FXjSmMD3tNoTcXeYsCKsVlMgAlJogPxOyKrtsLixmJhX4hn01neBanaebYRzC-aNeVyLgo?purpose=inline)
+
+  [leannova.de](https://leannova.de/leistungen/operational-excellence/strategieentwicklung-fuer-unternehmen-zukunftsfaehige-unternehmensstrategien-mit-leannova?utm_source=chatgpt.com)
+
+  **Module 16: Critical Thinking in Software Engineering**
+- Evaluating technical requirements
+- Challenging assumptions in system design
+- Analysing trade-offs
+- Debugging through hypothesis testing
+- Evaluating architectural decisions
+- Identifying root causes instead of symptoms
+
+**Module 17: Critical Thinking in Business and Leadership**
+
+- Strategic thinking
+- Evaluating business proposals
+- Negotiation and decision-making
+- Analysing stakeholder perspectives
+- Risk assessment
+- Evidence-based leadership
+
+**Module 18: Critical Thinking in Everyday Life**
+
+- Evaluating news and social media
+- Detecting misinformation
+- Making financial decisions
+- Evaluating health claims
+- Handling disagreements
+- Making better personal decisions
+
+## **4. Recommended learning schedule**
+
+A 12-week programme, assuming approximately 5 hours per week.
+
+| Week | Topics                  | Expected outcome                     |
+| ---- | ----------------------- | ------------------------------------ |
+| 1    | Human thinking          | Understand thinking processes        |
+| 2    | Critical thinking       | Recognise good thinking              |
+| 3    | Metacognition           | Monitor your thoughts                |
+| 4    | Logic and reasoning     | Construct logical arguments          |
+| 5    | Arguments and fallacies | Evaluate claims                      |
+| 6    | Cognitive biases        | Identify mental shortcuts            |
+| 7    | Mental models           | Develop better perspectives          |
+| 8    | Problem solving         | Solve complex problems               |
+| 9    | Systems thinking        | Understand interconnected systems    |
+| 10   | Decision making         | Make evidence-based decisions        |
+| 11   | Metacognitive mastery   | Improve learning and self-reflection |
+| 12   | Real-world applications | Demonstrate practical mastery        |
+
+## **5. Daily learning methodology**
+
+Recommended daily session: 45–60 minutes.
+
+**Daily learning cycle**
+
+60 minutes
+
+**1**
+
+**Learn the concept**
+
+Understand the theory and principles.
+
+15 min
+
+**2**
+
+**Analyse an example**
+
+Examine a real-world situation.
+
+10 min
+
+**3**
+
+**Solve a problem**
+
+Apply the concept independently.
+
+15 min
+
+**4**
+
+**Reflect on thinking**
+
+Evaluate how you approached the problem.
+
+10 min
+
+**5**
+
+**Write learning notes**
+
+Record insights, mistakes, and improvements.
+
+10 min
+
+## **6. Assessment and practical exercises**
+
+Your progress should be evaluated through practical activities rather than memorising definitions.
+
+| Assessment                    | Weight |
+| ----------------------------- | ------ |
+| Conceptual understanding      | 15%    |
+| Logical reasoning exercises   | 20%    |
+| Cognitive bias identification | 15%    |
+| Problem-solving challenges    | 20%    |
+| Metacognitive journal         | 10%    |
+| Final real-world case study   | 20%    |
+
+**Final project:** Select a real problem from software engineering or business. Analyse it using logical reasoning, cognitive bias identification, root cause analysis, systems thinking, and metacognitive reflection. Present your conclusion with supporting evidence.
+
+## **7. Recommended books**
+
+[Thinking, Fast and Slow - FAHASA.COM](https://images.openai.com/static-rsc-4/prrJCyzJXvarwZ8uUTNNNJTT9WWUuW3LCmFRr5n76j_KNJOTflZeOsjVReBdYdOfoi-V5As0NlUh_Fd23abSvBQKoykm1qme2WLqzHcNrWTAdsoSOjxRSJeU00WG4QdoPh5wnShZDhlH8hdhQJz7yrg7xCniQvLdGUiVmOS-l2s?purpose=inline)
+
+**1. Thinking, Fast and Slow**
+
+Daniel Kahneman
+
+Understand cognitive biases and the two modes of thinking.
+
+[Rangkuman Buku The Art of Thinking Clearly - Pimtar](https://images.openai.com/static-rsc-4/TgoKQKM2mZTgHug667W5fuxtnhBtux4K85eyb-NPYG3RYlq1sYQCuvt5XQ0qOxBM3W9ZVZfKnzz_5DRqFYw0hmJi4yWE8Ji8T-c6UbXbjW9WsXg67Sm_065xcdvkaXTsprdwYWOYEjNHO-4FE9mscTrVM2FgyRbxVAW4FKmDado?purpose=inline)
+
+**2. The Art of Thinking Clearly**
+
+Rolf Dobelli
+
+Explore common thinking errors and decision-making traps.
+
+[Make it Stick](https://images.openai.com/static-rsc-4/yY7M0pYY_3zekfOSz29pPCNC0X72GoXEAw4C_4ZcBFz-8jydYpkQCZuJAzR9Vlm5AqrJw-SgZDmUfOzLhgAN99Z6UEL6MiVE8rWg7xk_S8lohuUVUsgZi9LRoQ4YKmNPqiZtqSPecLdEmU8H2YuUGWJdWhaJkwdgMxrlkAiyDpM?purpose=inline)
+
+**3. Make It Stick**
+
+Peter C. Brown, Henry L. Roediger III, Mark A. McDaniel
+
+Learn evidence-based learning and memory techniques.
+
+[Asking the Right Questions: Critical Thinking Guide](https://images.openai.com/static-rsc-4/xSFhZMjwANtNkVi7WN10NA0gX1xwQh3oGG4jjNVgkkzsP6wXD9K35lnNcnDS-H7N0DaGdfQBX4JEL_8cp3hZLsZf_NNLh_UPFAuPYAUubsMtqal3pMQypkaavebSS6JQti3Yv8yT9Bh82qCcNNjwh-EDPzKBaUPpK1THDW7XzPU?purpose=inline)
+
+**4. Asking the Right Questions**
+
+M. Neil Browne and Stuart M. Keeley
+
+Develop the ability to analyse arguments and assumptions.
+
+[Metacognition in Learning and Instruction: Theory, Research and Practice | Springer Nature Link](https://images.openai.com/static-rsc-4/6IFUHIgZKbTKy81kSdATbJg3S7lNktgLaQApiigzYRLsCPSQF30dXcDVybpMAfhONxGhDWnofm5HbXJF7gPcb5KsfcIcA1U4W1zDWQQo79BHLOtsCTbYKbRKT1uEsKie9IDCD_q8A2eL7vlH2u6ZFIp_xSDAb-uWiOe8372re_Q?purpose=inline)
+
+**5. Metacognition**
+
+Further academic reading
+
+Explore metacognitive theory, monitoring, and regulation.
+
+## **8. The most important habit: Ask yourself five questions**
+
+Use these questions whenever you face a challenging problem:
+
+1. **What do I actually know?** — Separate facts from assumptions.
+2. **Why do I believe this?** — Examine your evidence.
+3. **What might I be missing?** — Search for alternative perspectives.
+4. **Is my reasoning valid?** — Challenge your conclusion.
+5. **How can I improve my thinking?** — Reflect on your process.
+
+## **9. Measure your progress**
+
+At the end of every week, rate yourself from 1 to 5.
+
+**Weekly self-assessment**
+
+**I can distinguish facts from assumptions.**
+
+12345
+
+**I can identify logical fallacies.**
+
+12345
+
+**I can recognise my cognitive biases.**
+
+12345
+
+**I can explain why I reached a conclusion.**
+
+12345
+
+**I can identify gaps in my knowledge.**
+
+12345
+
+**I can evaluate and improve my thinking process.**
+
+12345
+
+**Self-assessment score**
+
+# **0 / 30**
+
+0 of 6 areas assessed.
+
+Copy weekly assessment
+
+**My recommended approach:** Study this programme sequentially. Do not rush through the concepts. The real objective is not to know the names of cognitive biases or logical fallacies; it is to recognise them while you are actually thinking and making decisions.

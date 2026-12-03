@@ -31,6 +31,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /** Flashcards, [[links]], confidence ratings and the JSON plan backup. */
 class LearningAidsIntegrationTest extends IntegrationTest {
@@ -86,6 +87,17 @@ class LearningAidsIntegrationTest extends IntegrationTest {
 
         notes.save(di.id(), "", NoteFormat.MARKDOWN); // deleting the note deletes its cards
         assertThat(cards.forItem(di.id())).isEmpty();
+    }
+
+    @Test
+    void reviewedCardsThatAreDueComeBeforeNewOnes() {
+        notes.save(di.id(), "Q: a\nA: 1\n\nQ: b\nA: 2\n\nQ: c\nA: 3", NoteFormat.MARKDOWN);
+        Long c = dueHere().getLast().id();
+        cards.review(c, false); // reviewed ("again"): due today, and no longer new
+        jdbc.update("UPDATE flashcard SET due_on = ? WHERE id = ?", LocalDate.now().minusDays(2).toString(), c);
+
+        assertThat(dueHere()).extracting(DueCard::question, DueCard::newCard)
+                .containsExactly(tuple("c", false), tuple("a", true), tuple("b", true));
     }
 
     @Test

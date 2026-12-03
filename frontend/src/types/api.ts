@@ -404,6 +404,8 @@ export interface DueCard {
   format: NoteFormat
   stage: number
   dueOn: string
+  /** never reviewed yet (reviewed cards that are due come first) */
+  newCard: boolean
 }
 
 export interface ItemCard {
@@ -483,4 +485,44 @@ export interface SyncPairing {
   port: number
   addresses: string[]
   devices: SyncDevice[]
+}
+
+/** Level, XP, badges and the learning streak (GET /api/dashboard/stats; same rules as the phone). */
+export interface LearningTotals {
+  topicsDone: number
+  notes: number
+  reviewStages: number
+  cardStages: number
+  plansFinished: number
+  reads: number
+  currentStreak: number
+  bestStreak: number
+}
+
+export interface Level {
+  level: number
+  into: number
+  span: number
+  nextAt: number
+  title: string
+}
+
+export interface Badge {
+  id: string
+  title: string
+  description: string
+  icon: string
+  earned: boolean
+  progress: number
+}
+
+export interface LearningStats {
+  totals: LearningTotals
+  xp: number
+  level: Level
+  badges: Badge[]
+  goal: number
+  actionsToday: number
+  week: { day: string; actions: number }[]
+  topicsWeek: { day: string; actions: number }[]
 }

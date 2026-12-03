@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDb } from '@/db/DbProvider'
-import { FLASHCARD_BATCH_SIZE, flashcardPlans, randomUnreadCards, retireCard, reviewCard, type DueCard } from '@/data/flashcards'
+import { FLASHCARD_BATCH_SIZE, flashcardPlans, retireCard, reviewCard, studyBatch, type DueCard, type FlashcardPlan } from '@/data/flashcards'
 import { NoteView } from '@/note/NoteView'
 import { haptic } from '@/platform/haptics'
 import { useDataVersion } from '@/state/stores'
@@ -13,11 +13,26 @@ import { Button, Chip, ErrorText, Loading } from '@/ui/components'
 import { StatusBarShade } from '@/ui/dashboard'
 import { radius, SERIF, space, type, useColors } from '@/ui/theme'
 
+/** "Java · 5 due · 20 new": what a plan has waiting. */
+function chipLabel(plan: FlashcardPlan): string {
+  const parts = [plan.name]
+  if (plan.due) parts.push(`${plan.due} due`)
+  if (plan.fresh) parts.push(`${plan.fresh} new`)
+  return parts.join(' · ')
+}
+
+/** What's still waiting in the plan after a finished batch. */
+function batchLeftText(plan: FlashcardPlan | undefined): string {
+  if (!plan || plan.due + plan.fresh === 0) return 'Nothing left in this plan for today.'
+  return [plan.due ? `${plan.due} due` : '', plan.fresh ? `${plan.fresh} new` : ''].filter(Boolean).join(' and ') + ' still waiting.'
+}
+
 /** How far a card must be dragged to count as an answer. */
 const SWIPE = 110
 
 /**
- * Flashcard study: a random batch of unread cards from one active plan, one at a time. Tap to flip; once the answer
+ * Flashcard study: a batch from one active plan, one card at a time: cards due again first, then new
+ * ones. Tap to flip; once the answer
  * shows, swipe right for "Got it" or left for "Again" (or use the buttons). Remembered spaces a
  * card out (1, 3, 7, 14, 30, 60, 120 days), Again brings it back later today.
  *
@@ -32,22 +47,26 @@ export default function CardsScreen() {
   const bump = useDataVersion((s) => s.bump)
   const { data: plans, error: plansError } = useQuery((d) => flashcardPlans(d), 'flashcard-plans')
   const [selectedPlanChoice, setSelectedPlanId] = useState<number | null>(null)
-  const selectedPlanId = selectedPlanChoice === null
-    ? plans?.[0]?.id ?? null
-    : plans?.some((plan) => plan.id === selectedPlanChoice) ? selectedPlanChoice : null
+  // the first plan (most due cards) is picked once and then kept: counts change as you answer, and
+  // the plan you're studying mustn't switch under you or vanish once its last card is done
+  if (selectedPlanChoice === null && plans?.length) setSelectedPlanId(plans[0].id)
+  const [queuePlanId, setQueuePlanId] = useState<number | null>(null)
+  const selectedPlanId = selectedPlanChoice !== null && (selectedPlanChoice === queuePlanId || plans?.some((plan) => plan.id === selectedPlanChoice))
+    ? selectedPlanChoice
+    : plans?.[0]?.id ?? null
   const { data: batch, error: cardsError, reload: reloadBatch } = useQuery(
     async (d) => ({
       planId: selectedPlanId,
-      cards: selectedPlanId === null ? [] : await randomUnreadCards(d, selectedPlanId),
+      cards: selectedPlanId === null ? [] : await studyBatch(d, selectedPlanId),
     }),
     `flashcards:${selectedPlanId}`,
     { live: false },
   )
   const [queue, setQueue] = useState<DueCard[] | null>(null)
-  const [queuePlanId, setQueuePlanId] = useState<number | null>(null)
   const [source, setSource] = useState<typeof batch>()
   const [shown, setShown] = useState(false)
   const [doneCount, setDoneCount] = useState(0)
+  const [rememberedCount, setRememberedCount] = useState(0)
 
   if (batch && batch !== source && batch.planId === selectedPlanId) {
     setSource(batch)
@@ -55,6 +74,7 @@ export default function CardsScreen() {
     setQueuePlanId(batch.planId)
     setShown(false)
     setDoneCount(0)
+    setRememberedCount(0)
   }
 
   const [flip] = useState(() => new Animated.Value(0))
@@ -68,6 +88,7 @@ export default function CardsScreen() {
       setQueuePlanId(null)
       setShown(false)
       setDoneCount(0)
+      setRememberedCount(0)
       void reloadBatch()
       return
     }
@@ -76,13 +97,14 @@ export default function CardsScreen() {
     setQueuePlanId(null)
     setShown(false)
     setDoneCount(0)
+    setRememberedCount(0)
   }
   const planSelector = plans?.length ? (
     <View style={{ gap: space.sm }}>
       <Text style={{ ...type.overline, color: c.muted }}>CHOOSE A PLAN</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
         {plans.map((plan) => (
-          <Chip key={plan.id} label={plan.name} on={plan.id === selectedPlanId} onPress={() => choosePlan(plan.id)} />
+          <Chip key={plan.id} label={chipLabel(plan)} on={plan.id === selectedPlanId} onPress={() => choosePlan(plan.id)} />
         ))}
       </ScrollView>
     </View>
@@ -106,6 +128,7 @@ export default function CardsScreen() {
     setQueue((q) => (q ? (remembered ? q.slice(1) : [...q.slice(1), q[0]]) : q))
     setShown(false)
     setDoneCount((n) => n + 1)
+    if (remembered) setRememberedCount((n) => n + 1)
     drag.setValue({ x: 0, y: 0 })
     reviewCard(db, card.id, remembered)
       .then(() => bump())
@@ -159,8 +182,8 @@ export default function CardsScreen() {
   if (plans.length === 0) {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.lg }}>
-        <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>No unread flashcards</Text>
-        <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>All active plans are caught up. Add new flashcards to study more.</Text>
+        <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>All caught up</Text>
+        <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>No cards are due and every card has been seen. Write Q: / A: lines in a note to add more.</Text>
         <Button title="Browse plans" onPress={() => router.push('/plans')} />
       </View>
     )
@@ -170,7 +193,7 @@ export default function CardsScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.lg, gap: space.lg }}>
         {planSelector}
-        <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>Choose a plan with unread flashcards to continue.</Text>
+        <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>Choose a plan to study.</Text>
       </View>
     )
   }
@@ -193,21 +216,22 @@ export default function CardsScreen() {
             <Ionicons name={doneCount ? 'trophy' : 'albums-outline'} size={44} color={c.primary} />
           </View>
           <Text style={{ ...type.title, color: c.text, textAlign: 'center' }}>
-            {doneCount ? `${doneCount} card${doneCount === 1 ? '' : 's'} reviewed` : 'No unread flashcards'}
+            {doneCount ? `${doneCount} card${doneCount === 1 ? '' : 's'} reviewed` : 'Nothing to study here'}
           </Text>
           <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }}>
             {doneCount
-              ? `You finished this batch from ${selectedPlan?.name ?? 'this plan'}.`
-              : `No unread flashcards in ${selectedPlan?.name ?? 'this plan'}.`}
+              ? `${rememberedCount} remembered · ${doneCount - rememberedCount} to see again. ${batchLeftText(selectedPlan)}`
+              : `${selectedPlan?.name ?? 'This plan'} has no cards due and none new.`}
           </Text>
-          {doneCount ? (
+          {doneCount && selectedPlan && selectedPlan.due + selectedPlan.fresh > 0 ? (
             <Button
-              title={`Load another ${FLASHCARD_BATCH_SIZE}`}
+              title={`Load another ${Math.min(FLASHCARD_BATCH_SIZE, selectedPlan.due + selectedPlan.fresh)}`}
               onPress={() => {
                 setQueue(null)
                 setQueuePlanId(null)
                 setShown(false)
                 setDoneCount(0)
+                setRememberedCount(0)
                 void reloadBatch()
               }}
             />
@@ -259,9 +283,12 @@ export default function CardsScreen() {
             accessibilityLabel={shown ? 'Answer shown' : `Question: ${card.question}. Tap to show the answer`}
             style={{ flex: 1, borderRadius: radius.lg, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, padding: space.xl, gap: space.lg, overflow: 'hidden', elevation: 4, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 6 } }}
           >
-            <Pressable onPress={() => router.push({ pathname: '/item/[id]', params: { id: String(card.itemId) } })} accessibilityRole="link" hitSlop={8}>
-              <Text style={{ ...type.overline, color: c.primary }} numberOfLines={1}>{card.planName.toUpperCase()} › {card.itemName.toUpperCase()}</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <Pressable onPress={() => router.push({ pathname: '/item/[id]', params: { id: String(card.itemId) } })} accessibilityRole="link" hitSlop={8} style={{ flex: 1 }}>
+                <Text style={{ ...type.overline, color: c.primary }} numberOfLines={1}>{card.planName.toUpperCase()} › {card.itemName.toUpperCase()}</Text>
+              </Pressable>
+              <Text style={{ ...type.overline, color: card.isNew ? c.faint : c.warn }}>{card.isNew ? 'NEW' : 'REVIEW'}</Text>
+            </View>
 
             {shown ? (
               <>

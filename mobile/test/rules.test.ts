@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardCounts, dueCards, flashcardPlans, randomUnreadCards, retireCard, reviewCard } from '../src/data/flashcards'
+import { cardCounts, dueCards, flashcardPlans, retireCard, reviewCard, studyBatch } from '../src/data/flashcards'
 import { RuleError, setCompletion } from '../src/data/items'
 import { backlinks, getNote, isEmptyNote, resolveLink, saveNote } from '../src/data/notes'
 import { dueReviews, reviewTopic } from '../src/data/reviews'
@@ -171,7 +171,7 @@ describe('flashcards (FlashcardService): 1, 3, 7, 14, 30, 60, 120 days', () => {
     expect(await db.first('SELECT COUNT(*) AS count FROM flashcard WHERE item_id = ?', [topicId])).toEqual({ count: 1 })
   })
 
-  it('lists only plans with unread cards and loads at most 15 from the selected plan', async () => {
+  it('lists plans with new or due cards and loads at most 15 new ones from the selected plan', async () => {
     const { db, planId, topicId } = await setup()
     const otherPlanId = await insertPlan(db, 'Other plan')
     const otherTopicId = await insertItem(db, otherPlanId, 'Other topic', 'TOPIC')
@@ -189,12 +189,33 @@ describe('flashcards (FlashcardService): 1, 3, 7, 14, 30, 60, 120 days', () => {
     await reviewCard(db, reviewedId, true)
     await retireCard(db, retiredId)
 
-    const cards = await randomUnreadCards(db, planId)
+    const cards = await studyBatch(db, planId)
     expect(cards).toHaveLength(15)
-    expect(cards.every((card) => card.planId === planId)).toBe(true)
+    expect(cards.every((card) => card.planId === planId && card.isNew)).toBe(true)
     expect(cards.some((card) => card.id === reviewedId || card.id === retiredId)).toBe(false)
-    expect((await flashcardPlans(db)).map((plan) => plan.id)).toEqual([otherPlanId, planId])
-    expect((await randomUnreadCards(db, otherPlanId)).map((card) => card.question)).toEqual(['other'])
+    // reviewed cards aren't due until tomorrow, so 'Read only plan' has nothing to study today
+    expect(await flashcardPlans(db)).toEqual([
+      { id: otherPlanId, name: 'Other plan', due: 0, fresh: 1 },
+      { id: planId, name: expect.any(String), due: 0, fresh: 18 },
+    ])
+    expect((await studyBatch(db, otherPlanId)).map((card) => card.question)).toEqual(['other'])
+  })
+
+  it('brings reviewed cards back when they are due, before new ones, most overdue first', async () => {
+    const { db, planId, topicId } = await setup()
+    await saveNote(db, topicId, Array.from({ length: 20 }, (_, i) => `Q: q${i}\nA: a${i}`).join('\n\n'))
+    const ids = await db.all<{ id: number; question: string }>('SELECT id, question FROM flashcard WHERE item_id = ?', [topicId])
+    const byQ = (q: string) => ids.find((card) => card.question === q)!.id
+    for (const q of ['q0', 'q1', 'q2']) await reviewCard(db, byQ(q), true)
+    await db.run('UPDATE flashcard SET due_on = ? WHERE id = ?', [addDays(today(), -1), byQ('q0')])
+    await db.run('UPDATE flashcard SET due_on = ? WHERE id = ?', [addDays(today(), -5), byQ('q1')]) // q2 stays due tomorrow
+
+    const batch = await studyBatch(db, planId)
+    expect(batch.slice(0, 2).map((card) => [card.question, card.isNew])).toEqual([['q1', false], ['q0', false]])
+    expect(batch).toHaveLength(15)
+    expect(batch.slice(2).every((card) => card.isNew)).toBe(true)
+    expect(batch.some((card) => card.question === 'q2')).toBe(false)
+    expect((await flashcardPlans(db)).find((plan) => plan.id === planId)).toMatchObject({ due: 2, fresh: 17 })
   })
 })
 

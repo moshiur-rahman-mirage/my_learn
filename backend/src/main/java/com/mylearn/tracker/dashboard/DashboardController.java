@@ -20,11 +20,29 @@ public class DashboardController {
     private final DashboardService dashboard;
     private final TodayService today;
     private final CompletedHistoryService completed;
+    private final LearningStatsService stats;
 
-    public DashboardController(DashboardService dashboard, TodayService today, CompletedHistoryService completed) {
+    public DashboardController(DashboardService dashboard, TodayService today, CompletedHistoryService completed,
+                               LearningStatsService stats) {
         this.dashboard = dashboard;
         this.today = today;
         this.completed = completed;
+        this.stats = stats;
+    }
+
+    /**
+     * Level, XP, badges, the learning streak and today's actions towards the daily goal.
+     *
+     * @param goal learning actions a day (the goal is kept by the browser, as on the phone)
+     * @param tz   IANA time zone of the viewer
+     */
+    @GetMapping("/stats")
+    public LearningStatsService.LearningStats stats(@RequestParam(defaultValue = "10") int goal,
+                                                    @RequestParam(required = false) String tz) {
+        if (goal < 1 || goal > 500) {
+            throw new BusinessRuleException("goal must be between 1 and 500");
+        }
+        return stats.stats(zoneOf(tz), goal);
     }
 
     /**

@@ -110,6 +110,7 @@ async function rowKeys(db: Db, planKey: string, withFlashcards: boolean): Promis
     JOIN learning_item i ON i.id = it.item_id JOIN tag t ON t.id = it.tag_id WHERE i.plan_id = ?`)
   await add('review', 'SELECT i.external_id AS k FROM item_review r JOIN learning_item i ON i.id = r.item_id WHERE i.plan_id = ?')
   await add('confidence', 'SELECT i.external_id AS k FROM item_confidence c JOIN learning_item i ON i.id = c.item_id WHERE i.plan_id = ?')
+  await add('noteRead', "SELECT i.external_id || '|' || r.read_on AS k FROM note_read r JOIN learning_item i ON i.id = r.item_id WHERE i.plan_id = ?")
   if (withFlashcards) {
     await add('flashcard', "SELECT i.external_id || '|' || f.card_key AS k FROM flashcard f JOIN learning_item i ON i.id = f.item_id WHERE i.plan_id = ?")
   }

@@ -12,7 +12,8 @@ import { useDueCards } from '../composables/useDueCards'
 import { useToast } from '../composables/useToast'
 
 /**
- * Study session for flashcards written in notes (Q:/A:). Cards due today come one at a time:
+ * Study session for flashcards written in notes (Q:/A:). Cards due today come one at a time,
+ * cards you've reviewed before first (most overdue first), then new ones:
  * show the answer, then "Again" (comes back later this session) or "Got it" (next interval).
  * Keys: Space/Enter shows the answer; then 1 = again, 2 or Space = got it.
  */
@@ -27,6 +28,9 @@ const queue = ref<DueCard[]>([])
 const total = ref(0)
 const done = ref(0)
 const again = ref(0)
+/** of this session's cards: reviewed before and due again, and never reviewed */
+const dueCount = ref(0)
+const newCount = ref(0)
 const revealed = ref(false)
 const loading = ref(true)
 const busy = ref(false)
@@ -48,7 +52,9 @@ async function load() {
     done.value = 0
     again.value = 0
     revealed.value = false
-    if (!planId.value) dueCards.set(cards.length)
+    dueCount.value = cards.filter((c) => !c.newCard).length
+    newCount.value = cards.length - dueCount.value
+    if (!planId.value) dueCards.set(dueCount.value)
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -139,7 +145,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
           <div class="h-full bg-violet-600 transition-all" :style="{ width: `${total ? (done / total) * 100 : 0}%` }" />
         </div>
-        <span class="muted tabular-nums">{{ done }} / {{ total }} done<template v-if="again"> · {{ again }} again</template></span>
+        <span class="muted tabular-nums">
+          {{ done }} / {{ total }} done<template v-if="again"> · {{ again }} again</template>
+          <template v-if="done === 0"> · {{ dueCount }} due, {{ newCount }} new</template>
+        </span>
       </div>
 
       <article ref="cardEl" class="card space-y-4 p-6">
@@ -147,6 +156,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
           {{ current.planName }} ›
           <RouterLink :to="{ path: `/plans/${current.planId}`, query: { item: current.itemId, notes: 1 } }" class="hover:underline">{{ current.itemName }}</RouterLink>
           <span v-if="current.stage > 0"> · reviewed {{ current.stage }}×</span>
+          <span
+            class="ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide"
+            :class="current.newCard ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'"
+          >{{ current.newCard ? 'NEW' : 'REVIEW' }}</span>
         </p>
         <!-- eslint-disable-next-line vue/no-v-html -- sanitized by DOMPurify in renderMarkdown -->
         <div class="note-content md-preview prose max-w-none text-lg font-medium dark:prose-invert" v-html="question" />

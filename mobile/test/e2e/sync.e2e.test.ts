@@ -60,6 +60,7 @@ async function dump(db: Db) {
     itemTag: "SELECT i.external_id || '|' || lower(t.name) AS k FROM item_tag x JOIN learning_item i ON i.id = x.item_id JOIN tag t ON t.id = x.tag_id",
     review: 'SELECT i.external_id AS k FROM item_review r JOIN learning_item i ON i.id = r.item_id',
     confidence: 'SELECT i.external_id AS k FROM item_confidence c JOIN learning_item i ON i.id = c.item_id',
+    noteRead: "SELECT i.external_id || '|' || r.read_on AS k FROM note_read r JOIN learning_item i ON i.id = r.item_id",
     flashcard: "SELECT i.external_id || '|' || f.card_key AS k FROM flashcard f JOIN learning_item i ON i.id = f.item_id",
   }
   const out: Record<string, unknown> = {}

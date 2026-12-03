@@ -25,6 +25,8 @@ import { useTheme } from './composables/useTheme'
 import { usePomodoro } from './composables/usePomodoro'
 import { useDueReviews } from './composables/useDueReviews'
 import { useDueCards } from './composables/useDueCards'
+import { useLearningStats } from './composables/useLearningStats'
+import { onWrite } from './api/client'
 import { percentLabel } from './lib/format'
 import ToastHost from './components/ToastHost.vue'
 import ConfirmDialog from './components/ConfirmDialog.vue'
@@ -104,6 +106,21 @@ watch(
   },
 )
 onMounted(refresh)
+
+// milestones: check a moment after every write, and when the window comes back (a phone sync may have
+// brought progress in meanwhile); the first check only records what you have, quietly
+const learningStats = useLearningStats()
+let stopWrites: (() => void) | undefined
+const onFocus = () => learningStats.refreshSoon()
+onMounted(() => {
+  void learningStats.refresh()
+  stopWrites = onWrite(learningStats.refreshSoon)
+  window.addEventListener('focus', onFocus)
+})
+onBeforeUnmount(() => {
+  stopWrites?.()
+  window.removeEventListener('focus', onFocus)
+})
 </script>
 
 <template>

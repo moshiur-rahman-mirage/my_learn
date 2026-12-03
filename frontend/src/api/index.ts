@@ -1,6 +1,7 @@
 import { request } from './client'
 import type {
   Activity,
+  LearningStats,
   CompletedHistory,
   BackupCheck,
   BackupFile,
@@ -99,6 +100,12 @@ export const notesApi = {
 
 export const dashboardApi = {
   summary: () => request<DashboardSummary>('GET', '/api/dashboard/summary'),
+  /** Level, XP, badges, streak and today's learning actions towards `goal`. */
+  stats: (goal: number) =>
+    request<LearningStats>(
+      'GET',
+      `/api/dashboard/stats?goal=${goal}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
+    ),
   today: () =>
     request<Today>('GET', `/api/dashboard/today?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`),
   /** days: 0 = all history. Days follow the browser's time zone. */

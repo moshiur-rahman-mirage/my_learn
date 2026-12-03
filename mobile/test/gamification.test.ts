@@ -4,7 +4,10 @@ import { setCompletion } from '../src/data/items'
 import { saveNote } from '../src/data/notes'
 import { loadStats, loadYearActivity } from '../src/data/stats'
 import { createItem, createPlan } from '../src/data/structure'
-import { article, badgesOf, encouragement, levelOf, xpOf, type LearningTotals } from '../src/domain/gamification'
+import { article, badgesOf, encouragement, levelOf, XP, xpOf, type LearningTotals } from '../src/domain/gamification'
+import { celebrationsBetween, snapshotOf } from '../src/domain/celebrate'
+import { markShortRead } from '../src/data/shortRead'
+import { today } from '../src/domain/dates'
 import { migratedDb } from './nodeDb'
 
 const zero: LearningTotals = { topicsDone: 0, notes: 0, reviewStages: 0, cardStages: 0, plansFinished: 0, currentStreak: 0, bestStreak: 0 }
@@ -16,8 +19,9 @@ describe('levels and XP', () => {
     expect(levelOf(-5).level).toBe(1)
   })
 
-  it('weights topics, notes, reviews and cards', () => {
+  it('weights topics, notes, reviews, cards and reads', () => {
     expect(xpOf({ ...zero, topicsDone: 2, notes: 1, reviewStages: 3, cardStages: 4 })).toBe(40 + 15 + 30 + 20)
+    expect(xpOf({ ...zero, reads: 3 })).toBe(15)
   })
 
   it('badges know what is earned and how close the rest are', () => {
@@ -38,6 +42,49 @@ describe('levels and XP', () => {
     expect(encouragement(3, 10, 0).message).toBe("7 more to reach today's goal.")
     expect(encouragement(0, 10, 5).title).toBe('Keep your streak')
     expect(encouragement(0, 10, 0).title).toBe('Ready to learn?')
+  })
+})
+
+describe('reads as learning actions', () => {
+  it('a note read to the end counts once per day towards XP, the goal, the streak and the year grid', async () => {
+    const db = await migratedDb()
+    const p = await createPlan(db, { name: 'P' })
+    const a = await createItem(db, p, { name: 'A', type: 'TOPIC', parentId: null })
+    await saveNote(db, a, 'some words to read')
+    await markShortRead(db, a)
+    await markShortRead(db, a) // the same note again today doesn't count twice
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    await markShortRead(db, a, yesterday)
+
+    const s = await loadStats(db, 5)
+    expect(s.totals.reads).toBe(2)
+    expect(s.actionsToday).toBe(1)
+    expect(s.totals.currentStreak).toBe(2)
+    expect(s.xp).toBe(2 * XP.read) // the note was saved with its topic, so it isn't 'written by you'
+    const year = await loadYearActivity(db, new Date().getFullYear())
+    expect(year.find((d) => d.day === today())?.actions).toBe(1)
+  })
+})
+
+describe('celebrations', () => {
+  const lvl = (xp: number) => levelOf(xp)
+  it('announces nothing on first run, then level-ups, new badges and the goal once each', () => {
+    const t0 = { ...zero, topicsDone: 0 }
+    const t1 = { ...zero, topicsDone: 5 }
+    const first = snapshotOf(lvl(0), badgesOf(t0), false, '2026-12-03', null)
+    expect(celebrationsBetween(null, first, lvl(0), badgesOf(t0), 0)).toEqual([])
+
+    const next = snapshotOf(lvl(100), badgesOf(t1), true, '2026-12-03', first)
+    const found = celebrationsBetween(first, next, lvl(100), badgesOf(t1), 3)
+    expect(found.map((x) => x.kind)).toEqual(['level', 'badge', 'goal'])
+    expect(found[1].title).toContain('First step')
+    expect(found[2].message).toContain('3 days in a row')
+
+    // nothing new: nothing announced, and the goal stays announced for the day
+    const same = snapshotOf(lvl(100), badgesOf(t1), true, '2026-12-03', next)
+    expect(celebrationsBetween(next, same, lvl(100), badgesOf(t1), 3)).toEqual([])
+    expect(snapshotOf(lvl(100), badgesOf(t1), false, '2026-12-04', next).goalDay).toBe('2026-12-03')
   })
 })
 

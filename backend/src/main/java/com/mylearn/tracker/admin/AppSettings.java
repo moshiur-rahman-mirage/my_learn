@@ -143,9 +143,33 @@ public class AppSettings {
             try (Writer out = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
                 props.store(out, "Learning Tracker settings (edited from the Settings page)");
             }
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            replace(tmp);
         } catch (IOException e) {
             throw new UncheckedIOException("Can't write " + file, e);
+        }
+    }
+
+    /**
+     * Moves the written temp file over the settings file. On Windows a file that was just written is
+     * often held open for a moment by antivirus or the search indexer, and replacing it then fails
+     * with AccessDenied, so retry briefly before giving up.
+     */
+    private void replace(Path tmp) throws IOException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch (java.nio.file.AccessDeniedException e) {
+                if (attempt >= 10) {
+                    throw e;
+                }
+                try {
+                    Thread.sleep(25L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
         }
     }
 }

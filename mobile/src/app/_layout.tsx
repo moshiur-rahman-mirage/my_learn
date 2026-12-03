@@ -7,6 +7,7 @@ import { DbProvider, useDb } from '@/db/DbProvider'
 import { PrefsLoader } from '@/state/PrefsLoader'
 import { useDailyReminder } from '@/state/useDailyReminder'
 import { BottomNav } from '@/ui/BottomNav'
+import { Celebrations } from '@/ui/Celebrations'
 import { PomodoroBar } from '@/ui/PomodoroBar'
 import { SERIF, useColors } from '@/ui/theme'
 
@@ -59,6 +60,7 @@ function AppStack() {
       </Stack>
       <BottomNav />
       <PomodoroBar />
+      <Celebrations />
     </View>
   )
 }

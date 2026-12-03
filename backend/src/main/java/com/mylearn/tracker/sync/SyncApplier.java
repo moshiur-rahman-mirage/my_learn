@@ -149,6 +149,7 @@ class SyncApplier {
                 case "itemTag" -> itemTag(c);
                 case "review" -> review(c);
                 case "confidence" -> confidence(c);
+                case "noteRead" -> noteRead(c);
                 case "flashcard" -> flashcard(c);
                 default -> throw new Skip("INVALID");
             }
@@ -453,6 +454,23 @@ class SyncApplier {
         }
         jdbc.update("INSERT OR REPLACE INTO item_review (item_id, stage, due_on, last_reviewed_at) VALUES (?, ?, ?, ?)",
                 itemId, stage, requireDate(d, "dueOn"), str(d, "lastReviewedAt"));
+    }
+
+    /** A note read to the end on a day (rows are only added; a delete only comes with its item). */
+    private void noteRead(Change c) {
+        String[] parts = SyncKeys.split(c.key());
+        String day = LocalDate.parse(parts[1]).toString();
+        if (c.deleted()) {
+            Long itemId = itemId(parts[0]);
+            if (itemId != null) {
+                jdbc.update("DELETE FROM note_read WHERE item_id = ? AND read_on = ?", itemId, day);
+            }
+            return;
+        }
+        long itemId = requireItem(parts[0]);
+        String readAt = str(c.data(), "readAt");
+        jdbc.update("INSERT OR REPLACE INTO note_read (item_id, read_on, read_at) VALUES (?, ?, ?)",
+                itemId, day, readAt != null ? readAt : InstantText.format(Timestamps.now()));
     }
 
     private void confidence(Change c) {

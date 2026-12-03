@@ -2,10 +2,10 @@
 
 export const PROTOCOL = 1
 
-export type Entity = 'plan' | 'item' | 'note' | 'link' | 'timeLog' | 'itemTag' | 'review' | 'confidence' | 'flashcard'
+export type Entity = 'plan' | 'item' | 'note' | 'link' | 'timeLog' | 'itemTag' | 'review' | 'confidence' | 'noteRead' | 'flashcard'
 
 /** Upserts are applied in this order (parents first); deletes in reverse. */
-export const ENTITY_ORDER: Entity[] = ['plan', 'item', 'note', 'link', 'timeLog', 'itemTag', 'review', 'confidence', 'flashcard']
+export const ENTITY_ORDER: Entity[] = ['plan', 'item', 'note', 'link', 'timeLog', 'itemTag', 'review', 'confidence', 'noteRead', 'flashcard']
 
 export type Snapshot = Record<string, string | number | boolean | null>
 

@@ -140,6 +140,7 @@ class BackupRestoreIntegrationTest {
         oldDb.execute("DROP TABLE sync_change");
         oldDb.execute("DROP TABLE sync_device");
         oldDb.execute("DROP TABLE sync_force");
+        oldDb.execute("DROP TABLE note_read");
         oldDb.execute("DROP INDEX ux_plan_external_id");
         oldDb.execute("ALTER TABLE learning_plan DROP COLUMN external_id");
         for (String table : new String[]{"app_meta", "note_ref", "flashcard", "item_confidence", "search_index", "item_review", "item_tag", "tag", "time_log", "item_link", "item_note"}) {

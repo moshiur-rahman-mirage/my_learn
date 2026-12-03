@@ -7,7 +7,7 @@ final class SyncKeys {
 
     /** Order in which incoming upserts are applied (parents before children); deletes run in reverse. */
     static final List<String> ENTITY_ORDER =
-            List.of("plan", "item", "note", "link", "timeLog", "itemTag", "review", "confidence", "flashcard");
+            List.of("plan", "item", "note", "link", "timeLog", "itemTag", "review", "confidence", "noteRead", "flashcard");
 
     private SyncKeys() {
     }

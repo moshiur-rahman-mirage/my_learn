@@ -1,9 +1,10 @@
 /**
  * Gamification, derived entirely from synced learning data (ticked topics, review and flashcard
- * progress, notes), so levels, streaks and badges are the same on every device and can't drift.
+ * progress, notes, notes read to the end), so levels, streaks and badges are the same on every
+ * device and can't drift. The computer has a port: backend dashboard/Gamification (keep in step).
  */
 
-export const XP = { topic: 20, note: 15, reviewStage: 10, cardStage: 5 } as const
+export const XP = { topic: 20, note: 15, reviewStage: 10, cardStage: 5, read: 5 } as const
 
 export interface LearningTotals {
   /** topics you completed yourself (imports that came in ticked don't count) */
@@ -15,12 +16,14 @@ export interface LearningTotals {
   cardStages: number
   /** plans with every topic done */
   plansFinished: number
+  /** notes read to the end (once per note per day) */
+  reads?: number
   currentStreak: number
   bestStreak: number
 }
 
 export function xpOf(t: LearningTotals): number {
-  return t.topicsDone * XP.topic + t.notes * XP.note + t.reviewStages * XP.reviewStage + t.cardStages * XP.cardStage
+  return t.topicsDone * XP.topic + t.notes * XP.note + t.reviewStages * XP.reviewStage + t.cardStages * XP.cardStage + (t.reads ?? 0) * XP.read
 }
 
 export interface Level {
@@ -70,6 +73,8 @@ export function badgesOf(t: LearningTotals): Badge[] {
     badge('streak-30', 'Habit formed', 'A 30-day streak', 'bonfire-outline', t.bestStreak, 30),
     badge('notes-10', 'Note taker', 'Write 10 notes', 'create-outline', t.notes, 10),
     badge('notes-100', 'Author', 'Write 100 notes', 'library-outline', t.notes, 100),
+    badge('reads-10', 'Bookworm', 'Read 10 notes to the end', 'book-outline', t.reads ?? 0, 10),
+    badge('reads-100', 'Well read', 'Read 100 notes to the end', 'glasses-outline', t.reads ?? 0, 100),
     badge('cards-100', 'Card shark', 'Move flashcards up 100 stages', 'albums-outline', t.cardStages, 100),
     badge('reviews-50', 'Memory keeper', 'Pass 50 topic reviews', 'refresh-circle-outline', t.reviewStages, 50),
     badge('plan-done', 'Finisher', 'Finish a whole plan', 'ribbon-outline', t.plansFinished, 1),
@@ -79,7 +84,7 @@ export function badgesOf(t: LearningTotals): Badge[] {
 export interface DayActivity {
   /** yyyy-MM-dd */
   day: string
-  /** learning actions that day (topics ticked, reviews and flashcards done) */
+  /** learning actions that day (topics ticked, reviews and flashcards done, notes read) */
   actions: number
 }
 
@@ -94,5 +99,5 @@ export function encouragement(actionsToday: number, goal: number, streak: number
   if (actionsToday >= goal) return { title: 'Goal reached!', message: streak > 1 ? `${streak} days in a row. Keep the streak alive tomorrow.` : 'Great work today.' }
   if (actionsToday > 0) return { title: 'Nice progress', message: `${goal - actionsToday} more to reach today's goal.` }
   if (streak > 0) return { title: 'Keep your streak', message: `You're on ${article(streak)} ${streak}-day streak. One topic or a few cards keeps it going.` }
-  return { title: 'Ready to learn?', message: 'Start with a few flashcards or the next topic in a plan.' }
+  return { title: 'Ready to learn?', message: 'Start with a short read, a few flashcards or the next topic.' }
 }

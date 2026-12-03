@@ -250,6 +250,19 @@ async function applyOne(db: Db, c: Change, touched: Map<string, [number, number 
       await db.run('INSERT OR REPLACE INTO item_confidence (item_id, level, rated_at) VALUES (?, ?, ?)', [id, level, str(d, 'ratedAt') ?? nowIso()])
       return
     }
+    case 'noteRead': {
+      // a note read to the end on a day: rows are only added; a delete only comes with its item
+      const [itemKey, day] = splitKey(c.key)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Skip('INVALID')
+      if (c.deleted) {
+        const id = await itemId(db, itemKey)
+        if (id !== null) await db.run('DELETE FROM note_read WHERE item_id = ? AND read_on = ?', [id, day])
+        return
+      }
+      const id = await requireItem(db, itemKey)
+      await db.run('INSERT OR REPLACE INTO note_read (item_id, read_on, read_at) VALUES (?, ?, ?)', [id, day, str(d, 'readAt') ?? nowIso()])
+      return
+    }
     case 'flashcard': {
       if (c.deleted) return // cards come and go with their notes on each device
       const [itemKey, cardKey] = splitKey(c.key)

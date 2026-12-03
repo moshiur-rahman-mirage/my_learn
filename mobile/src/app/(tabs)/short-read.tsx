@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensio
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
-import { unreadAmong } from '@/data/shortRead'
+import { unreadAmong, type ShortReadKind } from '@/data/shortRead'
 import type { ShortReadCandidate } from '@/domain/shortRead'
 import { useShortReadPicks } from '@/state/shortReadPicks'
 import { useQuery } from '@/state/useQuery'
@@ -21,7 +21,8 @@ export default function ShortReadScreen() {
   const db = useDb()
   const c = useColors()
   const { width } = useWindowDimensions()
-  const picks = useShortReadPicks((s) => s.picks)
+  const [kind, setKind] = useState<ShortReadKind>('unread')
+  const picks = useShortReadPicks((s) => (kind === 'read' ? s.rereads : s.picks))
   const ensurePicks = useShortReadPicks((s) => s.ensurePicks)
   const refreshPicks = useShortReadPicks((s) => s.refreshPicks)
   const [refreshing, setRefreshing] = useState(false)
@@ -29,8 +30,9 @@ export default function ShortReadScreen() {
   const [page, setPage] = useState(0)
 
   useEffect(() => {
-    ensurePicks(db).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
-  }, [db, ensurePicks])
+    setPage(0)
+    ensurePicks(db, kind).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+  }, [db, ensurePicks, kind])
 
   // which picks are still unread (three ids: cheap), so finished ones show a tick
   const ids = (picks ?? []).map((p) => p.itemId)
@@ -40,7 +42,7 @@ export default function ShortReadScreen() {
     setRefreshing(true)
     setError(null)
     try {
-      await refreshPicks(db)
+      await refreshPicks(db, kind)
       setPage(0)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -50,6 +52,7 @@ export default function ShortReadScreen() {
   }
 
   if (!picks) return error ? <ErrorText message={error} /> : <Loading />
+  const reviewing = kind === 'read'
   const readCount = unread ? picks.filter((p) => !unread.has(p.itemId)).length : 0
   const totalMinutes = picks.reduce((sum, p) => sum + p.minutes, 0)
   const cardWidth = width - space.lg * 2
@@ -59,9 +62,9 @@ export default function ShortReadScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={{ ...type.overline, color: c.primary }}>DAILY THREE</Text>
+          <Text style={{ ...type.overline, color: c.primary }}>{reviewing ? 'READ AGAIN' : 'DAILY THREE'}</Text>
           <Text style={{ ...type.title, color: c.text }}>
-            {picks.length === 0 ? 'You’re all caught up' : `${totalMinutes} minutes of reading`}
+            {picks.length === 0 ? (reviewing ? 'Nothing read yet' : 'You’re all caught up') : `${totalMinutes} minutes of reading`}
           </Text>
           {picks.length > 0 ? (
             <Text style={{ ...type.caption, color: c.muted }}>{readCount} of {picks.length} read · swipe to browse</Text>
@@ -77,12 +80,24 @@ export default function ShortReadScreen() {
         </Pressable>
       </View>
 
+      <View style={{ flexDirection: 'row', gap: space.xs, marginHorizontal: space.lg, marginBottom: space.lg, padding: 4, borderRadius: radius.pill, backgroundColor: c.track }} accessibilityRole="radiogroup">
+        {([['unread', 'Unread'], ['read', 'Read before']] as const).map(([value, label]) => {
+          const on = kind === value
+          return (
+            <Pressable key={value} onPress={() => setKind(value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+              style={{ flex: 1, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: on ? c.card : 'transparent' }}>
+              <Text style={{ color: on ? c.primary : c.muted, fontWeight: '800' }}>{label}</Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
       {picks.length === 0 ? (
         <View style={{ paddingHorizontal: space.lg }}>
           <Card style={{ padding: space.lg }}>
             <EmptyState
-              title="Nothing unread"
-              message="New or updated notes will appear here."
+              title={reviewing ? 'No read notes yet' : 'Nothing unread'}
+              message={reviewing ? 'Notes you finish reading will show up here.' : 'New or updated notes will appear here.'}
               action={<Ionicons name="checkmark-done" size={28} color={c.primary} />}
             />
           </Card>

@@ -168,6 +168,7 @@ public class PlanSends {
                 JOIN learning_item i ON i.id = it.item_id JOIN tag t ON t.id = it.tag_id WHERE i.plan_id = ?""", planId);
         add(out, "review", "SELECT i.external_id FROM item_review r JOIN learning_item i ON i.id = r.item_id WHERE i.plan_id = ?", planId);
         add(out, "confidence", "SELECT i.external_id FROM item_confidence c JOIN learning_item i ON i.id = c.item_id WHERE i.plan_id = ?", planId);
+        add(out, "noteRead", "SELECT i.external_id || '|' || r.read_on FROM note_read r JOIN learning_item i ON i.id = r.item_id WHERE i.plan_id = ?", planId);
         if (withFlashcards) {
             add(out, "flashcard", "SELECT i.external_id || '|' || f.card_key FROM flashcard f JOIN learning_item i ON i.id = f.item_id WHERE i.plan_id = ?",
                     planId);

@@ -16,6 +16,14 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
  * Calls the backend with relative URLs (same origin in every setup: Vite proxy in dev,
  * Nginx in Docker, Spring Boot itself in the native JAR).
  */
+const writeListeners = new Set<() => void>()
+
+/** Called after every successful write (any method but GET), e.g. to check for new milestones. */
+export function onWrite(listener: () => void): () => void {
+  writeListeners.add(listener)
+  return () => writeListeners.delete(listener)
+}
+
 export async function request<T>(method: Method, url: string, body?: unknown): Promise<T> {
   const isForm = body instanceof FormData
   let res: Response
@@ -41,6 +49,7 @@ export async function request<T>(method: Method, url: string, body?: unknown): P
     }
     throw new ApiError(res.status, message, err.fieldErrors ?? [])
   }
+  if (method !== 'GET') writeListeners.forEach((listener) => listener())
   return data as T
 }
 

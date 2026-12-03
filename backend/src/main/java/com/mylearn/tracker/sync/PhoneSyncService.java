@@ -196,7 +196,7 @@ public class PhoneSyncService {
         }
         String itemKey = switch (entity) {
             case "item", "note", "review", "confidence" -> c.key();
-            case "itemTag", "flashcard" -> c.key().contains("|") ? c.key().substring(0, c.key().indexOf('|')) : null;
+            case "itemTag", "flashcard", "noteRead" -> c.key().contains("|") ? c.key().substring(0, c.key().indexOf('|')) : null;
             case "link", "timeLog" -> data != null && data.get("itemKey") instanceof String k ? k : itemOfRow(entity, c.key());
             default -> null;
         };
@@ -220,7 +220,7 @@ public class PhoneSyncService {
     private boolean changeBelongsToPlan(String entity, String key, Set<String> planKeys) {
         if ("plan".equals(entity)) return planKeys.contains(key);
         String itemKey = key;
-        if ("itemTag".equals(entity) || "flashcard".equals(entity)) {
+        if ("itemTag".equals(entity) || "flashcard".equals(entity) || "noteRead".equals(entity)) {
             itemKey = key.contains("|") ? key.substring(0, key.indexOf('|')) : null;
         } else if ("link".equals(entity)) {
             List<String> found = jdbc.queryForList("""

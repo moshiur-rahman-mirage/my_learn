@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Db } from '@/db/types'
-import { pickShortReads, unreadAmong } from '@/data/shortRead'
+import { pickShortReads, unreadAmong, type ShortReadKind } from '@/data/shortRead'
 import type { ShortReadCandidate } from '@/domain/shortRead'
 
 export const PICK_COUNT = 3
@@ -11,37 +11,41 @@ export const PICK_COUNT = 3
  * suggestion, once you have read it.
  */
 interface ShortReadPicks {
-  /** the Short Read tab's picks; null until first chosen */
+  /** the Short Read tab's picks of unread notes; null until first chosen */
   picks: ShortReadCandidate[] | null
+  /** the picks of notes you have read before; null until first chosen */
+  rereads: ShortReadCandidate[] | null
   /** the Home suggestion; undefined until chosen, null when nothing is unread */
   featured: ShortReadCandidate | null | undefined
-  ensurePicks: (db: Db) => Promise<ShortReadCandidate[]>
-  refreshPicks: (db: Db) => Promise<ShortReadCandidate[]>
+  ensurePicks: (db: Db, kind?: ShortReadKind) => Promise<ShortReadCandidate[]>
+  refreshPicks: (db: Db, kind?: ShortReadKind) => Promise<ShortReadCandidate[]>
   /** the current Home suggestion, replaced by a new one when it has been read meanwhile */
   ensureFeatured: (db: Db) => Promise<ShortReadCandidate | null>
   /** forget everything (after a sync replaced the data) */
   reset: () => void
 }
 
-let picking: Promise<ShortReadCandidate[]> | null = null
+const picking: Record<ShortReadKind, Promise<ShortReadCandidate[]> | null> = { unread: null, read: null }
+const slot = (kind: ShortReadKind) => (kind === 'read' ? 'rereads' : 'picks') as 'picks' | 'rereads'
 
 export const useShortReadPicks = create<ShortReadPicks>((set, get) => ({
   picks: null,
+  rereads: null,
   featured: undefined,
-  ensurePicks: async (db) => {
-    const current = get().picks
+  ensurePicks: async (db, kind = 'unread') => {
+    const current = get()[slot(kind)]
     if (current) return current
-    picking ??= pickShortReads(db, PICK_COUNT).finally(() => {
-      picking = null
+    picking[kind] ??= pickShortReads(db, PICK_COUNT, [], kind).finally(() => {
+      picking[kind] = null
     })
-    const picks = await picking
-    set({ picks })
+    const picks = await picking[kind]!
+    set({ [slot(kind)]: picks })
     return picks
   },
-  refreshPicks: async (db) => {
-    const avoid = (get().picks ?? []).map((p) => p.itemId)
-    const picks = await pickShortReads(db, PICK_COUNT, avoid)
-    set({ picks })
+  refreshPicks: async (db, kind = 'unread') => {
+    const avoid = (get()[slot(kind)] ?? []).map((p) => p.itemId)
+    const picks = await pickShortReads(db, PICK_COUNT, avoid, kind)
+    set({ [slot(kind)]: picks })
     return picks
   },
   ensureFeatured: async (db) => {
@@ -51,5 +55,5 @@ export const useShortReadPicks = create<ShortReadPicks>((set, get) => ({
     set({ featured: next })
     return next
   },
-  reset: () => set({ picks: null, featured: undefined }),
+  reset: () => set({ picks: null, rereads: null, featured: undefined }),
 }))

@@ -15,6 +15,8 @@ import PriorityBadge from '../components/PriorityBadge.vue'
 import LoadingState from '../components/LoadingState.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ActivityHeatmap from '../components/ActivityHeatmap.vue'
+import LearningStatsCard from '../components/LearningStatsCard.vue'
+import { useLearningStats } from '../composables/useLearningStats'
 import CompletedHistory from '../components/CompletedHistory.vue'
 
 const toast = useToast()
@@ -22,6 +24,7 @@ const pomodoro = usePomodoro()
 const planList = usePlanList()
 const dueReviews = useDueReviews()
 const dueCardsBadge = useDueCards()
+const { stats: learning } = useLearningStats()
 const cards = ref<DueCard[]>([])
 const shaky = ref<ShakyItem[]>([])
 const cardPlans = computed(() => {
@@ -178,12 +181,12 @@ const nothingToDo = computed(
       <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div class="card p-4">
           <p class="muted flex items-center gap-1 text-xs"><Flame class="size-3.5 text-orange-500" /> Current streak</p>
-          <p class="mt-1 text-2xl font-semibold tabular-nums">{{ activity?.currentStreak ?? 0 }}</p>
-          <p class="muted text-xs">day(s) in a row</p>
+          <p class="mt-1 text-2xl font-semibold tabular-nums">{{ learning?.totals.currentStreak ?? activity?.currentStreak ?? 0 }}</p>
+          <p class="muted text-xs" title="Days with a learning action: a topic ticked, a card or topic reviewed, or a note read">day(s) in a row</p>
         </div>
         <div class="card p-4">
           <p class="muted flex items-center gap-1 text-xs"><Trophy class="size-3.5 text-amber-500" /> Best streak</p>
-          <p class="mt-1 text-2xl font-semibold tabular-nums">{{ activity?.bestStreak ?? 0 }}</p>
+          <p class="mt-1 text-2xl font-semibold tabular-nums">{{ learning?.totals.bestStreak ?? activity?.bestStreak ?? 0 }}</p>
           <p class="muted text-xs">day(s)</p>
         </div>
         <div class="card p-4">
@@ -197,6 +200,8 @@ const nothingToDo = computed(
           <p class="muted text-xs">{{ minutesLabel(today.minutesLast7Days) }} in the last 7 days</p>
         </div>
       </section>
+
+      <LearningStatsCard />
 
       <section v-if="activity" class="card p-4">
         <h2 class="mb-3 font-semibold">Your year</h2>

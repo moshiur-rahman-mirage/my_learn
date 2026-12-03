@@ -232,7 +232,7 @@ async function changeBelongsToPlan(
   if (entity === 'plan') return planKeys.includes(key)
   const itemKey = entity === 'item'
     ? key
-    : entity === 'itemTag' || entity === 'flashcard'
+    : entity === 'itemTag' || entity === 'flashcard' || entity === 'noteRead'
       ? key.substring(0, key.indexOf('|'))
       : typeof data?.itemKey === 'string'
         ? data.itemKey

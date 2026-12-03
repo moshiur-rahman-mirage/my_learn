@@ -61,6 +61,13 @@ class SyncSnapshots {
             case "confidence" -> one("""
                     SELECT i.external_id AS itemKey, c.level, c.rated_at AS ratedAt
                     FROM item_confidence c JOIN learning_item i ON i.id = c.item_id WHERE i.external_id = ?""", key);
+            case "noteRead" -> {
+                String[] parts = SyncKeys.split(key);
+                yield one("""
+                        SELECT i.external_id AS itemKey, r.read_on AS readOn, r.read_at AS readAt
+                        FROM note_read r JOIN learning_item i ON i.id = r.item_id
+                        WHERE i.external_id = ? AND r.read_on = ?""", parts[0], parts[1]);
+            }
             case "flashcard" -> {
                 String[] parts = SyncKeys.split(key);
                 yield one("""

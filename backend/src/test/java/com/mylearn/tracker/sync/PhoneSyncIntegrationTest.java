@@ -207,6 +207,29 @@ class PhoneSyncIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void noteReadsSyncBothWays() {
+        long cursor = sync(0, List.of()).cursor();
+
+        // phone → desktop: a read on the phone lands in note_read
+        SyncResponse r = sync(cursor, List.of(new Change("noteRead", topicKey + "|2026-12-01", now(), false,
+                Map.of("itemKey", topicKey, "readOn", "2026-12-01", "readAt", "2026-12-01T08:00:00.000Z"))));
+        assertThat(r.skipped()).isEmpty();
+        assertThat(jdbc.queryForMap("SELECT read_on, read_at FROM note_read WHERE item_id = ?", topicId))
+                .containsEntry("read_on", "2026-12-01").containsEntry("read_at", "2026-12-01T08:00:00.000Z");
+        assertThat(r.changes()).noneMatch(c -> c.entity().equals("noteRead")); // not echoed back
+
+        // desktop → phone: a read stored here is pulled with its composite key
+        jdbc.update("INSERT INTO note_read (item_id, read_on, read_at) VALUES (?, '2026-12-02', '2026-12-02T09:00:00.000Z')", topicId);
+        Change pulled = find(sync(r.cursor(), List.of()), "noteRead", topicKey + "|2026-12-02");
+        assertThat(pulled.data()).containsEntry("itemKey", topicKey).containsEntry("readOn", "2026-12-02");
+
+        // a bad day is refused, not stored
+        SyncResponse bad = sync(r.cursor(), List.of(new Change("noteRead", topicKey + "|yesterday", now(), false,
+                Map.of("itemKey", topicKey, "readAt", "2026-12-01T08:00:00.000Z"))));
+        assertThat(bad.skipped()).extracting(s -> s.reason()).containsExactly("INVALID");
+    }
+
+    @Test
     void newChildOfACompletedTopicClearsItsCompletion() {
         items.setCompletion(topicId, true);
         em.flush();

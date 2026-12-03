@@ -58,10 +58,12 @@ export default function ProfileScreen() {
   const numbers: { icon: keyof typeof Ionicons.glyphMap; value: number; label: string }[] = [
     { icon: 'checkmark-done', value: s.totals.topicsDone, label: 'topics done' },
     { icon: 'create', value: s.totals.notes, label: 'notes' },
+    { icon: 'book', value: s.totals.reads ?? 0, label: 'notes read' },
     { icon: 'flame', value: s.totals.bestStreak, label: 'best streak' },
     { icon: 'albums', value: s.totals.cardStages, label: 'card stages' },
     { icon: 'refresh-circle', value: s.totals.reviewStages, label: 'reviews passed' },
     { icon: 'ribbon', value: s.totals.plansFinished, label: 'plans finished' },
+    { icon: 'trophy', value: earned, label: 'badges' },
   ]
 
   return (
@@ -107,7 +109,7 @@ export default function ProfileScreen() {
             onPress={() => router.push('/sync')} />
         </Card>
         <Text style={{ color: c.faint, fontSize: 12, textAlign: 'center' }}>
-          XP: 20 per topic you complete, 15 per note, 10 per review passed, 5 per flashcard stage.
+          XP: 20 per topic you complete, 15 per note, 10 per review passed, 5 per flashcard stage, 5 per note read to the end.
         </Text>
       </ScrollView>
       <StatusBarShade />
