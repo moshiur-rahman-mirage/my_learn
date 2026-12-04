@@ -1,0 +1,2862 @@
+﻿level,type,name,description,priority,completed,content
+1,MODULE,Phase 1 - Business Analysis Foundations,"The BA role, stakeholders, scope and the Padma Pharma starting point",MUST,,"# Phase 1: Business Analysis Foundations
+
+A business analyst stands between people who have a problem and people who can build a solution. The skill is not drawing diagrams; it is making sure the right problem is solved, and that everyone agrees on what ""done"" means.
+
+Throughout this plan we follow **Padma Pharma Distribution**, a Bangladeshi wholesaler that buys medicines from manufacturers and sells to about 2,500 pharmacies and clinics from 6 depots. Its order-to-cash process is slow and error-prone, and the company wants to redesign it and support it with a new ERP workflow.
+
+Baseline numbers used in later phases (fictional): average order-to-delivery 3.2 days, invoice errors 6 percent of invoices, days sales outstanding (DSO) 62 days, about 900 orders a day.
+
+```mermaid
+flowchart LR
+    A[""BA role and lifecycle""] --> B[""Stakeholders""]
+    B --> C[""Problem, scope and business case""]
+    C --> D[""Domain knowledge""]
+```
+
+**Prerequisites:** none. Familiarity with ERP or software projects helps."
+2,MODULE,The analyst and the problem,"What a BA does, who they work with, and how a problem becomes a scope",MUST,,"# The analyst and the problem
+
+**Shared analogy: a doctor.** A doctor listens to symptoms, asks questions, orders tests, diagnoses, and only then prescribes. A BA does the same with a business: understand, diagnose, then recommend. A doctor who prescribes before diagnosis is dangerous; so is an analyst who writes requirements before understanding the problem."
+3,TOPIC,"The BA Role, Lifecycle and Deliverables",What business analysts do from idea to acceptance,MUST,FALSE,"# The BA Role, Lifecycle and Deliverables
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Think of an architect for a house. The family says ""we need more space"". The architect asks how many people, what budget, which rooms matter, then draws plans the builder can follow and the family can approve. The BA is that translator between business wishes and technical build.
+
+## 2. How It Works
+**Core responsibilities:**
+- Understand the business need and the problem behind it.
+- Elicit, analyse and document requirements.
+- Model processes, data and rules.
+- Validate that the proposed solution meets the need.
+- Support testing and acceptance, then the benefit realisation.
+
+**Lifecycle of a BA engagement** (aligned with common BA frameworks such as the BABOK knowledge areas; verify current edition):
+
+| Stage | Question | Typical outputs |
+|---|---|---|
+| Strategy and need | Why change? | Problem statement, business case |
+| Elicitation | What do people need? | Interview notes, workshop results |
+| Analysis and modelling | What does it mean? | Process models, use cases, data model |
+| Specification | How exactly? | Requirements, functional spec |
+| Solution evaluation | Does it fit? | Fit-gap, test and UAT results |
+| Benefits | Did it help? | KPI report |
+
+**Delivery contexts.** In a predictive (waterfall) project the BA produces a business requirements document upfront. In agile the BA maintains a backlog, refines user stories, and co-defines acceptance criteria every sprint. In ERP projects the BA often runs fit-gap workshops and writes functional specifications for customisations.
+
+**Skills:** listening and questioning, facilitation, modelling (BPMN, UML), writing precisely, negotiation, domain learning, and numeracy for business cases.
+
+**Typical collaboration:**
+
+| Counterpart | BA gets | BA gives |
+|---|---|---|
+| Business owner | Goals, priorities, decisions | Options and impacts |
+| Users | Process detail | Validated model |
+| Developers | Technical limits | Clear specs |
+| Testers | Test questions | Acceptance criteria |
+
+```mermaid
+flowchart LR
+    N[""Business need""] --> E[""Elicit""]
+    E --> AN[""Analyse and model""]
+    AN --> SP[""Specify""]
+    SP --> V[""Validate""]
+    V --> T[""Support build and test""]
+    T --> B[""Measure benefits""]
+```
+
+## 3. Worked Example
+Padma Pharma's CEO says: ""We need a mobile app for orders."" The BA does not start with the app. A 90-minute discovery produces:
+
+- Symptom: orders arrive by phone, WhatsApp and paper; the order desk re-keys 900 orders a day.
+- Measured: 6 percent invoice errors; average 3.2 days from order to delivery.
+- Question list: Who re-keys? How many errors come from re-keying? Do pharmacies have smartphones?
+
+The BA reframes: ""The need is accurate, fast order capture; an app may be one option."" Deliverables for the next two weeks: problem statement, stakeholder map, as-is order-to-cash model, and a first list of options (app, web portal, WhatsApp-to-ERP tool, call-centre improvement). The CEO's idea survives as one option, evaluated against criteria.
+
+## 4. Pitfalls
+- **Taking solutions as requirements.** ""We need an app"" is a solution; ask what problem it solves.
+- **Writing without validating.** Documents nobody confirmed are fiction; review with owners.
+- **Becoming a scribe.** Analyse, challenge and structure; do not only transcribe.
+- **Skipping the benefits stage.** Without measurement the project cannot show value.
+- **Forgetting the developers.** Ambiguity costs rework; agree precision level early.
+
+## 5. Try It
+Take a request from your workplace (""add a button to export"") and rewrite it as a need and problem statement.
+
+<details><summary>Answer</summary>
+
+Example: ""Finance spends 3 hours a week copying data into spreadsheets for the audit. We need a way to produce the audit extract automatically with correct totals.""
+</details>
+
+## 6. Recall
+Q: What is the BA's main job?
+A: Understand the real business need and translate it into clear, validated requirements and acceptance.
+
+Q: Why avoid starting from a solution?
+A: The solution may not address the real problem; ask what outcome is needed first.
+
+Q: Name three BA lifecycle stages.
+A: Elicitation, analysis and modelling, specification (also validation and benefits).
+
+Q: Who helps the BA define test conditions?
+A: Testers, together with the BA through acceptance criteria."
+3,TOPIC,Stakeholder Analysis and Communication,"Finding who matters, what they want and how to engage them",MUST,FALSE,"# Stakeholder Analysis and Communication
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Planning a wedding means knowing who pays, who cooks, who is invited and who might object. Missing one important relative can ruin the day. A project works the same way: skip a stakeholder and they show up at go-live with a veto.
+
+## 2. How It Works
+**Stakeholder identification:** list everyone who is affected, funds, uses, builds, regulates or supports. Use the process model, organisation chart and ""who else?"" questions.
+
+**Power-interest grid:**
+
+| | Low interest | High interest |
+|---|---|---|
+| High power | Keep satisfied | Manage closely |
+| Low power | Monitor | Keep informed |
+
+**Analysis fields:** name, role, interest, influence, attitude (champion, neutral, sceptic), expectations, risk if ignored, engagement plan.
+
+**RACI** clarifies decisions: Responsible, Accountable (one only), Consulted, Informed.
+
+**Communication plan:** audience, message, channel, frequency, owner. Executives want impact, cost and decisions; users want ""what changes for me""; developers want precision.
+
+**Conflict among stakeholders:** collect objectives, find the underlying interest, use data and the business goals to arbitrate, escalate decisions to the accountable owner.
+
+**Working with remote or large groups:** short workshops, written pre-reads, decision logs, shared glossary.
+
+```mermaid
+quadrantChart
+    title Padma Pharma stakeholder grid
+    x-axis Low interest --> High interest
+    y-axis Low power --> High power
+    quadrant-1 Manage closely
+    quadrant-2 Keep satisfied
+    quadrant-3 Monitor
+    quadrant-4 Keep informed
+    CEO: [0.7, 0.95]
+    Finance head: [0.85, 0.8]
+    Depot managers: [0.8, 0.55]
+    Order desk staff: [0.9, 0.25]
+    Pharmacies: [0.5, 0.3]
+    Drug regulator: [0.3, 0.7]
+```
+
+## 3. Worked Example
+Padma Pharma stakeholder register extract:
+
+| Stakeholder | Interest | Attitude | Plan |
+|---|---|---|---|
+| CEO | Growth, lower cost | Champion | Fortnightly briefing, decisions on scope |
+| Finance head | Lower DSO, fewer disputes | Champion | Co-owner of credit rules |
+| Depot managers | Delivery speed, workload | Sceptic: fear of more control | Workshops, show benefits |
+| Order desk staff | Job security | Resistant | Early involvement, retraining story |
+| Pharmacies | Easy ordering, stock | Neutral | Pilot with 20 pharmacies |
+| Drug regulator | Compliance (verify applicable rules) | Neutral | Check requirements with compliance officer |
+
+Communication plan: weekly 30-minute project note to all depots; monthly steering demo; ""ask me anything"" session for the order desk before design workshops. The RACI for credit-limit rules: Finance head accountable, BA responsible for documenting, depot managers consulted, CEO informed.
+
+## 4. Pitfalls
+- **Only talking to managers.** Operators know the workarounds; include them.
+- **Treating resistance as stupidity.** It signals a real concern; ask what they fear.
+- **One accountable person per decision is missing.** Decisions loop; name the owner.
+- **Static register.** Update it every phase.
+- **Too many meetings.** Match frequency to need; use written updates.
+
+## 5. Try It
+List five stakeholders for a ""new purchasing approval workflow"" and place them on the grid.
+
+<details><summary>Answer</summary>
+
+Example: CFO (high power, high interest), department heads (high, medium), buyers (low power, high interest), vendors (low, low), internal audit (medium power, medium interest). Manage CFO closely; keep buyers informed.
+</details>
+
+## 6. Recall
+Q: What does the power-interest grid decide?
+A: How much attention and what style of engagement each stakeholder needs.
+
+Q: What does RACI stand for?
+A: Responsible, Accountable, Consulted, Informed.
+
+Q: Why identify the underlying interest in a conflict?
+A: Positions conflict, but interests can often both be met.
+
+Q: What should a communication plan state?
+A: Audience, message, channel, frequency and owner."
+3,TOPIC,"Problem Statement, Scope and Business Case","Framing the problem, setting boundaries and justifying the work",MUST,FALSE,"# Problem Statement, Scope and Business Case
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Before buying medicine you want to know the illness, the dose, the cost and the expected recovery. A problem statement names the illness, scope sets the dose, the business case compares the cost with the recovery.
+
+## 2. How It Works
+**Problem statement:** the current situation, the pain with numbers, who is affected, and the desired outcome, without prescribing the solution.
+
+**Template:** ""Because [cause], [who] experiences [problem], costing [impact]. We want [outcome] measured by [metric].""
+
+**Scope tools:**
+- **Context diagram**: system in the middle, external parties around, data flows between.
+- **In/out list**: explicit exclusions.
+- **Capability list** or L1 process list.
+- **Assumptions, constraints and dependencies**.
+
+**Objectives:** SMART (specific, measurable, achievable, relevant, time-bound).
+
+**Business case elements:** options (including do nothing), costs (one-off and recurring), benefits (hard and soft), risks, payback and recommendation. Simple measures:
+
+$$\text{ROI} = \frac{\text{benefit} - \text{cost}}{\text{cost}}, \qquad \text{Payback} = \frac{\text{investment}}{\text{annual net benefit}}$$
+
+(The Product Management plan treats NPV and IRR in depth.)
+
+**Options analysis:** compare against weighted criteria, not gut feeling.
+
+```mermaid
+flowchart LR
+    PH[""Pharmacies""] -- ""Orders, queries"" --> SYS[""Order-to-cash solution""]
+    SYS -- ""Confirmations, invoices"" --> PH
+    SYS -- ""Purchase demand"" --> MAN[""Manufacturers""]
+    SYS -- ""Delivery tasks"" --> DEP[""Depots and drivers""]
+    SYS -- ""Postings"" --> FIN[""Accounting""]
+    BANK[""Banks and mobile payments""] -- ""Collections"" --> SYS
+```
+
+## 3. Worked Example
+Padma Pharma problem statement:
+
+""Because orders are taken by phone and re-keyed, the 900 daily orders have a 6 percent invoice error rate and take 3.2 days to deliver, causing disputes and a DSO of 62 days. We want orders captured once, correct at source, with delivery in 1.5 days and DSO of 45 days within 12 months.""
+
+Scope: in: order capture, credit check, stock allocation, delivery, invoicing, collection, returns of expired goods. Out: purchasing from manufacturers, HR, depot construction.
+
+Business case (BDT, fictional):
+- Invoice error cost today: 6 percent x 900 orders x 300 days = 16,200 bad invoices a year at BDT 1,200 each (rework and credit notes) = BDT 19,440,000.
+- Target error rate 2 percent: 5,400 bad invoices, cost 6,480,000. Saving 12,960,000 per year.
+- Working capital: if daily sales are BDT 12 million and DSO drops from 62 to 45 days, cash released = 17 x 12,000,000 = BDT 204 million (one-off).
+- Investment: BDT 30 million. Payback on error savings alone: 30 / 12.96 = 2.3 years; with financing benefit of released cash the case is much stronger.
+
+## 4. Pitfalls
+- **Problem statements that hide a solution.** ""Lack of an app"" is not a problem.
+- **Benefits without owners.** Name who will realise each benefit.
+- **Counting soft benefits as hard.** Separate them.
+- **No exclusions.** Scope creeps; list what is out.
+- **Missing the do-nothing option.** It is the baseline for comparison.
+
+## 5. Try It
+Compute the payback for investment 8 million and annual net benefit 3.2 million.
+
+<details><summary>Answer</summary>
+
+8 / 3.2 = 2.5 years.
+</details>
+
+## 6. Recall
+Q: What does a problem statement avoid?
+A: Prescribing a solution.
+
+Q: What does a context diagram show?
+A: The system boundary with external parties and the data flowing across it.
+
+Q: Payback formula?
+A: Investment divided by annual net benefit.
+
+Q: Why include a do-nothing option?
+A: It is the baseline against which other options are measured."
+3,TOPIC,Domain Knowledge: Pharma Distribution Order-to-Cash,Learning the business well enough to ask good questions,SHOULD,FALSE,"# Domain Knowledge: Pharma Distribution Order-to-Cash
+
+**Level: Foundation | Priority: SHOULD**
+
+## 1. In Simple Words
+Interviewing a pharmacist without knowing what a batch number is would be like talking to a pilot without knowing what a runway is. A BA learns enough domain language to ask sharp questions and spot impossible answers.
+
+## 2. How It Works
+**How the learning is done:** read process documents, shadow users for a day, learn the glossary, study the regulations through the compliance officer, and review last month's exceptions.
+
+**Distribution order-to-cash in outline:**
+1. Pharmacy places an order (phone, rep visit, message).
+2. Order desk checks customer status and credit.
+3. Stock is allocated by batch (FEFO: first expiry, first out), respecting minimum remaining shelf life agreed with the customer.
+4. Warehouse picks, packs (with cold-chain items separated), prints invoice and delivery challan.
+5. Truck delivers; the pharmacy signs.
+6. Invoice posted; collection follows on credit terms.
+7. Returns (damaged, near expiry) go through a credit note.
+
+**Domain concepts:** batch and expiry date, cold chain (2 to 8 degrees Celsius), controlled or prescription-only categories (verify applicable rules with the compliance officer), trade discount and bonus (free goods), credit limit and ageing, salesman territory, collections by cash, cheque or mobile banking.
+
+**Glossary:** maintain a single page defining each term; resolve synonyms (for example ""challan"" versus ""delivery note"").
+
+**Rules and regulation:** Bangladesh drug regulation (via the Directorate General of Drug Administration; verify current requirements) affects licences, storage and records. A BA does not interpret law alone; the compliance officer confirms.
+
+```mermaid
+flowchart LR
+    O[""Order""] --> CC[""Credit check""]
+    CC --> AL[""Allocate by batch (FEFO)""]
+    AL --> PK[""Pick and pack""]
+    PK --> DL[""Deliver and sign""]
+    DL --> IV[""Invoice""]
+    IV --> CO[""Collect""]
+    DL --> RT[""Returns""]
+    RT --> CN[""Credit note""]
+```
+
+## 3. Worked Example
+Glossary and rule discovery from a half-day at the Dhaka depot:
+
+| Term | Meaning | Rule discovered |
+|---|---|---|
+| Bonus | Free units with an order (e.g. 10+1) | Not recorded in stock today; causes variance |
+| Near-expiry | Under 6 months to expiry | Needs customer's written acceptance |
+| Cold item | Insulin, vaccines | Must ship in boxes with ice packs, same day |
+| Challan | Delivery note signed by the pharmacy | Used as proof for collection |
+
+FEFO worked example: item stock lots: A expires in 4 months (50 units), B in 10 months (100 units), C in 18 months (200 units). An order of 80 units for a customer requiring at least 6 months of remaining shelf life takes B (80 units). Lot A is unsuitable (4 months < 6). Remaining: A 50, B 20, C 200.
+
+## 4. Pitfalls
+- **Assuming you know pharma from other retail.** Batch and expiry rules change everything.
+- **Using synonyms silently.** Different people mean different things; keep the glossary.
+- **Acting as the regulatory interpreter.** Confirm with the compliance officer.
+- **Learning only from managers.** Shadow the order desk and warehouse.
+- **Ignoring exceptions.** Returns and near-expiry cases are where the process breaks.
+
+## 5. Try It
+Under FEFO with min shelf life 6 months, which lot would serve an order for 60 units? Lots: X expires in 5 months (40), Y in 8 months (30), Z in 12 months (100).
+
+<details><summary>Answer</summary>
+
+X is too short. Take Y first (30, expiring earliest of eligible), then 30 from Z. Result: Y empty, Z 70 left.
+</details>
+
+## 6. Recall
+Q: What does FEFO mean?
+A: First expired, first out: issue the stock that expires soonest, within customer constraints.
+
+Q: Why record bonus quantities in stock?
+A: Free units still leave the warehouse; otherwise stock variance appears.
+
+Q: Who confirms regulatory interpretation?
+A: The compliance officer, not the BA alone.
+
+Q: Why keep a glossary?
+A: To ensure everyone uses the same meaning for each term."
+1,MODULE,Phase 2 - BPMN 2.0 Process Modelling,A shared visual language for business processes,MUST,,"# Phase 2: BPMN 2.0 Process Modelling
+
+Business Process Model and Notation (BPMN 2.0, an OMG standard; ISO/IEC 19510) is the standard language for drawing how work flows. A BPMN diagram lets finance, warehouse and developers read the same picture and agree on it. It is also exact enough that tools can execute it.
+
+This phase moves from the simplest symbols to collaboration, events, sub-processes, data and good modelling style, and ends with a complete as-is model of Padma Pharma's order-to-cash.
+
+```mermaid
+flowchart LR
+    A[""Core elements""] --> B[""Pools, lanes, messages""]
+    B --> C[""Events""]
+    C --> D[""Sub-processes and loops""]
+    D --> E[""Data and artefacts""]
+    E --> F[""Style and as-is model""]
+```
+
+Note: Mermaid has no BPMN notation, so diagrams in these notes are Mermaid flowcharts that mimic BPMN with labels (a diamond for a gateway, rounded boxes for tasks). Draw the real thing in a BPMN tool such as bpmn.io or Camunda Modeler.
+
+**Prerequisites:** Phase 1."
+2,MODULE,BPMN building blocks,"Elements, collaboration and events",MUST,,"# BPMN building blocks
+
+**Shared analogy: road signs.** Every country uses the same circle, triangle and arrow shapes so drivers from anywhere can read the road. BPMN symbols are road signs for work: the shape tells the type, the label tells the specific meaning."
+3,TOPIC,"BPMN Core Elements: Events, Activities, Gateways and Flows",The four families of symbols and how to combine them,MUST,FALSE,"# BPMN Core Elements: Events, Activities, Gateways and Flows
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Think of a board game. Events are the start and finish squares (and special squares along the way), activities are the actions you take on your turn, gateways are forks where you choose or split paths, and arrows are the path from square to square. BPMN is a board for work.
+
+## 2. How It Works
+**Flow objects:**
+
+| Family | Shape | Meaning | Naming convention |
+|---|---|---|---|
+| Event | Circle: thin (start), double (intermediate), thick (end) | Something that happens | Noun plus past participle: ""Order received"" |
+| Activity | Rounded rectangle | Work to be done | Verb plus noun: ""Check credit"" |
+| Gateway | Diamond | Decision, split or merge | Question on exclusive gateway: ""Credit OK?"" |
+
+**Task types:** user task (a human uses a system), manual task, service task (system-only), send/receive task, script task, business rule task.
+
+**Gateways:**
+- **Exclusive (XOR)**: exactly one outgoing path chosen by condition.
+- **Parallel (AND)**: all outgoing paths run in parallel; join waits for all.
+- **Inclusive (OR)**: one or more paths depending on conditions.
+- **Event-based**: waits for the first of several events.
+
+**Flows:** sequence flow (solid arrow) within one pool; conditions on outgoing flows from gateways, with a default flow.
+
+**Rules of thumb:**
+1. Every process has at least one start and one end event.
+2. Every path should end in an end event.
+3. Use matching split and join gateways (an XOR split joins with an XOR merge, an AND split with an AND join).
+4. Label all gateway outputs with conditions.
+
+The BPMN 2.0 file is XML. A minimal process (checked for well-formedness and valid references with a script):
+
+```xml
+<process id=""orderToCash"" isExecutable=""false"">
+  <startEvent id=""start"" name=""Order received""/>
+  <userTask id=""checkCredit"" name=""Check credit""/>
+  <exclusiveGateway id=""gw1"" name=""Credit OK?""/>
+  <userTask id=""allocate"" name=""Allocate stock""/>
+  <endEvent id=""rejected"" name=""Order rejected""/>
+  <endEvent id=""done"" name=""Order ready""/>
+  <sequenceFlow id=""f1"" sourceRef=""start"" targetRef=""checkCredit""/>
+  <sequenceFlow id=""f2"" sourceRef=""checkCredit"" targetRef=""gw1""/>
+  <sequenceFlow id=""f3"" name=""Yes"" sourceRef=""gw1"" targetRef=""allocate""/>
+  <sequenceFlow id=""f4"" name=""No"" sourceRef=""gw1"" targetRef=""rejected""/>
+  <sequenceFlow id=""f5"" sourceRef=""allocate"" targetRef=""done""/>
+</process>
+```
+
+```mermaid
+flowchart LR
+    S((""Order received"")) --> A[""Check credit""]
+    A --> G{""Credit OK?""}
+    G -- ""Yes"" --> B[""Allocate stock""]
+    G -- ""No"" --> R((""Order rejected""))
+    B --> E((""Order ready""))
+```
+
+## 3. Worked Example
+Model: ""Prepare delivery"" at a Padma depot. After allocation, picking and printing the invoice can happen in parallel, but loading the truck needs both.
+
+1. Start event: ""Allocation confirmed"".
+2. Parallel split gateway (AND).
+3. Branch 1: ""Pick items"". Branch 2: ""Print invoice and challan"".
+4. Parallel join gateway (AND): continues only when both are complete.
+5. Task: ""Load truck"".
+6. End event: ""Delivery dispatched"".
+
+If you wrongly used an exclusive merge, the truck would be loaded twice (once after each branch). If you used an exclusive split, only one branch would run. The gateway choice is a business statement, not decoration.
+
+Quick check of the elapsed time: pick 40 minutes, print 10 minutes in parallel; elapsed = max(40, 10) = 40 minutes, not 50. Parallelism saves 10 minutes per delivery.
+
+## 4. Pitfalls
+- **Tasks named with nouns only** (""Credit""). Use verb plus noun so the action is clear.
+- **Mismatched gateways.** A parallel split with an exclusive merge deadlocks or duplicates; match them.
+- **Multiple start events without meaning.** Use one start unless there are genuinely separate triggers.
+- **Unlabeled decision branches.** Readers guess; label each condition.
+- **Modelling system clicks.** Keep tasks at a business level, not ""click save"".
+
+## 5. Try It
+Model: ""A refund request is checked. If the amount is under BDT 5,000 approve automatically; otherwise a manager approves. Then the refund is paid.""
+
+<details><summary>Answer</summary>
+
+Start ""Refund requested"", task ""Check request"", exclusive gateway ""Amount under 5,000?""; Yes to ""Auto approve"", No to ""Manager approves""; merge exclusive gateway; task ""Pay refund""; end ""Refund paid"".
+</details>
+
+## 6. Recall
+Q: What does a double-lined circle represent in BPMN?
+A: An intermediate event, something that happens during the process.
+
+Q: Exclusive versus parallel gateway?
+A: Exclusive chooses exactly one path; parallel starts all paths and the join waits for all.
+
+Q: How should activities be named?
+A: Verb plus noun, for example ""Check credit"".
+
+Q: What should every process have?
+A: At least one start event and an end event for each path."
+3,TOPIC,"Pools, Lanes and Message Flows",Showing who does what and how participants communicate,MUST,FALSE,"# Pools, Lanes and Message Flows
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Picture a relay race with swimming lanes labelled by runner. Each lane shows who carries the baton at which stage. A pool is a whole team's track; messages are notes passed between different teams.
+
+## 2. How It Works
+**Pool**: one participant (organisation or role at a high level), containing its own process. **Lane**: a subdivision of a pool for roles, departments or systems.
+
+**Sequence flow** stays inside a pool and cannot cross pool boundaries. **Message flow** (dashed arrow, open circle at origin) connects different pools and carries information (an order, an invoice, a confirmation).
+
+**Collaboration diagram:** two or more pools. The partner pool may be ""black box"" (collapsed, with no internal detail) when you do not control it, for example the customer or the bank.
+
+**Choosing lanes:**
+- Roles (order desk, warehouse picker) for as-is analysis.
+- Departments for cross-functional processes.
+- Systems (ERP, field app) to show automation.
+
+**Reading tips:** hand-offs happen when the sequence flow crosses a lane boundary. Hand-offs are where delays and errors accumulate, so count them.
+
+**Collaboration versus choreography.** A collaboration shows each participant's internal process. A choreography shows only the message exchange. Use choreography for contracts between organisations.
+
+$$\text{Hand-offs} = \text{number of sequence flows that cross lane boundaries}$$
+
+```mermaid
+flowchart LR
+    subgraph Pharmacy
+        P1((""Need stock"")) --> P2[""Place order""]
+        P6[""Receive goods and sign""]
+    end
+    subgraph Order desk
+        O1[""Check credit""] --> O2[""Confirm order""]
+    end
+    subgraph Warehouse
+        W1[""Pick and pack""] --> W2[""Dispatch""]
+    end
+    P2 -. ""Order message"" .-> O1
+    O2 --> W1
+    W2 -. ""Goods and challan"" .-> P6
+```
+
+## 3. Worked Example
+Hand-off count for Padma's as-is process, listing steps in order with the lane responsible:
+
+| Step | Lane |
+|---|---|
+| 1 Take phone order | Order desk |
+| 2 Write on paper | Order desk |
+| 3 Key into system | Order desk |
+| 4 Check credit by phone | Finance |
+| 5 Allocate stock | Warehouse |
+| 6 Print invoice | Order desk |
+| 7 Pick and pack | Warehouse |
+| 8 Deliver | Driver |
+
+Lane changes: 3 to 4 (Order desk to Finance), 4 to 5 (Finance to Warehouse), 5 to 6 (Warehouse to Order desk), 6 to 7 (Order desk to Warehouse), 7 to 8 (Warehouse to Driver) = 5 hand-offs across 8 steps. The redesign target is 2 hand-offs: system credit check (no hand-off) and automatic invoice at dispatch. Fewer hand-offs reduce waiting and transcription errors.
+
+## 4. Pitfalls
+- **Sequence flow between pools.** Illegal in BPMN; use message flow.
+- **Too many lanes.** Cluttered diagrams hide the story; combine small roles.
+- **Lanes for individuals.** People change jobs; use roles.
+- **Forgetting the customer pool.** Orders and deliveries begin and end with them.
+- **Showing internals of partners you do not control.** Use a collapsed pool.
+
+## 5. Try It
+Count the hand-offs for: clerk A creates a request; manager B approves; clerk A pays.
+
+<details><summary>Answer</summary>
+
+Two hand-offs: A to B and B back to A.
+</details>
+
+## 6. Recall
+Q: What connects two pools?
+A: Message flows (dashed arrows), not sequence flows.
+
+Q: What do lanes represent?
+A: Roles, departments or systems inside a participant's pool.
+
+Q: Why count hand-offs?
+A: Each lane change is a chance for delay and error.
+
+Q: When to use a collapsed pool?
+A: For a partner whose internal process you do not control or need."
+3,TOPIC,"Events in Depth: Timers, Messages, Errors and Boundaries","Modelling waiting, triggers, deadlines and exceptions",MUST,FALSE,"# Events in Depth: Timers, Messages, Errors and Boundaries
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Real life is full of ""if the parcel does not arrive in 3 days, call the courier"" and ""if the pharmacy phones to cancel, stop packing"". Events are how BPMN says ""something happens"" and ""wait until"". Boundary events are alarms attached to a task.
+
+## 2. How It Works
+**Event position:** start (begins process), intermediate (during process), end (finishes a path).
+
+**Event definitions** (the icon inside):
+
+| Icon | Meaning | Example |
+|---|---|---|
+| None | Plain | Start: ""Process begins"" |
+| Message | Receive or send a message | ""Order received"" |
+| Timer | At a time or after a duration | ""After 7 days"" |
+| Error | Technical or business failure | ""Payment failed"" |
+| Escalation | Notify upward but continue | ""Delay escalated"" |
+| Signal | Broadcast to many | ""Price list changed"" |
+| Conditional | When a condition becomes true | ""Stock below minimum"" |
+| Terminate | Ends the whole process | Fraud stop |
+
+**Throwing versus catching.** A catching event waits (start events, most intermediate); a throwing event sends (end message, intermediate throw).
+
+**Boundary events** attach to the border of an activity. Interrupting (solid double line): when it fires, the task is cancelled. Non-interrupting (dashed): the task continues and a parallel path starts.
+
+**Patterns:**
+- **Timeout**: timer boundary event on a waiting task, leading to reminders or escalation.
+- **Cancellation**: message boundary on ""Pick and pack"" for customer cancellation.
+- **Error handling**: error boundary on a service task, with compensation or manual path.
+
+**Event-based gateway** waits for the first of several events (customer payment versus 30-day timer).
+
+```mermaid
+flowchart LR
+    S((""Invoice issued"")) --> W{""Wait for first event""}
+    W -- ""Payment received"" --> P[""Reconcile payment""]
+    W -- ""30 days elapsed"" --> R[""Send reminder""]
+    R --> W
+    P --> E((""Invoice closed""))
+```
+
+## 3. Worked Example
+Collections at Padma Pharma (credit sale, due in 30 days).
+
+1. Start: ""Invoice issued"".
+2. Event-based gateway with two catches: message ""Payment received"" or timer ""30 days"".
+3. Timer path: ""Send reminder"", then another timer of 15 days, then ""Escalate to finance head"" (escalation, non-interrupting).
+4. Payment path: ""Reconcile payment"" then end ""Invoice closed"".
+
+Timeline calculation: invoice day 0, due day 30, reminder at day 30, escalation at day 45. If average payment arrives day 62 (DSO), the reminder and escalation each triggered for most invoices, a sign the reminder timing may be too late. Redesign: first reminder at day 25 (5 days before due), second at day 31. Moving the first reminder earlier is a single timer change on the diagram, which shows why timers belong in the model rather than in someone's memory.
+
+## 4. Pitfalls
+- **Using a task ""wait for payment"".** Waiting is an event, not work.
+- **Interrupting when you meant non-interrupting.** An escalation should not cancel the original task.
+- **Unhandled exceptions.** Add paths for failures and cancellations.
+- **Timer without a clear duration.** State the unit and the reference time.
+- **Overusing exotic events.** Use the few that readers understand.
+
+## 5. Try It
+Model: ""If the pharmacy does not accept the delivery within 2 hours, the driver calls the depot.""
+
+<details><summary>Answer</summary>
+
+Task ""Wait for acceptance"" with a timer boundary (2 hours, non-interrupting or interrupting) leading to ""Driver calls depot"".
+</details>
+
+## 6. Recall
+Q: Interrupting versus non-interrupting boundary event?
+A: Interrupting cancels the host task when it fires; non-interrupting starts a parallel path and lets the task continue.
+
+Q: What does an event-based gateway do?
+A: Waits for the first of several events and follows that path.
+
+Q: Which is a catching event?
+A: One that waits for a trigger, such as a message start event.
+
+Q: Why model a wait as an event?
+A: Waiting is not work; events show triggers and time clearly."
+2,MODULE,Structure and style,"Sub-processes, data and good modelling habits",SHOULD,,"# Structure and style
+
+**Shared analogy: a book with chapters.** A good book has a table of contents (high level) and chapters with detail. A process model works the same way: a short top-level story, with detail hidden in sub-processes, so readers can zoom in only where needed."
+3,TOPIC,"Sub-Processes, Call Activities and Loops",Managing complexity with hierarchy and repetition,SHOULD,FALSE,"# Sub-Processes, Call Activities and Loops
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A recipe says ""make the sauce"" in one line and gives the sauce method in its own box. If three recipes need the same sauce, you refer to one shared page instead of copying it. BPMN has the same idea: sub-processes hide detail and call activities reuse shared processes.
+
+## 2. How It Works
+| Element | What it is | Use |
+|---|---|---|
+| Embedded sub-process | A collapsed group of steps inside the parent | Organise detail |
+| Event sub-process | Sub-process triggered by an event inside a parent | Exception handling, cancellation |
+| Call activity | Calls a separate, reusable process | ""Credit check"" used by several processes |
+| Transaction sub-process | A group that completes together or compensates | Booking multi-part actions |
+| Ad-hoc sub-process | Tasks in any order | Knowledge work |
+
+**Repetition markers:**
+- **Loop**: repeat until a condition is met (retry delivery).
+- **Parallel multi-instance**: one instance per item at the same time (pick each order line).
+- **Sequential multi-instance**: one instance after another (approve each level in order).
+
+**Hierarchy guideline:** a diagram should fit on one page with 7 plus or minus 2 main elements. Level 1: value chain. Level 2: process. Level 3: sub-process detail.
+
+**Reuse**: build a library of call-activity processes (credit check, customer creation, approvals). Changing the shared process updates all callers.
+
+**Compensation**: a compensating task undoes completed work (credit note reverses an invoice), triggered by a compensation event, instead of pretending the work never happened.
+
+```mermaid
+flowchart TB
+    subgraph Parent[""Order fulfilment""]
+        A[""Confirm order""] --> B[""Pick order lines (multi-instance)""]
+        B --> C[""Dispatch""]
+    end
+    subgraph Shared[""Call activity: Credit check""]
+        S1[""Fetch exposure""] --> S2[""Compare with limit""]
+    end
+    A -. ""calls"" .-> S1
+```
+
+## 3. Worked Example
+Order fulfilment with 12 lines. Pick lines in parallel using two pickers.
+
+- Each line takes 4 minutes. Sequential: 12 x 4 = 48 minutes.
+- Parallel with 2 pickers: 12 / 2 = 6 lines each = 24 minutes.
+- The BPMN model uses a parallel multi-instance task ""Pick order line"" with collection ""order lines"". The completion condition: all instances finished.
+
+Credit check is a call activity: used by order entry, quotation and reorder processes. When finance changes the rule from ""exposure under limit"" to ""exposure plus order under limit and no overdue above 60 days"", they edit one process and all three callers inherit it. For the picking time, 24 minutes versus 48 saves 24 minutes per order; at 900 orders a day that is only available if the lines are split across a team, so the improvement assumption depends on labour availability, which the BA records as an assumption.
+
+## 4. Pitfalls
+- **Copy-pasting shared steps.** Updates diverge; use call activities.
+- **Deeply nested sub-processes.** Readers get lost; limit to three levels.
+- **Parallel multi-instance for tasks that must be sequenced.** Order matters in approvals; use sequential.
+- **Hiding critical paths in collapsed sub-processes.** Show decisions at the right level.
+- **No exception sub-process.** Cancellations and failures need a home.
+
+## 5. Try It
+Model: ""Each invoice line is checked for correct VAT; when all lines are checked, the invoice is posted.""
+
+<details><summary>Answer</summary>
+
+Parallel multi-instance task ""Check VAT of line"", then a task ""Post invoice"" after all instances finish.
+</details>
+
+## 6. Recall
+Q: Embedded sub-process versus call activity?
+A: An embedded sub-process is part of its parent; a call activity invokes a separate reusable process.
+
+Q: When use sequential multi-instance?
+A: When items must be handled one after another, such as multi-level approvals.
+
+Q: What does a compensation task do?
+A: Reverses the effect of completed work, such as issuing a credit note.
+
+Q: How many hierarchy levels are advisable?
+A: About three; deeper nesting confuses readers."
+3,TOPIC,"Data, Artefacts and Business Rules in BPMN","Documents, data stores, annotations and decision tasks",SHOULD,FALSE,"# Data, Artefacts and Business Rules in BPMN
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A recipe lists the steps but also the ingredients and where they are stored. In BPMN, steps are flow objects and the ""ingredients"" are data objects and stores that show which information goes in or out.
+
+## 2. How It Works
+**Data elements:**
+- **Data object**: a document or information used in a process instance (order, invoice).
+- **Data store**: persistent storage outside the instance (ERP database, customer file).
+- **Data input and output**: process-level inputs and outputs.
+- Dotted **data associations** connect tasks to data.
+
+**Artefacts:** text annotations (comments), groups (visual grouping, no semantics).
+
+**Business rules and decisions.** A **business rule task** invokes a decision. DMN (Decision Model and Notation, another OMG standard) describes decision tables. Keep rules out of the flow: the diagram says ""Determine discount"", the table says how.
+
+**Decision table anatomy (DMN hit policy ""first"" or ""unique""):**
+
+| Customer class | Order value (BDT) | Discount |
+|---|---|---|
+| A | 100,000 or more | 4 percent |
+| A | under 100,000 | 2 percent |
+| B | 100,000 or more | 2 percent |
+| B | under 100,000 | 0 percent |
+| C | any | 0 percent |
+
+**Why separate rules?** Rules change faster than process flow; business people can maintain a table; tests can cover every row.
+
+**Documentation properties:** name, owner, version, purpose, trigger, inputs, outputs, KPIs, systems, regulations. Store them with the model.
+
+```mermaid
+flowchart LR
+    T1[""Enter order""] --> T2[""Determine discount (business rule)""]
+    T2 --> T3[""Confirm order""]
+    D1[(""Customer master"")] -.-> T2
+    D2[""Order document""] -.-> T1
+    N[""Rule table owned by Sales head""] -.- T2
+```
+
+## 3. Worked Example
+Test the decision table from the previous section as code (run and output verified):
+
+```python
+def discount(cls, value):
+    if cls == ""A"": return 4 if value >= 100000 else 2
+    if cls == ""B"": return 2 if value >= 100000 else 0
+    return 0
+
+cases = [(""A"", 150000), (""A"", 90000), (""B"", 100000), (""B"", 50000), (""C"", 500000)]
+for c, v in cases:
+    print(c, v, discount(c, v))
+```
+
+```
+A 150000 4
+A 90000 2
+B 100000 2
+B 50000 0
+C 500000 0
+```
+
+Each test row corresponds to a table row: a BA can send this to the developer as the acceptance data. A boundary case (B at exactly 100,000) shows the ""or more"" interpretation; the table must say clearly whether 100,000 belongs to the upper band. Cost: an order of BDT 150,000 for class A gets 4 percent, which is BDT 6,000 discount.
+
+## 4. Pitfalls
+- **Rules buried in gateway labels.** Complex decisions cannot be tested; use a table.
+- **Overlapping or gapped rows.** Check the table covers every case once.
+- **Data objects on everything.** Show only data that matters to understanding.
+- **No rule owner.** Changes stall; name an owner.
+- **Annotations that restate the labels.** Add only new information.
+
+## 5. Try It
+Add a row so that class A customers with order value over 500,000 get 6 percent, and say what else must change.
+
+<details><summary>Answer</summary>
+
+Split the A rows into three bands: under 100,000: 2; 100,000 to 500,000: 4; over 500,000: 6. The upper bound of the middle band must be stated unambiguously; update tests.
+</details>
+
+## 6. Recall
+Q: What is the difference between a data object and a data store?
+A: A data object exists within a process instance; a data store persists beyond it.
+
+Q: Why use decision tables for rules?
+A: They are testable, readable by business people and easy to change without redrawing the process.
+
+Q: What does DMN stand for?
+A: Decision Model and Notation.
+
+Q: What must a decision table avoid?
+A: Overlapping rows and uncovered cases."
+3,TOPIC,BPMN Modelling Style and the As-Is Order-to-Cash Model,"Conventions for readable diagrams, applied to Padma Pharma",MUST,FALSE,"# BPMN Modelling Style and the As-Is Order-to-Cash Model
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A well-written map has a legend, uses the same symbols everywhere, and does not try to show every footpath. Style rules make a BPMN diagram readable by someone who was not in the room.
+
+## 2. How It Works
+**Style conventions:**
+- Model left to right; keep the main (happy) path straight.
+- Name tasks verb plus noun; events as state; gateways as questions.
+- One start event; explicit end events with meaning.
+- Keep lines from crossing; align elements.
+- Limit one diagram to about 15 to 20 elements; use sub-processes.
+- No ""spaghetti"": long return flows should become loops or sub-processes.
+- Consistent level of detail across the diagram.
+- Colour only to carry meaning (for example, pain points in red), with a legend.
+
+**Modelling steps for as-is:**
+1. Define the trigger, outcome, boundaries and owner.
+2. Interview people at different lanes; validate by walking through the diagram with them (""Is this how it really happens?"").
+3. Model the happy path first, then exceptions.
+4. Annotate with times, volumes and pain points.
+5. Validate with a second group; version and baseline.
+
+**Metrics to record per step:** processing time, waiting time, volume, error rate, system used.
+
+$$\text{Process efficiency} = \frac{\text{value-adding time}}{\text{total elapsed time}}$$
+
+**Process documentation sheet:** name, owner, purpose, trigger, inputs, outputs, KPIs, systems, regulations, pain points, version.
+
+```mermaid
+flowchart LR
+    S((""Order by phone"")) --> A[""Record on paper""]
+    A --> B[""Key into system""]
+    B --> C[""Check credit by phone""]
+    C --> D{""Credit OK?""}
+    D -- ""No"" --> X((""Order held""))
+    D -- ""Yes"" --> E[""Allocate stock""]
+    E --> F[""Print invoice""]
+    F --> G[""Pick and pack""]
+    G --> H[""Deliver""]
+    H --> I((""Delivered""))
+```
+
+## 3. Worked Example
+As-is annotations for Padma's happy path (minutes of work time, elapsed waiting in minutes):
+
+| Step | Work | Wait before |
+|---|---|---|
+| Record on paper | 3 | 0 |
+| Key into system | 4 | 60 |
+| Check credit by phone | 5 | 120 |
+| Allocate stock | 3 | 180 |
+| Print invoice | 2 | 90 |
+| Pick and pack | 25 | 240 |
+| Deliver | 90 | 1,500 |
+
+Total work: 3 + 4 + 5 + 3 + 2 + 25 + 90 = 132 minutes. Total wait: 0 + 60 + 120 + 180 + 90 + 240 + 1,500 = 2,190 minutes. Elapsed: 132 + 2,190 = 2,322 minutes, about 38.7 hours (consistent with a typical 1.6-day average elapsed within business hours; the 3.2-day overall average includes exceptions and weekends). Efficiency = 132 / 2,322 = 5.7 percent. Pain points marked red: paper recording, phone credit check, and the 1,500-minute wait before delivery (batching trucks).
+
+## 4. Pitfalls
+- **Modelling the ideal rather than the real.** As-is must include the workarounds, or the redesign misses the real problems.
+- **Skipping validation.** Walk through the diagram with the people who do the work.
+- **Models too big to read.** Split with sub-processes.
+- **No metrics.** Without times and volumes you cannot prove improvement.
+- **Different detail across lanes.** It misleads about where effort lies.
+
+## 5. Try It
+Add one exception path to the as-is diagram: stock not available for an item.
+
+<details><summary>Answer</summary>
+
+After ""Allocate stock"" add a gateway ""All lines available?""; No leads to ""Offer substitute or backorder"" and back to confirmation; Yes continues.
+</details>
+
+## 6. Recall
+Q: What is process efficiency?
+A: Value-adding time divided by total elapsed time.
+
+Q: Why model the happy path first?
+A: It gives a stable spine; exceptions are then added without confusion.
+
+Q: What should be annotated on an as-is model?
+A: Times, volumes, errors and pain points per step.
+
+Q: How can a reviewer validate an as-is model?
+A: By walking through it with the people who actually perform the work."
+1,MODULE,Phase 3 - Business Process Reengineering,"Measuring a process, finding root causes and redesigning it",MUST,,"# Phase 3: Business Process Reengineering
+
+Business process reengineering (BPR) asks a blunt question: if we designed this process today, from scratch, with the technology we have, what would it look like? The aim is large improvement, not polishing. Hammer and Champy popularised the idea in the 1990s; modern practice blends it with Lean and continuous improvement because pure ""start over"" projects often fail.
+
+This phase measures the as-is, finds causes, applies redesign principles, models and tests the to-be, and plans the change.
+
+```mermaid
+flowchart LR
+    A[""Measure as-is""] --> B[""Find root causes""]
+    B --> C[""Redesign principles""]
+    C --> D[""Model and simulate to-be""]
+    D --> E[""Implement and track benefits""]
+```
+
+**Prerequisites:** Phases 1 and 2 (the as-is model of Padma Pharma)."
+2,MODULE,Analyse,Metrics and root causes,MUST,,"# Analyse
+
+**Shared analogy: a doctor reading test results.** You do not operate until you have measurements and a diagnosis. Process metrics are the blood tests; root-cause analysis is the diagnosis."
+3,TOPIC,Process Performance Metrics and Waste,"Cycle time, throughput, work in progress and value-added analysis",MUST,FALSE,"# Process Performance Metrics and Waste
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A supermarket queue has three numbers: how fast people leave (throughput), how long each person waits (cycle time), and how many are standing in line (work in progress). They are linked: a long line with the same exit rate means a longer wait. Business processes obey the same law.
+
+## 2. How It Works
+**Core measures:**
+
+| Measure | Meaning | Example |
+|---|---|---|
+| Cycle time | Elapsed time from start to end of one item | Order to delivery |
+| Processing (touch) time | Time someone is actually working | 132 minutes |
+| Waiting time | Cycle time minus processing time | 2,190 minutes |
+| Throughput | Items completed per period | 900 orders a day |
+| Work in progress (WIP) | Items started but not finished | Orders in process |
+| First-pass yield | Items right the first time | 94 percent |
+| Cost per transaction | Total cost divided by volume | BDT per order |
+
+**Little's law** connects them for a stable process:
+
+$$\text{WIP} = \text{Throughput} \times \text{Cycle time}$$
+
+**Lean waste categories** (often remembered as TIMWOODS): transport, inventory, motion, waiting, over-production, over-processing, defects, skills unused. In office processes the biggest are waiting, rework (defects) and over-processing (extra approvals).
+
+**Value-added analysis:** classify every step as value-adding (the customer would pay for it), business-value-adding (necessary for compliance or control) or non-value-adding (delay, rework, checking the checker). Aim to remove the third, minimise the second.
+
+**Metric hygiene:** use time-stamped data from the system where possible; sample at least 30 cases for manual times; separate average from the long tail (use median and 90th percentile).
+
+```mermaid
+pie title Where order time goes (as-is, minutes)
+    ""Work"" : 132
+    ""Waiting"" : 2190
+```
+
+## 3. Worked Example
+Padma Pharma: throughput 900 orders a day, cycle time 3.2 days.
+
+WIP = 900 x 3.2 = 2,880 orders in process at any time. If cycle time falls to 1.5 days with the same throughput, WIP = 900 x 1.5 = 1,350. That is 1,530 fewer orders being chased, queried and stored in people's heads.
+
+Value classification of the as-is steps (minutes of work):
+
+| Step | Work | Class |
+|---|---|---|
+| Record on paper | 3 | Non-value (re-keying later) |
+| Key into system | 4 | Business-value |
+| Check credit by phone | 5 | Business-value (control) |
+| Allocate stock | 3 | Business-value |
+| Print invoice | 2 | Business-value |
+| Pick and pack | 25 | Value-adding |
+| Deliver | 90 | Value-adding |
+
+Value-adding: 25 + 90 = 115 of 132 minutes (87 percent of work time) but only 115 / 2,322 = 5.0 percent of elapsed time. The problem is waiting, not working. First-pass yield for invoices: 94 percent (since 6 percent have errors).
+
+## 4. Pitfalls
+- **Optimising working time only.** Waiting dominates; attack queues and hand-offs.
+- **Averages hiding the tail.** A few very late orders drive complaints; show percentiles.
+- **Measuring what is easy.** Pick metrics tied to customer outcomes.
+- **Treating control steps as waste.** Compliance steps are business-value; automate rather than delete.
+- **Mixing different order types.** Cold items, credit and cash orders differ; segment.
+
+## 5. Try It
+Throughput is 40 cases a day and WIP is 120 cases. What is the cycle time?
+
+<details><summary>Answer</summary>
+
+Cycle time = WIP / throughput = 120 / 40 = 3 days.
+</details>
+
+## 6. Recall
+Q: State Little's law.
+A: WIP equals throughput times cycle time.
+
+Q: What is first-pass yield?
+A: The share of items completed correctly the first time, without rework.
+
+Q: Which waste is usually largest in office processes?
+A: Waiting, along with rework and over-processing.
+
+Q: Why show percentiles as well as averages?
+A: Averages hide the long tail of very late items."
+3,TOPIC,"Root Cause Analysis: Five Whys, Fishbone and Pareto",Finding what really causes the pain,MUST,FALSE,"# Root Cause Analysis: Five Whys, Fishbone and Pareto
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+If a tap drips, wiping the floor fixes the symptom for an hour. The cause is a worn washer. Root cause analysis keeps asking ""why"" until you reach the washer, then counts which causes matter most so you fix the big ones first.
+
+## 2. How It Works
+**Five Whys:** ask why repeatedly (usually three to five times) until the answer is a cause you can act on, not a person to blame. It works for single failures; for complex problems use several chains.
+
+**Fishbone (Ishikawa) diagram:** the problem at the head; bones for categories of causes. For processes: People, Process, Systems, Data, Policy, Environment. Brainstorm causes into the bones.
+
+**Pareto analysis:** count occurrences by cause, sort descending, compute cumulative percentage. Typically a few causes account for most defects (the 80/20 pattern, not a law).
+
+**Process of RCA:**
+1. Define the problem with data (what, where, how often).
+2. Collect examples (at least 30 to 50 cases).
+3. Generate causes (fishbone), test them with data.
+4. Quantify by Pareto.
+5. Verify the cause (if fixed, does the problem go away?).
+6. Choose countermeasures.
+
+**Beware correlation:** two things moving together do not prove cause; test with a change or by looking at cases without the supposed cause.
+
+```mermaid
+mindmap
+  root((Invoice errors 6 percent))
+    People
+      Rushed order desk
+      No training on bonus rules
+    Process
+      Paper then re-key
+      No second check
+    Systems
+      Prices in Excel
+      No bonus field
+    Data
+      Old price lists
+      Duplicate customers
+```
+
+## 3. Worked Example
+Five Whys on ""wrong price on invoice"":
+1. Why was the price wrong? The clerk typed an old price.
+2. Why? The clerk used last month's Excel price list.
+3. Why? The ERP price list is not maintained; Excel is easier.
+4. Why? Updating the ERP price list needs three approvals and takes 2 weeks.
+5. Why? No fast path for routine price updates. Root cause: price governance.
+
+Pareto on a sample of 500 invoice errors (counts), verified by calculation:
+
+| Cause | Count | Share | Cumulative |
+|---|---|---|---|
+| Wrong price | 190 | 38 percent | 38 percent |
+| Wrong quantity | 120 | 24 percent | 62 percent |
+| Bonus not applied | 90 | 18 percent | 80 percent |
+| Wrong batch | 60 | 12 percent | 92 percent |
+| Other | 40 | 8 percent | 100 percent |
+
+The first three causes are 80 percent of errors. A single price list owned by Sales with a fast approval path, plus a bonus field in order entry, addresses 56 percent (wrong price and bonus) immediately. Quantity errors (24 percent) point to re-keying, solved by capturing orders once at source.
+
+## 4. Pitfalls
+- **Stopping at ""human error"".** Ask why the system allowed the error.
+- **Blaming individuals.** The goal is a fixable cause in the process.
+- **Brainstorming without data.** Test causes with counts.
+- **Pareto on too few cases.** Collect enough to be representative.
+- **Fixing the smallest bar first.** Start with the largest effect for the least effort.
+
+## 5. Try It
+Run a Five Whys for ""delivery arrived after the pharmacy closed"".
+
+<details><summary>Answer</summary>
+
+Example chain: truck left late; loading finished late; picking started late; allocation was delayed; credit approval by phone queue. Root cause: manual credit approvals; countermeasure: automatic credit check.
+</details>
+
+## 6. Recall
+Q: What is the Pareto principle in analysis?
+A: A small number of causes usually account for most of the defects.
+
+Q: What are common fishbone categories for processes?
+A: People, process, systems, data, policy, environment.
+
+Q: When to stop asking why?
+A: When the answer is a cause you can act on in the process.
+
+Q: Why quantify causes?
+A: To prioritise fixes by effect, not by opinion."
+2,MODULE,Redesign,"Principles, to-be design and tests of the new process",MUST,,"# Redesign
+
+**Shared analogy: redesigning a kitchen.** You do not repaint the old layout. You watch how the cook moves, notice the fridge is far from the stove, and rebuild the workflow so ingredients come to the cook, not the other way round."
+3,TOPIC,BPR Principles and Redesign Heuristics,"Eliminate, simplify, integrate, automate and rethink the process",MUST,FALSE,"# BPR Principles and Redesign Heuristics
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+When redesigning a school timetable you ask: can we drop a class (eliminate), merge two similar classes (combine), move something to the same room (reduce travel), or use a bell instead of a person to announce changes (automate)? Redesign heuristics are those questions for processes.
+
+## 2. How It Works
+**The ESIA checklist** (a common summary, here with an extra R):
+- **Eliminate**: remove steps that add no value (duplicate data entry, approvals that never reject).
+- **Simplify**: fewer forms, rules, exceptions.
+- **Integrate**: connect systems and roles so data is captured once; empower one person to complete the case (""case worker"").
+- **Automate**: rules, calculations, notifications, document generation.
+- **Rethink**: change the order, location or policy (do it at the customer's place, in parallel, at source).
+
+**Heuristics from the BPR literature (paraphrased):**
+1. Capture data once, at the source.
+2. Do tasks in parallel instead of in sequence.
+3. Decision points where the work is done (decentralise decisions; central rules).
+4. Reduce hand-offs and checks; build quality in.
+5. Offer a single point of contact for the customer.
+6. Handle exceptions separately from the standard flow (straight-through processing for the 80 percent).
+7. Use technology to enable, not to copy the old process.
+
+**Redesign alternatives** are compared on benefit, cost, risk, time and fit. Tools: weighted scoring, pilot.
+
+**Risk of BPR:** large upheaval, resistance, loss of tacit knowledge, over-promising. Many organisations prefer incremental redesign or staged waves with pilots.
+
+**Rule: automate after simplifying.** Automating a bad process makes errors faster.
+
+```mermaid
+flowchart TD
+    AS[""As-is step list""] --> Q1{""Adds value or required by control?""}
+    Q1 -- ""No"" --> EL[""Eliminate""]
+    Q1 -- ""Yes"" --> Q2{""Can it be simpler?""}
+    Q2 -- ""Yes"" --> SI[""Simplify""]
+    Q2 -- ""No"" --> Q3{""Rule-based and repeatable?""}
+    Q3 -- ""Yes"" --> AU[""Automate""]
+    Q3 -- ""No"" --> KP[""Keep with a clear owner""]
+```
+
+## 3. Worked Example
+Applying the checklist to Padma's as-is steps:
+
+| As-is step | Idea | To-be |
+|---|---|---|
+| Record on paper | Eliminate | Order captured once in app or by order desk screen |
+| Key into system | Integrate | Pharmacy app and rep tablet write directly to ERP |
+| Check credit by phone | Automate | Automatic credit check on order entry; exceptions to finance |
+| Allocate stock | Automate | FEFO allocation by the system |
+| Print invoice | Automate and rethink | Invoice generated at dispatch (no clerk) |
+| Pick and pack | Keep | Pick list sorted by location |
+| Deliver | Rethink | Route planning, pharmacy signs on a tablet |
+
+Effect on steps: 7 as-is steps become 5 (record and key merge; print becomes automatic). Hand-offs fall from 5 to 2 (Order system to Warehouse; Warehouse to Driver), the credit exception path only affects about 10 percent of orders (assumed from sample), so 90 percent of orders flow straight through without manual touch. Expected manual touch per order falls from 132 minutes to about 40 (pick and pack 25, a quick check 5, delivery handled separately in driver time). The number 40 is an estimate to validate in the pilot.
+
+## 4. Pitfalls
+- **Automating the old process.** Redesign first, then automate.
+- **Designing without the front line.** Include the people who do the work in workshops.
+- **Over-redesign (big bang).** Pilot in one depot and measure.
+- **Removing controls with the waste.** Keep necessary controls, make them automatic.
+- **No ownership of the new process.** Appoint a process owner with authority.
+
+## 5. Try It
+Apply ESIA to a process ""expense claim approved by three managers sequentially"".
+
+<details><summary>Answer</summary>
+
+Eliminate the third approval (never rejects), simplify the form, integrate with the accounting system, automate approvals under a limit; rethink: approve in parallel.
+</details>
+
+## 6. Recall
+Q: What do the letters ESIA stand for here?
+A: Eliminate, simplify, integrate, automate (with rethink as an additional prompt).
+
+Q: What should come first, simplify or automate?
+A: Simplify first; automating a bad process just makes errors faster.
+
+Q: What is straight-through processing?
+A: Handling standard cases end to end without manual intervention, with exceptions routed separately.
+
+Q: Why pilot a redesign?
+A: To test assumptions and measure real effects before wide rollout."
+3,TOPIC,To-Be Process Design and Simulation,Modelling the new process and estimating its performance,SHOULD,FALSE,"# To-Be Process Design and Simulation
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+Before moving the walls in a restaurant, you simulate how waiters will walk. A simulation of a process runs many imaginary orders through the new design and shows where queues will form, before anyone spends money.
+
+## 2. How It Works
+**To-be model**: the same notation as the as-is, with new tasks, roles and systems, plus exceptions. Keep a traceability link from each as-is pain point to the design change that addresses it.
+
+**Simulation inputs:** arrival rate, processing time distribution per task, resource counts and calendars, probabilities at gateways (for example 10 percent credit exceptions), cost per resource.
+
+**Simulation outputs:** average and 90th percentile cycle time, resource utilisation, queue lengths, bottlenecks, cost per case.
+
+**Quick capacity calculation (without a tool):**
+
+$$\text{Resources needed} = \frac{\text{arrivals per day} \times \text{minutes per case}}{\text{available minutes per resource} \times \text{target utilisation}}$$
+
+Utilisation above about 85 percent makes queues grow quickly; keep headroom for variation.
+
+**What-if scenarios:** (a) volume rises 20 percent; (b) 40 percent of orders arrive by app; (c) credit exceptions double. Compare outcomes.
+
+**Validation of the model**: replay the as-is parameters and check the simulator reproduces known measures (within about 10 percent); only then trust the to-be results.
+
+**Pilot as real simulation:** run the to-be in one depot for 4 to 6 weeks, compare KPIs with a control depot.
+
+```mermaid
+flowchart LR
+    ORD[""Orders: app, rep, call""] --> ENT[""Order entry (single screen)""]
+    ENT --> AUTO{""Credit and stock automatic OK?""}
+    AUTO -- ""About 90 percent"" --> PICK[""Pick and pack""]
+    AUTO -- ""About 10 percent"" --> EXC[""Exception desk""]
+    EXC --> PICK
+    PICK --> DEL[""Deliver and e-sign""]
+    DEL --> INV[""Invoice posted""]
+```
+
+## 3. Worked Example
+Order-entry capacity at Padma Pharma (900 orders a day, 4 minutes to key an order, 8 working hours = 480 minutes per clerk, target utilisation 85 percent).
+
+As-is: all orders keyed. 900 x 4 = 3,600 minutes. Clerks = 3,600 / (480 x 0.85) = 3,600 / 408 = 8.82, so 9 clerks.
+
+To-be scenario: 40 percent of orders arrive by app (no keying), exception handling adds 5 minutes for 10 percent of orders:
+- Keyed orders: 540 x 4 = 2,160 minutes.
+- Exceptions: 90 x 5 = 450 minutes.
+- Total 2,610 minutes. Clerks = 2,610 / 408 = 6.4, so 7 clerks.
+
+If app share reaches 70 percent: keyed 270 x 4 = 1,080; exceptions 450; total 1,530; clerks = 3.75, so 4. The model shows the staffing implication of adoption speed; reassignment and retraining are part of the change plan, and the number of clerks affected (up to 5) must be handled honestly with HR.
+
+## 4. Pitfalls
+- **Using averages only.** Variation creates queues; model distributions where tools allow.
+- **Assuming 100 percent utilisation.** Plan 80 to 85 percent.
+- **Untested probabilities.** The 10 percent exception rate must be checked on data.
+- **Simulating without validating the baseline.** Reproduce the as-is first.
+- **Hiding people effects.** Staff changes belong in the business case and change plan.
+
+## 5. Try It
+With 600 orders a day, 3 minutes each, 480 minute shifts and 80 percent utilisation, how many staff?
+
+<details><summary>Answer</summary>
+
+600 x 3 = 1,800 minutes; 480 x 0.8 = 384; 1,800 / 384 = 4.69, so 5 staff.
+</details>
+
+## 6. Recall
+Q: What inputs does a process simulation need?
+A: Arrival rate, task times, resources and calendars, and gateway probabilities.
+
+Q: Why avoid 100 percent utilisation?
+A: Queues and waiting grow sharply as utilisation approaches 100 percent.
+
+Q: How do you validate a simulation model?
+A: Reproduce the measured as-is performance before trusting to-be results.
+
+Q: What is a pilot?
+A: A limited real run of the new process, compared with a control, to measure actual effects."
+3,TOPIC,"Implementing BPR: Change, Benefits and Continuous Improvement","Rollout, resistance, benefit tracking and keeping gains",SHOULD,FALSE,"# Implementing BPR: Change, Benefits and Continuous Improvement
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A new road layout works only if drivers learn it, signs are put up, and someone checks accidents have dropped. After going live, the road still needs maintenance. Process change is the same: design is one third; adoption and follow-through are the rest.
+
+## 2. How It Works
+**Implementation steps:**
+1. Confirm the to-be and the business case with the sponsor.
+2. Plan the rollout: pilot depot, then waves.
+3. Prepare people: role changes, training, new KPIs and incentives aligned to the new process.
+4. Prepare systems and documents: procedures, work instructions, forms.
+5. Go live with support (floor walkers, hotline).
+6. Measure, compare with baseline, adjust.
+7. Hand over to the process owner for continuous improvement.
+
+**Change levers:** sponsorship, clear ""why"", involvement of staff in design, quick wins, training, and consequences (old paths closed). A model such as ADKAR or Kotter can structure the change (verify current terminology of any model you cite).
+
+**Resistance:** treat as information. Typical causes: job fear, loss of control, extra work, no trust. Respond with honest messages, retraining paths, and by involving sceptics as testers.
+
+**Benefit tracking:** baseline, target, measurement method, owner, date, realised value. Report monthly for a year. Benefits not tracked are not delivered.
+
+**Sustain:** process owner reviews KPIs; PDCA cycles (plan, do, check, act); a lightweight improvement backlog; audits of compliance with the new procedure. Define a **control chart** or threshold to detect drift.
+
+$$\text{Benefit realisation} = \frac{\text{achieved improvement}}{\text{targeted improvement}} \times 100$$
+
+```mermaid
+timeline
+    title Padma Pharma redesign rollout
+    Month 1 : Design signed off : Pilot depot prepared
+    Month 2 : Pilot in Dhaka depot : Measure vs control
+    Month 4 : Wave 1 depots (2)
+    Month 6 : Wave 2 depots (3)
+    Month 9 : Hand over to process owner
+```
+
+## 3. Worked Example
+KPI tracker after the pilot (Dhaka depot), against baseline and target:
+
+| KPI | Baseline | Target | Month 2 actual | Realisation |
+|---|---|---|---|---|
+| Order-to-delivery (days) | 3.2 | 1.5 | 2.1 | (3.2 - 2.1) / (3.2 - 1.5) = 1.1 / 1.7 = 65 percent |
+| Invoice error rate | 6 percent | 2 percent | 3 percent | 3 / 4 = 75 percent |
+| DSO (days) | 62 | 45 | 58 | 4 / 17 = 24 percent |
+
+DSO moves slowly because it depends on customer payment behaviour and collection process changes that come later (reminders at day 25). The BA reports honestly: 2 of 3 KPIs are on track; DSO needs the collections redesign in Wave 1. The sponsor approves expanding the pilot while adding the collection reminders.
+
+## 4. Pitfalls
+- **Declaring victory at go-live.** Measure for months; benefits fade without ownership.
+- **New KPIs that conflict with old incentives.** Align targets, or staff revert.
+- **No fallback during pilot.** Keep a documented fallback for critical failures.
+- **Hiding job impacts.** Mistrust grows; be honest and offer retraining.
+- **Process owner without authority.** Give budget and decision rights.
+
+## 5. Try It
+Compute benefit realisation for a KPI: baseline 6 percent, target 2 percent, actual 3.5 percent.
+
+<details><summary>Answer</summary>
+
+(6 - 3.5) / (6 - 2) = 2.5 / 4 = 62.5 percent.
+</details>
+
+## 6. Recall
+Q: What is the purpose of a pilot rollout?
+A: To test the redesign on a small scale and learn before wider deployment.
+
+Q: How is benefit realisation calculated?
+A: Achieved improvement divided by targeted improvement, as a percentage.
+
+Q: Who maintains the process after the project?
+A: The process owner, using KPIs and PDCA improvement cycles.
+
+Q: How should resistance be treated?
+A: As information about concerns that can be addressed."
+1,MODULE,Phase 4 - Requirements Engineering,"Finding, writing, modelling, prioritising and controlling requirements",MUST,,"# Phase 4: Requirements Engineering
+
+A requirement is a statement of what the solution must do or be so that the business gets its outcome. Most project overruns trace back to requirements that were missing, ambiguous, conflicting or changed without control. Requirements engineering is the discipline that prevents this.
+
+```mermaid
+flowchart LR
+    A[""Elicit""] --> B[""Document""]
+    B --> C[""Analyse and model""]
+    C --> D[""Prioritise""]
+    D --> E[""Validate""]
+    E --> F[""Trace and manage change""]
+```
+
+**Prerequisites:** Phases 1 to 3. The running example is the Padma Pharma order-to-cash to-be process."
+2,MODULE,Elicitation and writing,Getting requirements out of people and onto paper,MUST,,"# Elicitation and writing
+
+**Shared analogy: a tailor taking measurements.** Customers rarely know their measurements; the tailor asks questions, measures, shows fabric samples, and checks the first fitting. Requirements work the same way: you cannot only ask ""what do you want?""."
+3,TOPIC,Elicitation Techniques,"Interviews, workshops, observation, documents, prototypes and surveys",MUST,FALSE,"# Elicitation Techniques
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+To learn how a kitchen really works, you can ask the chef (interview), watch for a day (observation), read the recipe book (document analysis), try a mock dish (prototype), or ask all the customers what they like (survey). Each gives something different; good analysts mix them.
+
+## 2. How It Works
+| Technique | Best for | Strength | Weakness |
+|---|---|---|---|
+| Interview | Deep detail from an individual | Rich, flexible | Time; individual bias |
+| Workshop | Agreement across groups, process design | Fast consensus | Dominant voices |
+| Observation (shadowing) | Real behaviour, workarounds | Reveals what people forget to say | Slow; people behave differently when watched |
+| Document analysis | Rules, forms, reports, regulations | Objective | Documents may be outdated |
+| Prototype / mock-up | Screens, user experience | Concrete feedback | May set wrong expectations |
+| Survey | Many users, simple questions | Scale | Shallow |
+| Data analysis | Volumes, error patterns | Evidence | Needs data access |
+| Reverse engineering | Legacy system rules | Finds hidden logic | Costly |
+
+**Preparing an interview:** goal, interviewee role, question list (open first, then probing), how you will record, how to confirm afterward. Ask for examples (""Walk me through the last order that went wrong"").
+
+**Question types:** open (why, how), closed (how many), probing (what happens next?), reflective (so you are saying...?). Avoid leading questions.
+
+**Facilitating workshops:** agenda, ground rules, visible model on a wall, parking lot for off-topic items, decisions captured with owner.
+
+**Triangulate:** confirm every important requirement from at least two sources.
+
+**Tacit knowledge:** people cannot always articulate rules they follow by habit; observation and scenario walk-throughs reveal them.
+
+**Recording and confirming:** write up within 24 hours; send a summary for correction.
+
+```mermaid
+flowchart TD
+    Q[""What do I need to learn?""] --> A{""Detail from one person?""}
+    A -- ""Yes"" --> I[""Interview""]
+    A -- ""No"" --> B{""Many roles to align?""}
+    B -- ""Yes"" --> W[""Workshop""]
+    B -- ""No"" --> C{""Need actual behaviour?""}
+    C -- ""Yes"" --> O[""Observation""]
+    C -- ""No"" --> D[""Documents or data analysis""]
+```
+
+## 3. Worked Example
+BA plan for the Padma Pharma order desk:
+
+| Day | Technique | Output |
+|---|---|---|
+| 1 | Document analysis of 50 invoices with errors | Error categories (price, quantity, bonus) |
+| 2 | Shadowing at order desk (4 hours) | Discovery: reps phone in ""usual order"" with no quantities |
+| 3 | Interviews: 3 clerks, finance head, depot manager | Rules: credit hold above 60 days overdue |
+| 5 | Workshop with order desk, finance, sales | To-be order flow, 14 requirement candidates |
+| 7 | Prototype of order screen, tested by 5 clerks | 6 changes (e.g. show last 3 orders) |
+
+Insight from shadowing: the ""usual order"" case accounts for about 30 percent of phone orders. No interview mentioned it; it became the requirement ""repeat last order with edits"". Cost of this day: 4 hours; value: a feature that saves 1.5 minutes on 270 orders a day, which is 405 minutes (6.75 hours) of clerk time daily.
+
+## 4. Pitfalls
+- **Only interviewing managers.** Operators know the actual process.
+- **Leading questions.** ""Wouldn't a mobile app be better?"" suggests the answer; ask neutral questions.
+- **One workshop with everyone.** Small groups first, then combine.
+- **No follow-up summary.** Misunderstandings persist; send notes.
+- **Believing the first answer.** Probe and check with data.
+
+## 5. Try It
+Plan three elicitation steps to learn how depots handle returns of expired goods.
+
+<details><summary>Answer</summary>
+
+Document analysis of last month's credit notes; shadow the returns clerk for half a day; interview the finance and quality people and then hold a short workshop to align rules.
+</details>
+
+## 6. Recall
+Q: Why use observation in addition to interviews?
+A: People forget or do not realise their workarounds; observation shows real behaviour.
+
+Q: What is triangulation?
+A: Confirming a requirement from at least two independent sources.
+
+Q: Give an example of a leading question.
+A: ""Wouldn't a mobile app solve this?"", which suggests a solution.
+
+Q: When is a prototype most useful?
+A: To get concrete feedback on screens and flows before building."
+3,TOPIC,Requirement Types and Quality Criteria,"Business, stakeholder, solution and transition requirements, and what makes one good",MUST,FALSE,"# Requirement Types and Quality Criteria
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Saying ""the shop should be nice"" does not tell a builder what to do. ""The shop has a 3-metre door for wheelchairs and 4 shelves per wall"" does. Good requirements are specific enough to build and test, but still say what, not how.
+
+## 2. How It Works
+**Types** (as in common BA practice):
+
+| Type | Answers | Example |
+|---|---|---|
+| Business requirement | Why the organisation needs it | Reduce DSO from 62 to 45 days |
+| Stakeholder requirement | What a group needs | Collections officer sees overdue invoices by customer |
+| Functional (solution) requirement | What the system does | The system blocks an order if overdue exceeds 60 days |
+| Non-functional | How well | Order screen loads in under 2 seconds |
+| Transition requirement | Needed to move to the new solution | Migrate open orders at cutover |
+| Constraint | Fixed boundary | Data stored in Bangladesh (verify) |
+
+**Quality criteria** (from IEEE 830 and later practice, paraphrased): a requirement should be
+- **Necessary** and traceable to a goal.
+- **Unambiguous**: one reading only.
+- **Complete**: includes conditions and exceptions.
+- **Consistent**: no conflict with others.
+- **Atomic**: one thing per statement.
+- **Testable / verifiable**: pass or fail can be decided.
+- **Feasible**.
+- **Solution-independent** where possible.
+
+**Writing patterns:** ""The [system] shall [action] [object] [condition]"". Use ""shall"" for mandatory, ""should"" for desirable. Avoid vague words: fast, user-friendly, appropriate, etc., and, adequate, flexible.
+
+**EARS style** (Easy Approach to Requirements Syntax) templates: ubiquitous (""The system shall...""), event-driven (""When X, the system shall...""), state-driven (""While X...""), unwanted behaviour (""If X, then the system shall..."").
+
+**IDs and attributes:** unique ID, source, priority, status, owner, version, acceptance link.
+
+```mermaid
+flowchart TB
+    BR[""Business requirement: reduce DSO""] --> SR[""Stakeholder requirement: collections sees overdue""]
+    SR --> FR[""Functional: overdue report by customer""]
+    FR --> TC[""Acceptance test""]
+    SR --> NFR[""Non-functional: report under 5 seconds""]
+```
+
+## 3. Worked Example
+Rewriting weak requirements:
+
+| Weak | Problem | Improved |
+|---|---|---|
+| ""The system must be fast."" | Not testable | ""When a user opens an order, the screen shall load within 2 seconds for 95 percent of requests with 200 concurrent users."" |
+| ""Support credit checks and discounts."" | Two items | Split: R12 credit check, R13 discount |
+| ""The order desk shall use a user-friendly app."" | Vague, a solution | ""A clerk shall be able to enter a 10-line order in under 3 minutes after one hour of training."" |
+| ""Block orders when overdue."" | Missing condition | ""If a customer has an invoice more than 60 days overdue, the system shall hold new orders for finance approval."" |
+
+Quality check on the last: necessary (reduces bad debt), unambiguous (60 days, hold for approval), testable (create overdue invoice and an order), atomic (one rule). EARS form: ""If a customer has an invoice more than 60 days overdue, then the system shall hold new orders for finance approval."" That is the pattern ""unwanted behaviour"".
+
+## 4. Pitfalls
+- **Mixing requirements with design.** ""Use a dropdown"" belongs to design unless a constraint.
+- **Compound requirements.** Hard to test and trace; split.
+- **Unmeasurable adjectives.** Replace with numbers.
+- **Missing exception conditions.** State what happens in the unhappy case.
+- **No source.** You cannot resolve conflicts without knowing who wants it.
+
+## 5. Try It
+Rewrite ""Invoices should be sent quickly and accurately to customers.""
+
+<details><summary>Answer</summary>
+
+R1: When goods are dispatched, the system shall generate the invoice within 10 minutes. R2: The invoice shall use the price list valid on the order date (accuracy criterion tested by price comparison).
+</details>
+
+## 6. Recall
+Q: Name four qualities of a good requirement.
+A: Unambiguous, testable, atomic and consistent (also necessary, complete, feasible).
+
+Q: Functional versus non-functional?
+A: Functional says what the system does; non-functional says how well it does it.
+
+Q: What does EARS provide?
+A: Sentence templates that make requirements consistent and clear.
+
+Q: What is a transition requirement?
+A: A need that exists only to move from the old solution to the new, such as data migration."
+3,TOPIC,"User Stories, Use Cases and Documents",Choosing the right format for the audience and the project,MUST,FALSE,"# User Stories, Use Cases and Documents
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+A note on the fridge (""buy milk"") is fine for yourself. A shopping instruction for a stranger needs more: brand, size, shop. User stories are fridge notes that start a conversation; use cases and specifications are the stranger-proof instructions.
+
+## 2. How It Works
+**User story:** ""As a [role], I want [capability] so that [benefit]."" Good stories follow **INVEST**: Independent, Negotiable, Valuable, Estimable, Small, Testable. Acceptance criteria attach to each story. Stories fit agile backlogs and are refined with the team.
+
+**Use case:** a structured description of an actor achieving a goal with the system.
+
+| Part | Content |
+|---|---|
+| Name and goal | ""Place order"" |
+| Actor | Order desk clerk |
+| Preconditions | Customer exists, user logged in |
+| Main flow | Numbered steps |
+| Alternative flows | Variations |
+| Exception flows | Failures |
+| Postconditions | Order saved, stock reserved |
+| Business rules | Credit, discount |
+
+**Documents:**
+- **BRD (business requirements document)**: goals, scope, high-level requirements.
+- **SRS (software requirements specification)**: detailed functional and non-functional requirements.
+- **Functional specification**: how the system will behave for a solution (see Phase 5).
+- **Product backlog**: ordered list of stories (agile).
+
+**Choice guide:**
+
+| Situation | Format |
+|---|---|
+| Agile product team | Stories plus acceptance criteria |
+| Contracted ERP customisation | Use case or functional spec with sign-off |
+| Regulated system | Formal SRS with traceability |
+| Quick idea | Story map or one-pager |
+
+**Story splitting** keeps stories small: by workflow step, rule, data type, user role, or happy path first.
+
+```mermaid
+flowchart LR
+    EPIC[""Epic: Place order""] --> S1[""Story: Enter order lines""]
+    EPIC --> S2[""Story: Repeat last order""]
+    EPIC --> S3[""Story: Automatic credit check""]
+    S3 --> A1[""AC: hold if overdue over 60 days""]
+```
+
+## 3. Worked Example
+Story from Padma Pharma:
+
+""As an order desk clerk, I want to repeat a customer's last order and edit quantities so that I can enter regular orders in under 1 minute.""
+
+Acceptance criteria (Given/When/Then):
+1. Given a customer with previous orders, when I choose ""Repeat last order"", then lines from the latest confirmed order appear with the same quantities.
+2. Given a repeated line whose item is out of stock, when the order is saved, then the system flags the line and offers a substitute.
+3. Given repeated lines, when I change a quantity, then the price and bonus recalculate.
+
+Splitting: if the story is too big (estimate 13 points), split into ""repeat last order basic"" (5), ""stock flag and substitute"" (5), ""bonus recalculation"" (3). Total unchanged but delivery order is flexible.
+
+Use-case main flow for ""Place order"": 1) Clerk searches customer. 2) System shows credit status. 3) Clerk adds lines. 4) System checks stock and prices. 5) Clerk confirms. 6) System reserves stock and issues order number. Alternative 3a: repeat last order. Exception 2a: customer on hold, order requires finance approval.
+
+## 4. Pitfalls
+- **Stories as mini-specs.** Keep conversation alive; add details in acceptance criteria.
+- **Use cases that describe screens.** Describe goals and interaction, not layout.
+- **One huge BRD nobody reads.** Keep it short; link to detail.
+- **Stories with no ""so that"".** Value unclear; add the benefit.
+- **Choosing the format by habit.** Match audience and risk.
+
+## 5. Try It
+Write a user story with two acceptance criteria for: ""finance can see overdue invoices"".
+
+<details><summary>Answer</summary>
+
+As a collections officer, I want a list of invoices overdue by customer so that I can chase the largest debts first. AC1: Given overdue invoices, when I open the list, then they are grouped by customer and sorted by overdue amount. AC2: Given a customer with no overdue invoices, then it does not appear.
+</details>
+
+## 6. Recall
+Q: What does INVEST stand for?
+A: Independent, Negotiable, Valuable, Estimable, Small, Testable.
+
+Q: What is an alternative flow in a use case?
+A: A variation of the main flow that still reaches the goal.
+
+Q: When is a formal SRS appropriate?
+A: In regulated or contract-driven projects needing detailed traceability.
+
+Q: How can a large story be split?
+A: By workflow step, business rule, data variation, role or happy path first."
+3,TOPIC,Non-Functional Requirements and Constraints,"Performance, security, availability, usability and regulation expressed so they can be tested",MUST,FALSE,"# Non-Functional Requirements and Constraints
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Two cars may both ""drive from A to B""; one takes 50 minutes in a rattling seat and breaks down weekly. Functional requirements say ""it drives"". Non-functional requirements say how fast, how comfortable and how reliable. Customers often judge a system by these, not by features.
+
+## 2. How It Works
+**Categories** (with the ISO 25010 quality model as a checklist; verify current edition):
+
+| Category | Question | Example measure |
+|---|---|---|
+| Performance | How fast, how many? | 95 percent of screens under 2 s at 200 users |
+| Availability | When must it work? | 99.5 percent between 07:00 and 23:00 |
+| Reliability and recovery | How fast to recover? | RTO 4 hours, RPO 15 minutes |
+| Security | Who may do what? | Role-based access, audit log of price changes |
+| Usability | Easy to learn? | New clerk enters order in 3 minutes after 1 hour training |
+| Compatibility | What works with it? | Android 10 and above |
+| Maintainability | How easy to change? | Rules in tables, no code change |
+| Compliance | Which rules? | Tax and drug records retention (verify) |
+| Scalability | Growth? | 2,000 orders a day within 2 years |
+| Localisation | Language? | Bangla and English UI |
+
+**Writing measurable NFRs:** state the metric, target, condition and measurement method (""under what load, measured how""). Use ranges such as ""target"" and ""minimum acceptable"".
+
+**Trade-offs:** security versus usability; performance versus cost. Record the priority and the decision.
+
+**Constraints** are not negotiable: budget, deadline, technology standards, regulation. Record them separately with the source.
+
+**Cost of availability:** availability downtime per year for a given percentage:
+
+$$\text{Downtime per year} = (1 - A) \times 8{,}760\ \text{hours}$$
+
+```mermaid
+pie title NFR categories in the Padma specification
+    ""Performance"" : 4
+    ""Security"" : 6
+    ""Availability"" : 3
+    ""Usability"" : 5
+    ""Compliance"" : 4
+```
+
+## 3. Worked Example
+Availability target for the order system: ""99.5 percent during 07:00 to 23:00 daily"" (16 hours).
+
+Monthly (30 days) operating hours = 16 x 30 = 480 hours. Allowed downtime = 0.5 percent x 480 = 2.4 hours a month. For comparison, 99.9 percent would allow 0.48 hours (about 29 minutes). The business is asked: is the extra cost of 99.9 percent (redundant servers) justified? Cost of lost orders: 900 orders a day, 16 hours means about 56 orders per hour; 2.4 hours of downtime delays about 135 orders (not all lost; reps retry). Decision: accept 99.5 percent with an offline fallback in the app, which captures orders during outages. Recorded as NFR-04 with owner, measurement (monitoring tool uptime report) and reviewed after 3 months.
+
+Another NFR in testable form: NFR-09: ""When 200 clerks use the system concurrently, 95 percent of order-save requests shall complete within 2 seconds, measured in the performance test with production-like data volume.""
+
+## 4. Pitfalls
+- **Skipping NFRs until late.** Fixing architecture later is expensive; collect early.
+- **Unmeasurable adjectives.** ""Secure"" and ""fast"" need metrics.
+- **Requesting the maximum for everything.** Cost rises sharply; ask what the business loses at each level.
+- **Forgetting compliance.** Verify regulation with the right officer.
+- **No measurement plan.** A target without a measurement is a wish.
+
+## 5. Try It
+Compute the allowed monthly downtime for 99.9 percent availability during a 24x7 service (30 days).
+
+<details><summary>Answer</summary>
+
+Hours = 720; 0.1 percent = 0.72 hours, about 43 minutes.
+</details>
+
+## 6. Recall
+Q: What makes a non-functional requirement testable?
+A: A metric, a target, a condition and a measurement method.
+
+Q: Why record constraints separately?
+A: They are fixed boundaries that limit the solution and have a known source.
+
+Q: Give an example of a trade-off between NFRs.
+A: Strong security controls versus ease of use.
+
+Q: How is annual downtime derived from availability?
+A: One minus availability multiplied by hours in the period."
+2,MODULE,Analysis and control,"Models, priorities, traceability and change",MUST,,"# Analysis and control
+
+**Shared analogy: building plans and a change order.** Architects draw plans from several angles (floor plan, elevation, wiring). If the owner wants a window moved halfway through, a change order records the cost and effect. Requirements need views from several angles and a change process."
+3,TOPIC,"Analysis Models: Use Case, Data, State and Rules",Choosing the right diagram to expose gaps,SHOULD,FALSE,"# Analysis Models: Use Case, Data, State and Rules
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+One photo of a building cannot show the wiring. Models are different photos: use cases show who does what, data models show what is remembered, state diagrams show how things change, and rule tables show the decisions.
+
+## 2. How It Works
+| Model | Question it answers | Notation |
+|---|---|---|
+| Context / use case diagram | Who interacts with the system and why? | UML use case, context diagram |
+| Process model | What sequence of work? | BPMN |
+| Data model | What information and how related? | ER diagram, UML class |
+| State model | How does an object change over time? | State machine |
+| Decision model | What rule decides? | Decision table |
+| Prototype | What will it look like? | Wireframe |
+
+**Entity-relationship basics:** entity, attribute, relationship, cardinality (one-to-many), keys. Conceptual model first (business view), then logical.
+
+**State diagrams** are powerful for objects with a lifecycle: order, invoice, delivery. They expose illegal transitions and missing states (what if an order is cancelled after picking?).
+
+**Gap finding with models:** each model should be reconciled with the others. For example, every state change in the state diagram should map to a process step and a requirement.
+
+**CRUD matrix:** which process Creates, Reads, Updates, Deletes which data entity; empty cells show missing requirements.
+
+```mermaid
+erDiagram
+    CUSTOMER ||--o{ SALES_ORDER : places
+    SALES_ORDER ||--|{ ORDER_LINE : contains
+    ITEM ||--o{ ORDER_LINE : ""ordered as""
+    ORDER_LINE }o--o{ BATCH : ""allocated from""
+    SALES_ORDER ||--o| INVOICE : generates
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> OnHold: Credit exceeded
+    OnHold --> Confirmed: Finance approves
+    Draft --> Confirmed: Credit OK
+    Confirmed --> Picked: Warehouse picks
+    Picked --> Dispatched: Truck leaves
+    Dispatched --> Delivered: Pharmacy signs
+    Confirmed --> Cancelled: Customer cancels
+    Delivered --> [*]
+    Cancelled --> [*]
+```
+
+## 3. Worked Example
+Examining the state diagram for gaps leads to questions:
+
+1. Can an order be cancelled after Picked? (Not shown.) Business: yes, but the goods return to stock and a restocking task is needed. New requirement and a transition Picked to Cancelled.
+2. What if the pharmacy refuses part of a delivery? A new state ""Partially delivered"" and a credit note flow.
+3. Who can release OnHold? Only finance. Becomes a role-based permission.
+
+CRUD matrix (excerpt):
+
+| Entity | Place order | Allocate | Dispatch | Invoice | Receive payment |
+|---|---|---|---|---|---|
+| Customer | R | R | R | R | U (balance) |
+| Order | C | U | U | R | R |
+| Batch stock | R | U | U | | |
+| Invoice | | | | C | U |
+
+Empty cells show Order is not updated at Invoice: is the status ""Invoiced"" tracked? The BA adds a requirement to set the order status to Invoiced. Models found three requirements that interviews missed.
+
+## 4. Pitfalls
+- **Modelling everything.** Choose the models that remove risk for this project.
+- **Models that disagree.** Reconcile after drawing each one.
+- **Only happy paths in state diagrams.** Add cancellations and exceptions.
+- **Technical ER models for business readers.** Start with a conceptual view.
+- **Never updating models after changes.** Keep them current or retire them.
+
+## 5. Try It
+Draw the states of a credit note: Draft, Approved, Applied, Cancelled. List the allowed transitions.
+
+<details><summary>Answer</summary>
+
+Draft to Approved; Draft to Cancelled; Approved to Applied; Approved to Cancelled (before application). Applied is final.
+</details>
+
+## 6. Recall
+Q: What does a state diagram expose?
+A: Missing states and illegal or missing transitions in an object's lifecycle.
+
+Q: What is a CRUD matrix?
+A: A table showing which processes create, read, update and delete each data entity.
+
+Q: Conceptual versus logical data model?
+A: Conceptual shows business entities and relationships; logical adds attributes, keys and normalisation.
+
+Q: How do models help find requirements?
+A: By comparing views, inconsistencies and gaps become visible."
+3,TOPIC,"Prioritisation, Traceability and Change Control","Deciding what comes first, linking requirements end to end and managing change",MUST,FALSE,"# Prioritisation, Traceability and Change Control
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A moving truck has limited space. You decide what goes first (priority), keep an inventory so each box can be found (traceability), and agree a rule for adding a last-minute sofa (change control).
+
+## 2. How It Works
+**Prioritisation techniques:**
+
+| Technique | How | When |
+|---|---|---|
+| MoSCoW | Must, Should, Could, Won't (this time) | Release scoping |
+| Value versus effort | Plot on a grid; do high value, low effort first | Quick triage |
+| Kano | Basic, performance, delight needs | Product features |
+| Weighted scoring | Criteria weights times scores | Formal selection |
+| Ranking | Strict order | Small lists |
+
+For MoSCoW, a rule of thumb is that Must items take at most about 60 percent of capacity, leaving room for contingency (a planning heuristic).
+
+**Traceability:** a **requirements traceability matrix (RTM)** links business objective, requirement, design item, test case and status. Forward traceability shows each requirement is built and tested; backward traceability shows each item has a reason.
+
+**Validation techniques:** reviews, walk-throughs, prototype demos, acceptance criteria checks.
+
+**Change control:**
+1. Raise a change request (what, why, who).
+2. Impact analysis: scope, time, cost, risk, other requirements.
+3. Decision by the change board.
+4. Update baseline and notify.
+5. Version history.
+
+Keep **baselines** (version 1.0 signed) and **status** (proposed, approved, implemented, verified, rejected).
+
+**Volatility metric:** percentage of requirements changed after baseline.
+
+$$\text{Volatility} = \frac{\text{changed or added after baseline}}{\text{baselined requirements}} \times 100$$
+
+```mermaid
+flowchart LR
+    G[""Business goal""] --> R[""Requirement""]
+    R --> D[""Design or configuration item""]
+    D --> T[""Test case""]
+    T --> U[""UAT result""]
+    R -. ""change request"" .-> CR[""Impact analysis and decision""]
+```
+
+## 3. Worked Example
+Release 1 scoping with MoSCoW and effort (days). Capacity 100 days. Must items should not exceed 60 days.
+
+| Req | Description | MoSCoW | Effort |
+|---|---|---|---|
+| R1 | Single order entry screen | Must | 20 |
+| R2 | Automatic credit check | Must | 15 |
+| R3 | FEFO batch allocation | Must | 20 |
+| R4 | Invoice at dispatch | Must | 10 |
+| R5 | Repeat last order | Should | 8 |
+| R6 | Bonus calculation | Should | 12 |
+| R7 | Driver e-signature | Could | 15 |
+| R8 | WhatsApp order intake | Won't (this release) | 30 |
+
+Must total = 20 + 15 + 20 + 10 = 65 days (a little above the 60-day guideline, flagged to sponsor). Must plus Should = 85 days; adding R7 = 100 days exactly leaves no contingency. Decision: R7 deferred; release contains Must and Should, 85 days, leaving a 15-day buffer.
+
+Change request CR-03 later asks for WhatsApp intake; the impact analysis shows 30 days and delays go-live by 3 weeks; the board rejects it for Release 1. Volatility: 1 change of 8 baselined requirements = 12.5 percent (a small sample for illustration).
+
+## 4. Pitfalls
+- **Everything is Must.** Force trade-offs; challenge each Must.
+- **No traceability.** Cannot prove coverage or find impact of change.
+- **Changes through hallway agreements.** Use change control even for small changes.
+- **Prioritising by loudest voice.** Use criteria and data.
+- **Static priorities.** Review at each release.
+
+## 5. Try It
+With capacity 50 days, choose from: A (Must, 25), B (Must, 20), C (Should, 10), D (Could, 8). What goes in Release 1?
+
+<details><summary>Answer</summary>
+
+A + B = 45 (Must). C would bring 55, over capacity; deferring C and D keeps a 5-day buffer. Flag that Must is 90 percent of capacity: risky; ask if one Must can be reduced.
+</details>
+
+## 6. Recall
+Q: What does MoSCoW stand for?
+A: Must have, Should have, Could have, Won't have this time.
+
+Q: What is an RTM?
+A: A matrix linking goals, requirements, design items, tests and status for traceability.
+
+Q: Why run impact analysis on a change request?
+A: To understand effect on scope, time, cost, risk and other requirements before deciding.
+
+Q: What does requirements volatility measure?
+A: The share of requirements changed or added after baseline."
+1,MODULE,"Phase 5 - Gap Analysis, Fit-Gap and Functional Specification","From what we have to what we need, and how to describe the solution precisely",MUST,,"# Phase 5: Gap Analysis, Fit-Gap and Functional Specification
+
+Once the to-be process and requirements exist, two questions follow. First: how far is the current state from the target, and what closes the distance (gap analysis)? Second, when buying a package such as an ERP: how much of the need does the product already satisfy, and what has to be configured, extended or changed (fit-gap)? The answers become functional specifications that developers and configurators can build from.
+
+```mermaid
+flowchart LR
+    A[""Gap analysis""] --> B[""Fit-gap analysis""]
+    B --> C[""Functional specification""]
+    C --> D[""Business rules and interfaces""]
+```
+
+**Prerequisites:** Phases 1 to 4."
+2,MODULE,Gap and fit-gap,Measuring the distance and choosing how to close it,MUST,,"# Gap and fit-gap
+
+**Shared analogy: a tailor altering a ready-made suit.** A suit off the rack either fits, needs small alterations (take in the waist), needs big alterations (rebuild the shoulders), or is the wrong suit. Fit-gap classifies every requirement the same way, and gap analysis decides how to get from the old wardrobe to the new."
+3,TOPIC,Gap Analysis,Comparing current state with target state and planning how to close each gap,MUST,FALSE,"# Gap Analysis
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+If you are in Dhaka and the meeting is in Chattogram, the gap is the 250 km between. You can bridge it by bus, train or plane, each with different cost and time. Gap analysis states the target, the present position, the distance, and the options to cross.
+
+## 2. How It Works
+**Steps:**
+1. Define the **target state** (to-be process, capabilities, KPIs).
+2. Describe the **current state** with the same dimensions.
+3. Identify the **gaps**: differences that matter.
+4. **Analyse** each gap: cause, size, impact.
+5. Define **actions** to close it, with owner, cost, effort, and risk.
+6. **Prioritise** and plan.
+
+**Dimensions to compare** (use as checklist so none is forgotten):
+
+| Dimension | Current | Target | Gap |
+|---|---|---|---|
+| Process | Phone orders re-keyed | Single capture at source | New order channels |
+| People and skills | Order desk keying | Exception handling | Retraining |
+| Data | Prices in Excel | One governed price list | Cleanse and migrate |
+| Systems | Tally and Excel | ERP with sales and stock | New system |
+| Organisation | Order desk per depot | Central exception desk | Role change |
+| Policy and rules | Verbal credit rules | Written, system-enforced | Document and configure |
+| Performance | 3.2 days, 6 percent error | 1.5 days, 2 percent | KPI measures |
+
+**Gap types:** capability (we cannot do it), capacity (not enough), quality (not good enough), compliance (rule not met), knowledge (people lack skill).
+
+**Size and priority** can be scored: impact on goal (1 to 5), difficulty (1 to 5), urgency (1 to 5). Rank by $\text{priority} = \text{impact} \times \text{urgency} / \text{difficulty}$ to start with high-value, easier items (a heuristic, not a law).
+
+**Output:** gap register, action plan and roadmap.
+
+```mermaid
+flowchart LR
+    CS[""Current state""] -- ""Gap"" --> TS[""Target state""]
+    CS --> AC[""Actions: train, configure, build, change policy""]
+    AC --> TS
+```
+
+## 3. Worked Example
+Gap register for Padma Pharma (excerpt) with scores:
+
+| ID | Gap | Impact | Urgency | Difficulty | Priority |
+|---|---|---|---|---|---|
+| G1 | No system credit check | 5 | 5 | 2 | 5 x 5 / 2 = 12.5 |
+| G2 | Prices in Excel | 5 | 4 | 2 | 10.0 |
+| G3 | Bonus not in stock records | 3 | 3 | 3 | 3.0 |
+| G4 | No route planning | 4 | 2 | 4 | 2.0 |
+| G5 | Order desk skills | 4 | 4 | 3 | 5.3 |
+
+Ranking: G1 (12.5), G2 (10.0), G5 (5.3), G3 (3.0), G4 (2.0). The plan: G1 and G2 in Wave 1 by configuration; G5 through training programme starting 8 weeks before go-live; G3 in Wave 2; G4 deferred to the optimisation phase. Check: G5 = 4 x 4 / 3 = 5.33.
+
+## 4. Pitfalls
+- **Describing the gap as the solution** (""need new ERP""). State the capability gap, then options.
+- **Comparing different dimensions.** Use the same dimensions for current and target.
+- **Ignoring people and policy gaps.** Technology gaps are only part of the distance.
+- **No owners or dates on actions.** Gaps remain; assign each.
+- **Over-precise scoring.** Use scores to discuss and rank roughly; do not pretend precision.
+
+## 5. Try It
+Create a three-row gap table for the collection process (current: reminders by phone ad hoc; target: automatic reminders and escalation).
+
+<details><summary>Answer</summary>
+
+Process gap (no schedule): define dunning schedule; system gap (no reminders): configure notifications; people gap (collectors lack ageing view): report and training.
+</details>
+
+## 6. Recall
+Q: What are the steps of gap analysis?
+A: Define target, describe current state, identify and analyse gaps, define actions, prioritise.
+
+Q: Name five dimensions to compare.
+A: Process, people, data, systems and policy (also organisation and performance).
+
+Q: Name two gap types.
+A: Capability and capacity (also quality, compliance, knowledge).
+
+Q: Why avoid writing a gap as a solution?
+A: It closes options early; describe the capability missing first."
+3,TOPIC,Fit-Gap Analysis for Packaged Software,Classifying each requirement against what the product does out of the box,MUST,FALSE,"# Fit-Gap Analysis for Packaged Software
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Before buying a ready-made kitchen, you check each of your needs against what the catalogue offers: ""36-inch oven? Yes. A shelf for twenty spices? Not standard, add a rack. A fish tank under the sink? Rebuild the cupboards or drop the idea."" The result is a list that shows the true cost of choosing this product.
+
+## 2. How It Works
+**Inputs:** prioritised requirements, product documentation or demo, access to a demo or sandbox system, the vendor's solution consultant.
+
+**Classification scale** (names vary by vendor):
+
+| Class | Meaning | Effort and risk |
+|---|---|---|
+| Fit (standard) | Works out of the box | Minimal |
+| Fit with configuration | Settings, workflows, fields | Low |
+| Partial fit | Core works, small extension needed | Medium |
+| Gap: extension | Custom module or low-code, not touching the core | Higher |
+| Gap: customisation | Core change | High, upgrade risk |
+| Gap: third-party | Buy an add-on or integrate another product | Medium, licence cost |
+| Process change | Business adapts | Change management |
+| Not supported / out | Cannot meet or drop | Risk accepted |
+
+**Method:**
+1. Walk each requirement through the product (live, in a sandbox, not slideware).
+2. Classify; record the evidence (screen, document reference, demo date).
+3. Estimate effort for gaps with the vendor and an internal developer.
+4. Check **business impact** if the gap is not closed.
+5. Decide per gap (Phase 4 of the ERP plan, ""Fit-Gap and Customisation Policy"").
+6. Present a summary to the steering committee.
+
+**Key metrics:**
+
+$$\text{Fit percentage} = \frac{\text{Fit} + \text{Configuration}}{\text{Total requirements}} \times 100$$
+
+Weight by priority: a Must gap matters more than a Could gap. A product with 85 percent fit that misses three Must requirements may be worse than one with 75 percent fit and all Musts covered.
+
+**Evidence discipline:** vendors say ""yes"" generously; require a demonstration for Must items, with your data.
+
+```mermaid
+pie title Fit-gap results for 30 requirements
+    ""Fit standard"" : 18
+    ""Configure"" : 6
+    ""Extension"" : 4
+    ""Customise"" : 2
+```
+
+## 3. Worked Example
+Padma Pharma compares two products against 30 requirements, of which 10 are Must.
+
+Product A: Fit 18, Configure 6, Extension 4, Customise 2 → fit % = (18 + 6) / 30 = 80 percent. Musts: 8 covered by fit or configure, 1 extension, 1 customisation.
+
+Product B: Fit 14, Configure 8, Extension 5, Customise 3 → (14 + 8) / 30 = 73.3 percent. Musts: 10 of 10 fit or configure.
+
+Effort estimate for gaps (days): A: extensions 4 x 10 = 40, customisation 2 x 25 = 50, total 90. B: extensions 5 x 10 = 50, customisation 3 x 25 = 75, total 125.
+
+A looks better on percentage and effort, but its Must customisation (FEFO batch allocation with customer minimum shelf life) is core to the business; B covers all Musts. The recommendation weighs risk: choose A only if the vendor commits to deliver the FEFO extension in a fixed-price, upgrade-safe form; otherwise choose B. The BA presents both numbers and the Must view. The decision is the steering committee's.
+
+## 4. Pitfalls
+- **Fit-gap on slides.** Demand live demonstration.
+- **Counting all requirements equally.** Weight by priority.
+- **Optimistic classification.** Vendors may call a gap ""configuration"" when it requires scripting; check evidence.
+- **Ignoring non-functional fit.** Performance, security and localisation also have gaps.
+- **No re-run after scope change.** Update the fit-gap with every change.
+
+## 5. Try It
+A product has Fit 10, Configure 5, Extension 3, Customise 2 for 20 requirements. Compute fit percentage.
+
+<details><summary>Answer</summary>
+
+(10 + 5) / 20 = 75 percent.
+</details>
+
+## 6. Recall
+Q: What is the difference between configuration and customisation?
+A: Configuration uses built-in settings; customisation changes the product's code or core behaviour.
+
+Q: How is fit percentage computed?
+A: Fit plus configuration requirements divided by total requirements.
+
+Q: Why is fit percentage alone misleading?
+A: It ignores priority; missing a Must matters more than missing a Could.
+
+Q: What evidence should support a fit claim?
+A: A live demonstration or documented reference, not a verbal claim."
+2,MODULE,Specification,Describing the solution precisely enough to build and test,MUST,,"# Specification
+
+**Shared analogy: a recipe for a cook who has never seen the dish.** The recipe must list ingredients, steps, timing, what to do when the sauce splits, and how the finished dish should look. A functional specification is the same for a developer."
+3,TOPIC,Writing a Functional Specification,"Structure, level of detail and a worked example",MUST,FALSE,"# Writing a Functional Specification
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A requirement says ""what"" the business needs. The functional specification says ""how the system will behave"" in enough detail that two different developers would build the same thing. Think of the requirement as ""a bridge here"" and the specification as the engineering drawing.
+
+## 2. How It Works
+**Typical structure of a functional specification (FS):**
+
+1. **Document control**: ID, version, author, reviewers, status, change history.
+2. **Purpose and scope**: what this function covers; what it does not.
+3. **Reference**: requirement IDs, process model, related FS.
+4. **Overview and context**: where it sits in the process; trigger and actors.
+5. **Preconditions and postconditions**.
+6. **Functional behaviour**: numbered steps, rules, calculations.
+7. **Data**: fields, types, validation, defaults, master data used.
+8. **User interface**: screens or wireframes, messages, roles.
+9. **Interfaces and integration**: inputs and outputs, files, APIs.
+10. **Business rules and error handling**: each failure and the system response.
+11. **Non-functional notes**: performance, audit, security.
+12. **Acceptance criteria and test notes**.
+13. **Open points and assumptions**.
+
+**Level of detail:** enough that a developer does not need to guess and a tester can derive test cases; not so detailed that it prescribes code structure.
+
+**Language:** short sentences, numbered rules, ""shall"", tables for fields and rules, diagrams for flows and states.
+
+**Review cycle:** author, business owner check (is the behaviour right?), technical check (feasible?), tester check (testable?), then sign-off with version.
+
+**Ambiguity checklist:** every noun defined in the glossary; every ""and/or"" resolved; every number has a unit; every condition has an else.
+
+```mermaid
+flowchart TD
+    T[""Order confirmation requested""] --> A{""Overdue over 60 days?""}
+    A -- ""Yes"" --> H1[""Hold order: overdue""]
+    A -- ""No"" --> B{""Exposure plus order over limit?""}
+    B -- ""Yes"" --> H2[""Hold order: limit""]
+    B -- ""No"" --> OK[""Confirm order""]
+```
+
+## 3. Worked Example
+**FS-007: Credit check on order confirmation** (extract).
+
+- **Trigger:** clerk selects Confirm on a draft order.
+- **Rules:**
+  1. If the customer has any invoice more than 60 days overdue, the order status becomes On Hold with reason ""Overdue"".
+  2. Otherwise, if current exposure plus order value exceeds the credit limit, the status becomes On Hold with reason ""Limit"".
+  3. Otherwise the order status becomes Confirmed and stock is reserved.
+- **Exposure** = sum of open invoice amounts for the customer.
+- **Message:** ""Order on hold: finance approval needed"" shown to clerk; finance receives a task.
+
+Data used (SQL, tested on SQLite with the 2027-05-01 date as ""today""):
+
+```sql
+SELECT c.name, c.credit_limit,
+       SUM(i.amount_due) AS exposure,
+       MAX(CAST(julianday('2027-05-01') - julianday(i.due_date) AS INTEGER)) AS max_days_overdue
+FROM customer c JOIN invoice i ON i.customer_id = c.id
+GROUP BY c.id ORDER BY c.id;
+```
+
+Result with sample data: City Pharmacy limit 500,000, exposure 350,000, max days overdue 61; Lazz Pharma limit 300,000, exposure 150,000, max days overdue 111.
+
+Applying the rules: City Pharmacy orders a new BDT 100,000 order: overdue is 61 days (over 60), so On Hold (Overdue), even though 350,000 + 100,000 = 450,000 is within the 500,000 limit. If overdue were 40 days and the order were 200,000: 350,000 + 200,000 = 550,000 over limit, so On Hold (Limit). With 40 days and 100,000: Confirmed. The order of rules matters (overdue first), so it is written in the FS.
+
+## 4. Pitfalls
+- **Specifying the how-to-code.** Describe behaviour, not class design.
+- **Missing error paths.** Developers will invent them; specify.
+- **Undefined terms.** ""Exposure"" needs a precise definition.
+- **Specification in one person's head.** Write it down and version it.
+- **Copying the requirement without added detail.** If the FS says no more than the requirement, it is not a specification.
+
+## 5. Try It
+Write rule steps for ""Apply bonus: for every 10 units ordered of an item flagged bonus-eligible, add 1 free unit"".
+
+<details><summary>Answer</summary>
+
+1. For each order line with item.bonus_eligible = true, bonus_qty = floor(qty / 10). 2. Add a free line of bonus_qty at price 0 and flag it as bonus. 3. Reduce stock for both paid and bonus quantities. Example: 25 units gives 2 free units.
+</details>
+
+## 6. Recall
+Q: What level of detail does a functional spec need?
+A: Enough that independent developers build the same behaviour and testers can derive tests.
+
+Q: Name three things that must be specified besides the happy path.
+A: Validations, error handling and edge cases such as exceptions and boundaries.
+
+Q: Who reviews a functional specification?
+A: Business owner, technical lead and tester, before sign-off.
+
+Q: What does a good spec say about order of rules?
+A: It states precedence explicitly, because order changes the outcome."
+3,TOPIC,"Business Rules, Decision Tables and Interface Specifications",Capturing rules in testable tables and defining data exchanges,SHOULD,FALSE,"# Business Rules, Decision Tables and Interface Specifications
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A traffic light is a decision table: three colours, three actions. Writing business rules the same way avoids paragraphs of ""if... unless..."". An interface specification is the plug-and-socket drawing: it tells two systems exactly what shape the connection has.
+
+## 2. How It Works
+**Business rule types:** definitions (a customer is ""on hold"" when...), constraints (discount may not exceed 10 percent), derivations (exposure = sum of open invoices), triggers (when overdue exceeds 60 days, notify finance), and authorisations (only finance releases holds).
+
+**Rule documentation fields:** ID, statement, source (policy, regulation), owner, effective dates, exceptions, linked requirements.
+
+**Decision tables:** conditions across columns, outcomes in the last column; check **completeness** (every combination covered) and **consistency** (no two rows fire together). For a table with $n$ binary conditions, full coverage needs $2^n$ combinations before simplification.
+
+**Interface specification** includes:
+- Purpose, direction, frequency, volume
+- Protocol (REST, file, message)
+- Data elements: name, type, length, mandatory, format, code lists, example
+- Validation and error codes
+- Security (authentication, encryption)
+- Idempotency and retry rules
+- SLA and monitoring
+- Test data and sample payloads
+
+**Sample payload for pharmacy order from the field app** (JSON, validated for syntax):
+
+```json
+{
+  ""externalId"": ""FS-2027-000123"",
+  ""customerCode"": ""C-10452"",
+  ""orderDate"": ""2027-05-01"",
+  ""lines"": [
+    {""itemCode"": ""PCM500"", ""qty"": 20, ""unit"": ""STRIP""},
+    {""itemCode"": ""INS10"", ""qty"": 5, ""unit"": ""VIAL""}
+  ]
+}
+```
+
+**Versioning:** changes are additive; breaking changes get a new version.
+
+```mermaid
+flowchart LR
+    APP[""Field-sales app""] -- ""JSON order v1"" --> API[""Order API""]
+    API --> V{""Valid?""}
+    V -- ""No"" --> ERR[""Error code and message""]
+    V -- ""Yes"" --> ERP[""Create draft order""]
+    ERP --> RES[""Return order number""]
+```
+
+## 3. Worked Example
+Rules for allowing a near-expiry sale (shelf life under 6 months). Conditions: customer accepted near-expiry in writing (Y/N); remaining shelf life (under 3 months, 3 to 6 months).
+
+| Customer accepted? | Shelf life | Decision |
+|---|---|---|
+| N | 3 to 6 months | Do not allocate |
+| N | under 3 months | Do not allocate |
+| Y | 3 to 6 months | Allocate |
+| Y | under 3 months | Allocate only with finance approval |
+
+Two binary or multi-valued conditions: 2 x 2 = 4 combinations; all are present (complete), and none duplicates (consistent). Test: customer accepted = Y with 2 months shelf life returns ""needs finance approval"".
+
+Interface validation list for the JSON above: externalId unique (duplicate returns 200 with the original order number, idempotent); customerCode exists (error E101); qty greater than 0 (E102); unit must be in code list (E103); items need at least one line (E104). Sample verification with a short Python script confirms the payload parses and has 2 lines with total quantity 25.
+
+## 4. Pitfalls
+- **Rules hidden inside narrative.** Extract them into IDs and tables.
+- **Incomplete decision tables.** Missing combinations become bugs; count the combinations.
+- **Interface spec without error behaviour.** Partners need to know what a failure looks like.
+- **Undefined code lists.** ""Unit"" must refer to a defined list.
+- **No owner for rule changes.** Policy changes then never reach the system.
+
+## 5. Try It
+A table has 3 binary conditions. How many rows are needed for full coverage before simplification?
+
+<details><summary>Answer</summary>
+
+2 to the power 3 = 8 rows.
+</details>
+
+## 6. Recall
+Q: What two properties should a decision table have?
+A: Completeness and consistency.
+
+Q: Name three items in an interface specification.
+A: Data elements with types and formats, error codes, and security or SLA details.
+
+Q: What is an idempotent interface?
+A: One where repeating the same request does not create duplicate effects.
+
+Q: Why give each business rule an owner and ID?
+A: To trace it to its source and know who may change it."
+1,MODULE,Phase 6 - UAT and Acceptance Criteria,Proving that the solution does what the business needed,MUST,,"# Phase 6: UAT and Acceptance Criteria
+
+A solution is not finished when the developer says so; it is finished when the business accepts it. User acceptance testing (UAT) is that moment of truth, and it works only if acceptance criteria were written well, tests were derived from requirements, and defects were handled fairly. The BA is the thread connecting requirement to criterion to test to sign-off.
+
+```mermaid
+flowchart LR
+    R[""Requirement""] --> AC[""Acceptance criteria""]
+    AC --> TC[""Test cases""]
+    TC --> UAT[""UAT execution""]
+    UAT --> DEF[""Defect triage""]
+    DEF --> SO[""Sign-off""]
+```
+
+**Prerequisites:** Phases 4 and 5."
+2,MODULE,Criteria and tests,Writing criteria and turning them into test cases,MUST,,"# Criteria and tests
+
+**Shared analogy: a driving test.** The examiner has a written list of what you must do (stop at red, park within lines, check mirrors). Both examiner and candidate know the list beforehand, so pass or fail is not a matter of mood. Acceptance criteria are that list."
+3,TOPIC,"Acceptance Criteria: Given-When-Then, Rules and Examples","Writing criteria that are specific, testable and agreed",MUST,FALSE,"# Acceptance Criteria: Given-When-Then, Rules and Examples
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+""Make the cake taste good"" cannot be tested. ""The cake is 20 cm across, has 3 layers and the sugar tests under 40 percent"" can. Acceptance criteria turn hopes into checks that anyone can run and agree on.
+
+## 2. How It Works
+**Formats:**
+1. **Given-When-Then (Gherkin style)**: Given a starting situation, When an action occurs, Then an observable result follows.
+2. **Rule-oriented list**: bullet statements (""Orders over limit are held"").
+3. **Examples tables** (specification by example): input and expected output rows.
+4. **Checklist for NFRs**: measure, condition, target.
+
+**Properties of good criteria:** testable (pass or fail), unambiguous, independent of implementation, covering the happy path, alternatives and exceptions, and agreed by business, BA, developer and tester **before** build (""three amigos"" conversation).
+
+**Gherkin sample:**
+
+```gherkin
+Feature: Credit check on order confirmation
+  Scenario: Order within credit limit
+    Given customer ""City Pharmacy"" has credit limit 500000 and exposure 350000
+    When the clerk confirms an order of 100000
+    Then the order status is ""Confirmed""
+
+  Scenario: Order exceeds credit limit
+    Given customer ""City Pharmacy"" has credit limit 500000 and exposure 350000
+    When the clerk confirms an order of 200000
+    Then the order status is ""On Hold""
+    And the reason is ""Limit""
+    And a task is created for finance
+```
+
+**Scenario outlines** use an examples table to cover many variants without copying text:
+
+| exposure | order | overdue_days | expected |
+|---|---|---|---|
+| 350000 | 100000 | 10 | Confirmed |
+| 350000 | 150000 | 10 | Confirmed |
+| 350000 | 150001 | 10 | On Hold (Limit) |
+| 350000 | 100000 | 61 | On Hold (Overdue) |
+
+**Definition of Done vs acceptance criteria:** Definition of Done is the team-wide quality checklist (code reviewed, tested, documented); acceptance criteria are specific to one story.
+
+**Quantity:** typically 3 to 8 criteria per story. More suggests the story is too big.
+
+```mermaid
+flowchart LR
+    G[""Given: starting state""] --> W[""When: action""]
+    W --> T[""Then: observable outcome""]
+```
+
+## 3. Worked Example
+Story: ""As a depot manager, I want the system to allocate the batch with the earliest expiry that still meets the customer's minimum shelf life so that stock does not expire on the shelf.""
+
+Draft criteria from a first review, then improved:
+
+| Draft | Problem | Final |
+|---|---|---|
+| ""System allocates correctly"" | Vague | See below |
+| ""Uses FEFO"" | Missing shelf-life rule | Scenario 1 |
+
+Final:
+1. Given item X with lots A (expires in 4 months, 50 units), B (10 months, 100) and C (18 months, 200) and customer minimum shelf life 6 months, when an order for 80 units is confirmed, then 80 units are allocated from lot B.
+2. Given the same lots and an order for 120 units, when confirmed, then 100 from B and 20 from C are allocated, and A is untouched.
+3. Given only lot A (short shelf life) is in stock, when an order is confirmed, then the line is flagged ""No eligible stock"" and not allocated.
+4. Given the customer has accepted near-expiry in writing, when an order for 50 units is confirmed, then lot A may be allocated first.
+
+Check scenario 2 arithmetic: B has 100, so 100 from B and 120 - 100 = 20 from C; total 120 ✓.
+
+## 4. Pitfalls
+- **Criteria written after build.** They become descriptions of what was built; write before.
+- **Implementation detail in criteria.** ""Click the blue button"" breaks when the UI changes; describe behaviour.
+- **Only happy paths.** Failures are where defects hide.
+- **Too many scenarios in one criterion.** Split; one idea each.
+- **Criteria the tester cannot verify.** Ensure test data and environment support them.
+
+## 5. Try It
+Write Given-When-Then for: ""An invoice is issued automatically when the order is dispatched.""
+
+<details><summary>Answer</summary>
+
+Given a confirmed order with picked lines, when the warehouse marks it Dispatched, then an invoice is created with the order lines and prices and linked to the order. And, if dispatch is partial, only dispatched quantities are invoiced.
+</details>
+
+## 6. Recall
+Q: What does Given-When-Then express?
+A: A starting state, an action, and the observable outcome.
+
+Q: When should acceptance criteria be written?
+A: Before development, agreed by business, BA, developer and tester.
+
+Q: Definition of Done versus acceptance criteria?
+A: Definition of Done applies to all work items; acceptance criteria are specific to one requirement.
+
+Q: What is specification by example?
+A: Using concrete input and output examples to define behaviour."
+3,TOPIC,Test Design from Requirements,"Deriving test cases, boundaries and coverage from requirements",MUST,FALSE,"# Test Design from Requirements
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+To test a lift you do not ride it a thousand times at random. You test the ground floor, the top floor, the weight limit and the emergency button. Good test design picks the few cases that reveal the most.
+
+## 2. How It Works
+**From requirement to test:** each requirement gets at least one test; each acceptance criterion maps to one or more cases; the **traceability matrix** proves coverage.
+
+**Test design techniques:**
+- **Equivalence partitioning**: divide inputs into groups that should behave the same; test one value from each group.
+- **Boundary value analysis**: test values at and next to boundaries (60 and 61 days).
+- **Decision table testing**: one test per rule row.
+- **State transition testing**: each valid transition, and key invalid ones.
+- **Use-case / scenario testing**: end-to-end business paths.
+- **Error guessing** from experience.
+
+**Test case anatomy:** ID, requirement link, title, preconditions and data, steps, expected result, priority, type (positive or negative).
+
+**Test data:** realistic, covers edge cases, safe (masked personal data), reset between runs.
+
+**Coverage:** requirements coverage = tested requirements / total requirements. Aim for 100 percent of Must requirements before UAT.
+
+$$\text{Requirements coverage} = \frac{\text{requirements with at least one passed test}}{\text{total requirements}} \times 100$$
+
+**Negative tests** try invalid or unexpected input and confirm safe behaviour.
+
+```mermaid
+flowchart TD
+    REQ[""Requirement: hold if overdue over 60 days""] --> EP[""Partitions: 0 to 60, over 60""]
+    EP --> BV[""Boundaries: 60, 61""]
+    BV --> TC[""Test cases""]
+    REQ --> DT[""Combine with limit rule: decision table""]
+    DT --> TC
+```
+
+## 3. Worked Example
+Rules: hold if overdue over 60 days; else hold if exposure plus order exceeds the limit. Test cases derived by boundary analysis, executed with the code below (output from an actual run):
+
+```python
+def decide(limit, exposure, order, overdue_days):
+    if overdue_days > 60: return ""HOLD-OVERDUE""
+    if exposure + order > limit: return ""HOLD-LIMIT""
+    return ""CONFIRMED""
+tests = [
+ (""TC1 overdue 60 days (boundary, not over)"", (500000,350000,100000,60), ""CONFIRMED""),
+ (""TC2 overdue 61 days"", (500000,350000,100000,61), ""HOLD-OVERDUE""),
+ (""TC3 total exactly equals limit"", (500000,350000,150000,10), ""CONFIRMED""),
+ (""TC4 total 1 over limit"", (500000,350000,150001,10), ""HOLD-LIMIT""),
+ (""TC5 both violated"", (500000,350000,200000,90), ""HOLD-OVERDUE""),
+]
+for n, a, e in tests:
+    got = decide(*a)
+    print(n, ""PASS"" if got == e else f""FAIL got {got}"")
+```
+
+```
+TC1 overdue 60 days (boundary, not over) PASS
+TC2 overdue 61 days PASS
+TC3 total exactly equals limit PASS
+TC4 total 1 over limit PASS
+TC5 both violated PASS
+```
+
+TC5 documents the precedence: when both rules are violated, the reason is ""Overdue"". This sample reflects the specification, not the real system: the point is that the BA states expected results from the specification, so that if the real system gives a different reason, the defect is clear. Five tests cover two rules fully at the boundaries. Traceability: R2 (credit check) is covered by TC1 to TC5; coverage for R2 is 100 percent.
+
+## 4. Pitfalls
+- **Testing only the happy path.** Add boundaries and invalid input.
+- **Expected results written after seeing the system.** Derive them from the requirement.
+- **Test data that is too clean.** Real data has gaps and duplicates; include them.
+- **Redundant tests.** Many tests of the same partition waste effort.
+- **No linkage to requirements.** Coverage unknown; keep the matrix.
+
+## 5. Try It
+Derive boundary tests for ""discount applies when order value is at least BDT 100,000"".
+
+<details><summary>Answer</summary>
+
+99,999 (no discount), 100,000 (discount), 100,001 (discount). Also 0 and a very large value as extremes.
+</details>
+
+## 6. Recall
+Q: What is boundary value analysis?
+A: Testing values at and next to the edges of valid ranges, where defects cluster.
+
+Q: What is equivalence partitioning?
+A: Grouping inputs that behave alike and testing one representative of each group.
+
+Q: Why write expected results from requirements?
+A: So the test judges the system against the need, not against whatever it currently does.
+
+Q: How is requirements coverage measured?
+A: Requirements with passed tests divided by total requirements."
+2,MODULE,UAT and sign-off,Running acceptance and closing it responsibly,MUST,,"# UAT and sign-off
+
+**Shared analogy: the final walkthrough of a new flat.** Before taking the keys, you walk through with the builder, open every tap, flip every switch, list the defects (snagging list), agree which must be fixed before moving in and which can wait. UAT is that walkthrough for a business solution."
+3,TOPIC,UAT Planning and Execution,"Entry criteria, scenarios, roles, environment, schedule",MUST,FALSE,"# UAT Planning and Execution
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Only the people who will live with the system can say whether it works for them. UAT puts the system in front of them, with real-looking work, and records their verdict. The BA organises it so that users test the business flow, not the code.
+
+## 2. How It Works
+**Where UAT sits:** after unit and system integration testing, before go-live. It validates the **business fit**, not low-level technical correctness.
+
+**Entry criteria:** system test completed; no open critical or high defects (or accepted deviations); UAT environment stable with migrated or realistic data; testers trained; scenarios and scripts ready; support available.
+
+**Roles:**
+
+| Role | Responsibility |
+|---|---|
+| UAT lead (BA or business) | Plan, coordinate, report |
+| Business testers | Execute scenarios, log results |
+| Process owners | Decide acceptance |
+| Test coordinator | Environment, accounts, data |
+| Developers and consultants | Fix defects, support |
+| Sponsor | Final sign-off |
+
+**Scenario design:** end-to-end business scenarios from the process model (not screen-by-screen), covering normal paths, exceptions and month-end cases; each with role, data, steps, expected result, and a pass or fail with evidence (screenshot, document number).
+
+**Schedule:** include time for fix and retest cycles. A typical pattern: round 1 (full scenarios), fix week, round 2 (failed and regression), final confirmation.
+
+**Daily rhythm:** morning briefing, testing, afternoon triage, dashboard update.
+
+**Exit criteria:** all Must scenarios passed; no open critical defects; no more than an agreed number of medium defects with workarounds; sign-off by process owners.
+
+**Metrics:** scenarios executed, passed, failed, blocked; defect arrival rate; retest pass rate. A flattening arrival rate suggests stability.
+
+```mermaid
+gantt
+    title UAT schedule (weeks)
+    dateFormat  YYYY-MM-DD
+    section Prepare
+    Scenarios and data       :p1, 2027-06-01, 10d
+    Tester training          :p2, after p1, 3d
+    section Execute
+    Round 1                  :e1, after p2, 10d
+    Fix and retest           :e2, after e1, 7d
+    Round 2 and regression   :e3, after e2, 5d
+    section Close
+    Sign-off                 :c1, after e3, 2d
+```
+
+## 3. Worked Example
+UAT dashboard for Padma Pharma (Round 1, day 10):
+
+| Area | Scenarios | Passed | Failed | Blocked | Not run |
+|---|---|---|---|---|---|
+| Order entry | 18 | 14 | 3 | 1 | 0 |
+| Credit and holds | 10 | 7 | 2 | 0 | 1 |
+| Allocation (FEFO) | 12 | 8 | 3 | 1 | 0 |
+| Dispatch and invoice | 14 | 12 | 1 | 0 | 1 |
+| Collections | 8 | 6 | 1 | 0 | 1 |
+| Total | 62 | 47 | 10 | 2 | 3 |
+
+Check: passed 47 + failed 10 + blocked 2 + not run 3 = 62 ✓. Pass rate = 47 / 62 = 75.8 percent; executed = 59 of 62 = 95.2 percent. Exit criteria require 100 percent of Must scenarios passed, so Round 2 is needed. FEFO has the weakest results (8 of 12), pointing to a defect cluster that the team investigates first. Round 2 plan: retest 10 failures plus regression of 20 core scenarios, within 5 working days.
+
+## 4. Pitfalls
+- **UAT as training.** Users must already know the system; train before UAT.
+- **Testers too busy.** Allocate time and cover their usual work.
+- **Unrealistic data.** Use migrated data and real documents.
+- **Testing screens, not business flow.** Write scenarios from the process model.
+- **Compressing the fix and retest time.** Budget at least one full round of fixes.
+
+## 5. Try It
+Draft entry and exit criteria for UAT of the collections process.
+
+<details><summary>Answer</summary>
+
+Entry: ageing report works with migrated invoices; collectors trained; test environment ready. Exit: all Must collection scenarios passed (reminders, payment allocation, credit note), no critical defects open, finance head signs.
+</details>
+
+## 6. Recall
+Q: What does UAT validate?
+A: Business fit: that the solution supports real business processes as users need them.
+
+Q: Name three UAT entry criteria.
+A: System test complete, stable environment with realistic data, trained testers and ready scenarios.
+
+Q: Why plan time for retest?
+A: Failed scenarios are fixed and must be re-executed; the schedule must include it.
+
+Q: Which scenario source suits UAT best?
+A: End-to-end business scenarios derived from the process model."
+3,TOPIC,"Defect Triage, Severity and Sign-Off","Deciding what must be fixed, what can wait and who accepts",MUST,FALSE,"# Defect Triage, Severity and Sign-Off
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+After the flat walkthrough you have a snagging list. A leaking pipe must be fixed before you move in; a scratched skirting board can wait. Triage sorts the list by importance. Sign-off is the signature that says ""I accept with these known items"".
+
+## 2. How It Works
+**Defect record:** ID, title, description, steps to reproduce, expected versus actual, evidence, environment, requirement link, reporter, severity, priority, status, owner, fix version.
+
+**Severity** (impact on the business) and **priority** (urgency to fix) differ:
+
+| Severity | Meaning | Example |
+|---|---|---|
+| Critical | Blocks a business process or corrupts data; no workaround | Invoice amount wrong |
+| High | Major function impaired; workaround is costly | FEFO allocates the wrong batch |
+| Medium | Minor impact; reasonable workaround | Report column misaligned |
+| Low | Cosmetic | Typo |
+
+Priority example: a typo on the login page (low severity) may be high priority if the regulator reads it.
+
+**Status flow:** New, Triaged, In progress, Fixed, Ready for retest, Closed, or Rejected, Deferred, Duplicate.
+
+**Triage meeting:** BA, tester, developer lead, business owner. Decide: valid defect or misunderstanding (requirement gap versus bug)? Severity? Fix before go-live, workaround, or defer?
+
+**Defect or change request?** If the system does what the signed requirement says, but the business now wants something else, it is a **change request**, not a defect. Distinguish with the baseline.
+
+**Sign-off:** a formal acceptance with scope (what is accepted), version of the solution, known issues list and conditions, signed by the process owner and sponsor. Conditional acceptance lists items to fix by a date.
+
+**Go/no-go inputs:** exit criteria, defect trend, risk assessment, readiness of people and data.
+
+$$\text{Defect leakage} = \frac{\text{defects found in production}}{\text{defects found in test and production}} \times 100$$
+
+```mermaid
+stateDiagram-v2
+    [*] --> New
+    New --> Triaged: Review
+    Triaged --> InProgress: Accepted
+    Triaged --> Rejected: Not a defect
+    Triaged --> Deferred: Low priority
+    InProgress --> Fixed
+    Fixed --> ReadyForRetest
+    ReadyForRetest --> Closed: Passes
+    ReadyForRetest --> InProgress: Fails
+    Closed --> [*]
+```
+
+## 3. Worked Example
+Triage of 10 failed scenarios from Round 1:
+
+| ID | Defect | Severity | Decision |
+|---|---|---|---|
+| D1 | Invoice total ignores bonus lines | Critical | Fix before UAT round 2 |
+| D2 | FEFO allocates short-dated lot | High | Fix before round 2 |
+| D3 | Hold reason shows code, not text | Low | Defer to release 1.1 |
+| D4 | Statement report slow (12 s) | Medium | Fix if time, workaround: run overnight |
+| D5 | Clerk asks for ""repeat last order"" with price change prompt | n/a | Change request (not in baseline) |
+
+Outcome counts for the 10 (including 5 not listed): 2 critical, 3 high, 3 medium, 1 low, 1 change request. Critical and high (5) must be fixed; medium (3): 2 fixed, 1 workaround accepted; low deferred; change request logged to the board.
+
+Defect leakage after launch: 2 defects found in production, 38 found in test: 2 / (2 + 38) x 100 = 5 percent.
+
+Conditional sign-off wording: ""The order-to-cash release 1.0, build 214, is accepted on 2027-06-30 with 3 known issues (D3, D4, D9) listed in Appendix A, to be fixed in release 1.1 by 2027-08-15."" Signed by the Finance Head, Depot Operations Head and CEO.
+
+## 4. Pitfalls
+- **Severity inflated for leverage.** Use agreed definitions and challenge in triage.
+- **Defect versus change disputes.** Use the signed baseline to decide.
+- **Closing defects without retest.** Always retest and record.
+- **Signing off with hidden known issues.** List them explicitly.
+- **No post-go-live defect tracking.** Keep the process during hypercare.
+
+## 5. Try It
+Classify: (a) the invoice shows a wrong customer name; (b) a button colour is grey instead of blue; (c) pharmacies request WhatsApp ordering.
+
+<details><summary>Answer</summary>
+
+(a) high or critical depending on legal effect, defect; (b) low, defect or cosmetic backlog; (c) change request.
+</details>
+
+## 6. Recall
+Q: Severity versus priority?
+A: Severity is business impact of the defect; priority is how urgently it should be fixed.
+
+Q: When is a ""defect"" really a change request?
+A: When the system matches the signed requirement and the business now wants different behaviour.
+
+Q: What should a sign-off document state?
+A: Scope accepted, solution version, known issues with owners and dates, and signatories.
+
+Q: What does defect leakage measure?
+A: The share of defects that escaped to production."
+1,MODULE,Phase 7 - Capstone: Padma Pharma Order-to-Cash Redesign,Running the whole BA lifecycle on one project,MUST,,"# Phase 7: Capstone: Padma Pharma Order-to-Cash Redesign
+
+This capstone assembles the previous phases into a single engagement. You are the BA for Padma Pharma Distribution. The sponsor is the CEO; the process owner is the Head of Depot Operations; Finance owns credit and collections. You will frame the problem, model as-is and to-be, write requirements, run fit-gap, specify one critical function, and prepare UAT and a benefits review. Each topic is a deliverable you could hand to a real client.
+
+```mermaid
+flowchart LR
+    A[""Frame and model""] --> B[""Requirements, fit-gap, specification""]
+    B --> C[""UAT pack and benefits review""]
+```
+
+**Prerequisites:** Phases 1 to 6."
+2,MODULE,Deliverable packs,Three packs that close the engagement,MUST,,"# Deliverable packs
+
+**Shared analogy: the final portfolio of an architect.** A student's portfolio shows the brief, the sketches, the final drawings and the finished building photographed. Your BA portfolio shows the problem, the models, the specification, the tests and the measured result."
+3,TOPIC,Capstone Pack 1: Problem Framing and To-Be Process,"Problem statement, scope, as-is metrics, redesign choices and the to-be model",MUST,FALSE,"# Capstone Pack 1: Problem Framing and To-Be Process
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+Pack 1 answers three questions in order: what is wrong and how bad is it, what boundary are we working within, and what will the new process look like. Like a doctor's report: diagnosis, treatment plan, expected recovery.
+
+## 2. How It Works
+**Contents of Pack 1:**
+1. **Problem statement** with baseline (Phase 1): 900 orders a day, 3.2 days order to delivery, 6 percent invoice errors, DSO 62.
+2. **Stakeholder register and RACI**.
+3. **Scope** (context diagram, in/out list).
+4. **As-is BPMN with metrics** (Phase 2 and 3): 7 steps, 5 hand-offs, 5.7 percent efficiency.
+5. **Root causes** (Pareto): wrong price 38 percent, wrong quantity 24 percent, bonus not applied 18 percent.
+6. **Redesign principles applied** (ESIA).
+7. **To-be BPMN** with exception handling and decision table for credit.
+8. **Simulation or capacity estimate** and pilot plan.
+9. **Business case** and KPI targets.
+
+**Quality gate before moving on:** each as-is pain point maps to a to-be design feature; each to-be feature maps to a business goal; sponsor signs the scope and targets.
+
+**Traceability fragment:**
+
+| Pain point | Root cause | To-be feature | KPI |
+|---|---|---|---|
+| Wrong price | Excel price list | Single governed price list | Invoice error rate |
+| Re-keying | Paper then system | Capture once (app or screen) | Entry time |
+| Slow credit | Phone call | Automatic check, exception desk | Order-to-delivery |
+| Slow cash | Late reminders | Reminders at day 25 and 31 | DSO |
+
+```mermaid
+flowchart LR
+    S((""Order from app, rep or call"")) --> E[""Capture order once""]
+    E --> C{""Automatic credit and stock check""}
+    C -- ""Pass"" --> P[""Pick and pack""]
+    C -- ""Fail"" --> X[""Exception desk decides""]
+    X --> P
+    P --> D[""Deliver and e-sign""]
+    D --> I[""Invoice at dispatch""]
+    I --> R[""Reminders then collection""]
+    R --> F((""Cash received""))
+```
+
+## 3. Worked Example
+Key numbers for Pack 1, recomputed:
+
+- **Error cost:** 6 percent x 900 x 300 = 16,200 invoices; x BDT 1,200 = BDT 19.44 million per year. Target 2 percent: 5,400 invoices, BDT 6.48 million. Saving BDT 12.96 million.
+- **WIP:** 900 x 3.2 = 2,880 orders now; 900 x 1.5 = 1,350 at target.
+- **Staffing:** keyed orders reduce from 900 to 540 (40 percent via app) giving 7 clerks instead of 9 (Phase 3 calculation).
+- **Cash release:** DSO from 62 to 45 on BDT 12 million daily credit sales releases 17 x 12 = BDT 204 million.
+- **Investment:** BDT 30 million. Payback on savings alone: 30 / 12.96 = 2.3 years.
+
+Pack 1 decisions: choose app plus order desk screen (WhatsApp deferred), pilot in Dhaka depot for 8 weeks, Wave 1 depots after. Sign-off: CEO accepts scope and KPIs.
+
+## 4. Pitfalls
+- **Skipping the link from pain points to features.** Without it, features multiply and benefits are unprovable.
+- **Optimistic baselines.** Measure; do not guess.
+- **Promising the full benefit on day one.** Show a ramp-up.
+- **Hiding staffing effects.** Include them in the change plan.
+- **Scope without exclusions.** Keep the Won't list.
+
+## 5. Try It
+Pick one pain point and build a row: root cause, feature, KPI, measure and owner.
+
+<details><summary>Answer</summary>
+
+Example: long delivery wait; batching trucks; route planning and dispatch waves; order-to-delivery days; measured from system timestamps; owner Head of Depot Operations.
+</details>
+
+## 6. Recall
+Q: What links pain points to the design?
+A: A traceability table from pain point to root cause, to-be feature and KPI.
+
+Q: What is the payback formula?
+A: Investment divided by annual net benefit.
+
+Q: What must the sponsor sign at the end of Pack 1?
+A: The scope and the KPI targets.
+
+Q: Why pilot before the wave rollout?
+A: To validate assumptions with real data and adjust."
+3,TOPIC,"Capstone Pack 2: Requirements, Fit-Gap and Specification","The requirement set, traceability matrix, fit-gap decision and one specification",MUST,FALSE,"# Capstone Pack 2: Requirements, Fit-Gap and Specification
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+Pack 2 turns the picture of the new process into a build-ready kit: a numbered list of needs, a check against the product, and a precise description of the trickiest function. It is the document the developers and the vendor will actually live by.
+
+## 2. How It Works
+**Contents of Pack 2:**
+1. **Requirements catalogue** with IDs, types, priority (MoSCoW), source, status, acceptance criteria link.
+2. **Non-functional requirements** (performance, availability, security, localisation).
+3. **Fit-gap table** with class, evidence, effort and decision.
+4. **Traceability matrix** (goal to requirement to design to test).
+5. **Functional specification** for the highest-risk item (FEFO allocation, FS-009).
+6. **Interface specifications** (field app, bank collections).
+7. **Open issues and assumptions** log.
+8. **Change control** log.
+
+**Checks before sign-off:** every Must has acceptance criteria; every gap has an owner and effort; every requirement traces to a goal; NFRs are measurable; open issues are dated.
+
+**Coverage calculation:** the traceability matrix reveals orphans (requirements without tests, tests without requirements).
+
+$$\text{Test coverage} = \frac{\text{requirements with at least one test}}{\text{total requirements}} \times 100$$
+
+```mermaid
+flowchart TB
+    GOAL[""Goal: DSO 45 days""] --> R5[""R5: reminders at day 25 and 31""]
+    GOAL --> R2[""R2: automatic credit check""]
+    R5 --> D5[""Dunning configuration""]
+    R2 --> FS7[""FS-007""]
+    D5 --> T5[""TC-31 to TC-33""]
+    FS7 --> T2[""TC-1 to TC-5""]
+```
+
+## 3. Worked Example
+Excerpt of the requirement catalogue and traceability for 10 requirements:
+
+| ID | Requirement | Priority | Fit-gap class | Tests |
+|---|---|---|---|---|
+| R1 | Single order screen | Must | Configure | 4 |
+| R2 | Automatic credit check | Must | Extension | 5 |
+| R3 | FEFO allocation by batch with min shelf life | Must | Extension | 6 |
+| R4 | Invoice at dispatch | Must | Configure | 3 |
+| R5 | Reminders at day 25 and 31 | Should | Configure | 3 |
+| R6 | Bonus calculation | Should | Extension | 4 |
+| R7 | Repeat last order | Should | Standard | 2 |
+| R8 | Driver e-signature | Could | Third-party | 0 |
+| R9 | Hold release by finance only | Must | Configure | 2 |
+| R10 | Order audit trail | Must | Standard | 0 |
+
+Coverage: requirements with at least one test = R1 to R7 and R9 = 8 of 10 = 80 percent. R8 (Could) is deferred; R10 (Must) has no test yet: an orphan that must be fixed before UAT. Must requirements: R1, R2, R3, R4, R9, R10 (6); tested: 5 of 6 = 83 percent. Effort by class (days, assumed): extensions R2 (12), R3 (25), R6 (12) = 49. Third-party R8 deferred.
+
+FS-009 (extract): ""When an order line is confirmed, the system shall allocate from batches with remaining shelf life of at least the customer's minimum, earliest expiry first. If total eligible stock is less than the requested quantity, the system shall allocate the available quantity, flag the shortfall and notify the order clerk."" Test examples are those of the FEFO acceptance criteria.
+
+## 4. Pitfalls
+- **Catalogue with no priority.** Everything looks equal; set MoSCoW.
+- **Untested Must requirements.** Coverage must be 100 percent for Musts before UAT.
+- **Specification and requirement drift.** Keep IDs linked; update both.
+- **No assumptions log.** Hidden assumptions break later; list them.
+- **Skipping interface specs.** Integration defects appear late.
+
+## 5. Try It
+Add a test to cover R10 (order audit trail) and update the coverage numbers.
+
+<details><summary>Answer</summary>
+
+Test: change a price on a confirmed order and verify the audit log shows user, time, old and new value. With 1 test, coverage becomes 9 of 10 = 90 percent; Must coverage 6 of 6 = 100 percent.
+</details>
+
+## 6. Recall
+Q: What does a traceability matrix reveal?
+A: Requirements without tests, tests without requirements, and impact of changes.
+
+Q: What must every Must requirement have before UAT?
+A: Acceptance criteria and at least one passing test.
+
+Q: What is an orphan requirement?
+A: One with no link to a goal or to tests.
+
+Q: Why keep an assumptions log?
+A: Hidden assumptions can invalidate the design if they prove false."
+3,TOPIC,"Capstone Pack 3: UAT, Go-Live Acceptance and Benefits Review","The acceptance pack, sign-off and the 90-day benefits check",MUST,FALSE,"# Capstone Pack 3: UAT, Go-Live Acceptance and Benefits Review
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+Pack 3 answers ""did we build the right thing, and did it help?"". It has two halves: the acceptance record (users agree the system works) and the benefits review (three months later, did the numbers move?).
+
+## 2. How It Works
+**Contents of Pack 3:**
+1. **UAT plan**: scope, roles, entry and exit criteria, schedule, environment and data.
+2. **Scenario catalogue** derived from the to-be BPMN: normal, exception and period-end scenarios.
+3. **Results and defect log** with triage decisions.
+4. **Acceptance sign-off** with known issues.
+5. **Go-live readiness** link to the ERP plan: training done, cutover rehearsed, support ready.
+6. **Hypercare monitoring**: defects, KPIs, user feedback.
+7. **Benefits review at 30, 60 and 90 days**: KPI vs baseline vs target.
+8. **Lessons learned** and improvement backlog.
+
+**Scenario categories:**
+
+| Category | Examples |
+|---|---|
+| Happy path | App order to delivery to payment |
+| Exception | Over limit, out of stock, partial delivery, return of expired goods |
+| Control | Hold release only by finance, price change audit |
+| Month-end | Ageing report, accruals, DSO calculation |
+| Integration | Mobile-banking payment import, field app sync |
+
+**Benefits review method:** measure with the same method as the baseline; compare pilot and non-pilot depots; separate seasonal effects.
+
+$$\text{Improvement} = \frac{\text{baseline} - \text{current}}{\text{baseline}} \times 100$$
+
+for metrics that should fall (error rate, days).
+
+```mermaid
+timeline
+    title Acceptance and benefits timeline
+    UAT : Round 1 : Fix : Round 2 : Sign-off
+    Go-live : Cutover weekend : Hypercare begins
+    Day 30 : First KPI check
+    Day 60 : Second KPI check
+    Day 90 : Benefits review to sponsor
+```
+
+## 3. Worked Example
+Ninety-day review for the Dhaka pilot depot:
+
+| KPI | Baseline | Target | Day 90 | Improvement | Realisation |
+|---|---|---|---|---|---|
+| Order-to-delivery (days) | 3.2 | 1.5 | 1.7 | (3.2 - 1.7) / 3.2 = 46.9 percent | 1.5 / 1.7 = 88 percent |
+| Invoice error rate | 6 percent | 2 percent | 2.4 percent | 60 percent | 3.6 / 4 = 90 percent |
+| DSO (days) | 62 | 45 | 52 | 16.1 percent | 10 / 17 = 59 percent |
+| Manual keying share | 100 percent | 60 percent | 55 percent | 45 percent | 100 percent (exceeds) |
+
+Reading: delivery time and error rate are close to target; DSO lags because customers' payment habits change slowly and dunning at day 25 started only in month 2. Recommendation: proceed with Wave 1; add a customer communication campaign about payment terms; review DSO again at day 180. Lessons: shadowing found the ""usual order"" case; FEFO was the riskiest function and benefited from early specification; the training for exception desk staff was started late and should begin 8 weeks before go-live in the next wave.
+
+## 4. Pitfalls
+- **Treating sign-off as the end.** Benefits are proved afterwards.
+- **Comparing with a different measurement method.** Use the baseline method.
+- **Ignoring seasonality.** Compare with the same period or a control group.
+- **No lessons-learned record.** The next wave repeats mistakes.
+- **Claiming the whole improvement for the project.** Account for other changes.
+
+## 5. Try It
+Compute the improvement in invoice error rate from 6 percent to 2.4 percent.
+
+<details><summary>Answer</summary>
+
+(6 - 2.4) / 6 = 60 percent improvement.
+</details>
+
+## 6. Recall
+Q: What are the two halves of Pack 3?
+A: The acceptance record (UAT and sign-off) and the benefits review after go-live.
+
+Q: Why compare pilot with a control depot?
+A: To separate the effect of the change from seasonal or external factors.
+
+Q: When are benefits first reviewed?
+A: At 30, 60 and 90 days after go-live.
+
+Q: What should lessons learned feed?
+A: The next rollout wave and the improvement backlog."

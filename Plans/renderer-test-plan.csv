@@ -1,0 +1,343 @@
+﻿level,type,name,description,priority,completed,content,note_format
+1,MODULE,Renderer Test Lab,"Dummy plan to check diagrams, math, code and the reader",,,,
+2,TOPIC,1. Diagrams (Mermaid),"Flowchart, sequence, class, state, pie",MUST,,"# Diagrams
+
+A note with several Mermaid diagrams. The first one makes the app load the diagram engine.
+
+## Flowchart
+
+```mermaid
+flowchart LR
+  A[Open note] --> B{Has diagram?}
+  B -- yes --> C[Load Mermaid once]
+  B -- no --> D[Plain text only]
+  C --> E[Render SVG]
+  D --> E
+```
+
+## Sequence
+
+```mermaid
+sequenceDiagram
+  participant U as You
+  participant R as Reader
+  participant W as WebView
+  U->>R: open note
+  R->>W: renderNote()
+  W-->>R: needMermaid
+  R->>W: inject engine
+  W-->>U: diagram on screen
+```
+
+## Class
+
+```mermaid
+classDiagram
+  class Plan { +name +items }
+  class Item { +title +completed }
+  Plan ""1"" --> ""*"" Item
+```
+
+## State
+
+```mermaid
+stateDiagram-v2
+  [*] --> Unread
+  Unread --> Read: reach the end
+  Read --> Done: tick topic
+  Done --> [*]
+```
+
+## Pie
+
+```mermaid
+pie title Study time
+  ""Reading"" : 45
+  ""Flashcards"" : 25
+  ""Notes"" : 30
+```
+
+Text after the diagrams, to confirm the page flows on normally.",
+2,TOPIC,2. Math (KaTeX),"Inline, display, matrices, edge cases",MUST,,"# Math
+
+Inline: the area of a circle is $A = \pi r^2$, and Euler wrote $e^{i\pi} + 1 = 0$.
+
+Display:
+
+$$
+\int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+$$
+
+Quadratic formula:
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+Sum and limit: $\sum_{k=1}^{n} k = \frac{n(n+1)}{2}$ and $\lim_{x\to 0}\frac{\sin x}{x} = 1$.
+
+Matrix:
+
+$$
+\begin{pmatrix} a & b \ c & d \end{pmatrix}
+\begin{pmatrix} x \ y \end{pmatrix}
+=
+\begin{pmatrix} ax+by \ cx+dy \end{pmatrix}
+$$
+
+Aligned:
+
+$$
+\begin{aligned}
+(a+b)^2 &= a^2 + 2ab + b^2 \
+(a-b)^2 &= a^2 - 2ab + b^2
+\end{aligned}
+$$
+
+**Edge cases.** Money stays text: it costs $5 and $10 in total. Broken TeX must not crash the page: $\frac{1}{$ (shows red, not an error).
+
+Wide formula (should scroll sideways, not break the page):
+
+$$
+f(x) = a_0 + a_1 x + a_2 x^2 + a_3 x^3 + a_4 x^4 + a_5 x^5 + a_6 x^6 + a_7 x^7 + a_8 x^8 + a_9 x^9 + a_{10} x^{10}
+$$",
+2,TOPIC,3. Code and tables,"Highlighting, tables, quotes, task list",MUST,,"# Code, tables and more
+
+```python
+def fib(n: int) -> int:
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+print([fib(i) for i in range(10)])
+```
+
+```java
+public record Point(int x, int y) {
+    public double distance() { return Math.sqrt(x * x + y * y); }
+}
+```
+
+```sql
+SELECT p.name, COUNT(i.id) AS items
+FROM plan p JOIN item i ON i.plan_id = p.id
+GROUP BY p.name ORDER BY items DESC;
+```
+
+Inline `code` looks like this.
+
+| Column | Type | Notes |
+|---|---|---|
+| id | integer | primary key |
+| name | text | the topic title, which can be long enough to wrap on a narrow phone screen |
+| completed | boolean | ticked in the reader |
+
+> A blockquote. Good notes are written to be re-read.
+
+- [x] done item
+- [ ] open item
+- plain bullet
+
+1. first
+2. second
+   - nested
+
+A link to another note: [[1. Diagrams (Mermaid)]] and a missing one: [[No Such Topic]].
+
+External: [Expo docs](https://docs.expo.dev).",
+2,TOPIC,4. Broken diagram,"A bad Mermaid block must show an error, not hang",MUST,,"# Broken diagram
+
+The block below is invalid on purpose. You should see a ""Diagram error"" line, and the text after it.
+
+```mermaid
+flowchart LR
+  A --> -->
+  this is not valid
+```
+
+Text after the broken diagram. If you can read this, error handling works.",
+2,TOPIC,5. Short note (no scrolling),Too short to scroll: use the bookmark button,MUST,,"# Short note
+
+Only a few lines, so the page cannot scroll.
+
+Use the bookmark button in the bottom bar to mark it read.",
+2,TOPIC,6. HTML note,A rich-text (HTML) note,MUST,,"<h1>HTML note</h1>
+<p>This is a <strong>rich-text</strong> note with <em>emphasis</em> and a list:</p>
+<ul><li>one</li><li>two</li></ul>
+<pre><code class=""language-python"">print(""highlighted"")</code></pre>
+<p>A <a href=""https://docs.expo.dev"">link</a>.</p>",HTML
+2,TOPIC,7. Long note (scroll + finish),Check bottom bar flicker and the finish card,MUST,,"# Long note for scrolling
+
+Scroll to the end and watch the bottom bar. It must not flicker, mark-as-read must happen once, and the finish card must appear and stay.
+
+Paragraph 1. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 2. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 3. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 4. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 5. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 6. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 7. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 8. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 9. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 10. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 11. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 12. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 13. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 14. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 15. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 16. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 17. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 18. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 19. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 20. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 21. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 22. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 23. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 24. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 25. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 26. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 27. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 28. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 29. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 30. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 31. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 32. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 33. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 34. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 35. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 36. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 37. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 38. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 39. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 40. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+## The end
+
+You reached the end.",
+2,TOPIC,8. Second long note,Check Next note from the finish card,MUST,,"# Second long note
+
+Scroll to the end and watch the bottom bar. It must not flicker, mark-as-read must happen once, and the finish card must appear and stay.
+
+Paragraph 1. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 2. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 3. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 4. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 5. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 6. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 7. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 8. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 9. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 10. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 11. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 12. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 13. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 14. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 15. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 16. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 17. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 18. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 19. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 20. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 21. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 22. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 23. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 24. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 25. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 26. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 27. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 28. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 29. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 30. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 31. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 32. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 33. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 34. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 35. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 36. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 37. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 38. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 39. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+Paragraph 40. Reading flows best when lines are short, spacing is generous and the page does not move under your thumb. This sentence is filler so the page gets long enough to scroll through several screens.
+
+## The end
+
+You reached the end.",

@@ -1,11 +1,11 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Pressable, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, usePathname, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '@/platform/haptics'
 import { useSync } from '@/sync/useSync'
-import { useColors } from './theme'
+import { useColors, useDesign } from './theme'
 
 type IconName = keyof typeof Ionicons.glyphMap
 
@@ -45,6 +45,7 @@ export function BottomNav() {
 
 const Bar = memo(function Bar({ active, onTabRoot }: { active: string; onTabRoot: boolean }) {
   const c = useColors()
+  const d = useDesign()
   const insets = useSafeAreaInsets()
   const syncError = useSync((s) => s.lastError)
 
@@ -55,40 +56,83 @@ const Bar = memo(function Bar({ active, onTabRoot }: { active: string; onTabRoot
     router.navigate(tab.path as Href)
   }
 
+  const nav = d.nav
+  const items = TABS.map((tab) => {
+    const focused = tab.path === active
+    const badge = tab.path === '/profile' && syncError
+    const dot = badge ? (
+      <View style={{ position: 'absolute', top: 1, right: nav === 'pill' ? 4 : 10, width: 9, height: 9, borderRadius: 5, backgroundColor: c.danger, borderWidth: 1.5, borderColor: c.card }} />
+    ) : null
+    const icon = (
+      <Ionicons name={focused ? tab.on : tab.off} size={22} color={nav === 'line' ? (focused ? c.text : c.faint) : focused ? c.primary : c.faint} />
+    )
+    let body: ReactNode
+    if (nav === 'pill') {
+      body = (
+        <View style={{ width: 46, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.chipOn : 'transparent' }}>
+          {icon}
+          {dot}
+        </View>
+      )
+    } else if (nav === 'line') {
+      body = (
+        <>
+          <View style={{ height: 30, alignItems: 'center', justifyContent: 'center' }}>
+            {icon}
+            {dot}
+          </View>
+          <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: focused ? '800' : '600', color: focused ? c.text : c.faint }}>{tab.label}</Text>
+          <View style={{ width: 18, height: 2, backgroundColor: focused ? c.primary : 'transparent' }} />
+        </>
+      )
+    } else {
+      body = (
+        <>
+          <View style={{ width: 52, height: 30, borderRadius: nav === 'floating' ? 15 : d.radius.pill === 999 ? 15 : 8, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? c.chipOn : 'transparent' }}>
+            {icon}
+            {dot}
+          </View>
+          <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: focused ? '800' : '600', color: focused ? c.primary : c.faint }}>{tab.label}</Text>
+        </>
+      )
+    }
+    return (
+      <Pressable
+        key={tab.path}
+        onPress={() => go(tab)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: focused }}
+        accessibilityLabel={badge ? `${tab.label}, last sync failed` : tab.label}
+        style={{ flex: 1, alignItems: 'center', gap: nav === 'pill' ? 0 : 3, paddingVertical: nav === 'pill' ? 0 : 2 }}
+      >
+        {body}
+      </Pressable>
+    )
+  })
+
+  if (nav === 'floating' || nav === 'pill') {
+    const pill = nav === 'pill'
+    return (
+      <View style={{ backgroundColor: c.bg, paddingHorizontal: pill ? 28 : 14, paddingTop: 6, paddingBottom: insets.bottom + 8 }}>
+        <View
+          style={{
+            flexDirection: 'row', backgroundColor: c.card, borderRadius: pill ? 999 : d.radius.lg, paddingVertical: pill ? 6 : 8, paddingHorizontal: 6,
+            borderWidth: pill ? 1 : 0, borderColor: c.border, elevation: 8, shadowColor: c.shadowColor, shadowOpacity: 0.15, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+          }}
+        >
+          {items}
+        </View>
+      </View>
+    )
+  }
   return (
     <View
       style={{
-        flexDirection: 'row', backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.border,
-        paddingTop: 6, paddingBottom: insets.bottom + 4, paddingHorizontal: 4, elevation: 12,
+        flexDirection: 'row', backgroundColor: nav === 'line' ? c.bg : c.card, borderTopWidth: d.borderWidth, borderTopColor: c.border,
+        paddingTop: 6, paddingBottom: insets.bottom + 4, paddingHorizontal: 4, elevation: nav === 'line' ? 0 : 12,
       }}
     >
-      {TABS.map((tab) => {
-        const focused = tab.path === active
-        const badge = tab.path === '/profile' && syncError
-        return (
-          <Pressable
-            key={tab.path}
-            onPress={() => go(tab)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            accessibilityLabel={badge ? `${tab.label}, last sync failed` : tab.label}
-            style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2 }}
-          >
-            <View style={{
-              width: 52, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: focused ? c.chipOn : 'transparent',
-            }}>
-              <Ionicons name={focused ? tab.on : tab.off} size={22} color={focused ? c.primary : c.faint} />
-              {badge ? (
-                <View style={{ position: 'absolute', top: 1, right: 10, width: 9, height: 9, borderRadius: 5, backgroundColor: c.danger, borderWidth: 1.5, borderColor: c.card }} />
-              ) : null}
-            </View>
-            <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: focused ? '800' : '600', color: focused ? c.primary : c.faint }}>
-              {tab.label}
-            </Text>
-          </Pressable>
-        )
-      })}
+      {items}
     </View>
   )
 })

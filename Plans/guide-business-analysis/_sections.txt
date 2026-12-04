@@ -1,0 +1,6 @@
+## 1. In Simple Words
+## 2. How It Works
+## 3. Worked Example
+## 4. Pitfalls
+## 5. Try It
+## 6. Recall

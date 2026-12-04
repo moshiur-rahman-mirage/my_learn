@@ -1,0 +1,2774 @@
+﻿level,type,name,description,priority,completed,content
+1,MODULE,Phase 1 - Product Foundations and Discovery,"What product management is, how to find real problems, and the ShopSetu starting point",MUST,,"# Phase 1: Product Foundations and Discovery
+
+Engineering leaders are used to asking ""how do we build this well?"". Product management asks the earlier question: ""should we build this at all, and for whom?"". A technical lead who understands both is rare and valuable. This phase sets out the mindset, the discovery habits, and the running example.
+
+**ShopSetu** is a fictional B2B ordering app for Bangladeshi small retailers (neighbourhood grocery and pharmacy shops). Retailers order from distributors through the app instead of phone calls and paper slips; distributors get cleaner orders and faster collection. ShopSetu earns a commission on orders and, later, fees on payments and credit.
+
+Illustrative starting numbers (fictional): 4,000 active retailers a quarter, 120 distributors, about 3 orders per retailer per week, average order BDT 8,500.
+
+```mermaid
+flowchart LR
+    A[""Product mindset""] --> B[""Discovery and customer research""]
+    B --> C[""ShopSetu users and problems""]
+```
+
+**Prerequisites:** none; software delivery experience helps."
+2,MODULE,Product mindset and discovery,From building to learning,MUST,,"# Product mindset and discovery
+
+**Shared analogy: a restaurant owner versus a chef.** The chef perfects dishes; the owner decides what the neighbourhood will actually buy, at what price, and whether the restaurant survives. A product manager acts as the owner: outcomes first, craft second."
+3,TOPIC,Product Management for Technical Leaders,"Product versus project thinking, outcomes versus outputs, and the PM's three lenses",MUST,FALSE,"# Product Management for Technical Leaders
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+A project manager delivers the bridge on time and budget. A product manager asks whether people need that bridge, where it should go, and how to know it helped. Think of a tour guide with a map and a destination: delivery is driving the bus, product is choosing where the tourists actually want to go.
+
+## 2. How It Works
+**Project versus product:**
+
+| Aspect | Project | Product |
+|---|---|---|
+| Goal | Deliver scope on time | Create lasting value |
+| Lifetime | Ends at handover | Continues while it has users |
+| Success | On time, on budget | Adoption, retention, revenue, customer outcomes |
+| Team | Assembled per project | Stable cross-functional team |
+
+**Outputs versus outcomes.** An output is something built (""repeat-order button""). An outcome is a change in behaviour or result (""retailers reorder in 30 seconds, order frequency rises""). Teams measured on outputs ship features; teams measured on outcomes ship results.
+
+**The three lenses of a product decision** (a common framing):
+1. **Desirable**: do users want it (value)?
+2. **Viable**: does it work for the business (money, strategy, regulation)?
+3. **Feasible**: can we build and run it (technology, time, skills)?
+A product is worth building where all three overlap. Technical leaders are strong on feasibility; the PM's added work is on the other two.
+
+**PM responsibilities:** vision and strategy, discovery (what to build), prioritisation, roadmap, delivery collaboration, go-to-market, metrics and learning. The PM has influence, not authority: leads through evidence, clarity and relationships.
+
+**Product trio:** product manager, designer, tech lead decide together what to build; engineering owns how.
+
+**Dual-track:** discovery (learn what is valuable) runs alongside delivery (build what is validated).
+
+**Technical leader's edge:** you can judge effort and risk early, spot cheap experiments, and prevent over-engineering; your risk is to jump to solutions or to over-weight feasibility.
+
+```mermaid
+flowchart TB
+    subgraph Overlap
+        D[""Desirable: users want it""]
+        V[""Viable: works for the business""]
+        F[""Feasible: we can build and run it""]
+    end
+    D --> P[""Build it""]
+    V --> P
+    F --> P
+```
+
+## 3. Worked Example
+ShopSetu request: a distributor asks for a feature ""export orders to Excel"". Applying the lenses:
+
+- **Desirable:** the distributor's clerks re-key orders into an accounting system; 40 clerks across 120 distributors spend about 1 hour a day on it.
+- **Viable:** distributors pay more commission when clerks save time; a direct accounting integration could become a paid feature; Excel export is cheap but does not differentiate.
+- **Feasible:** Excel export takes 3 days; an accounting integration 3 months for one vendor.
+
+Outcome statement: ""Distributor clerks spend under 15 minutes a day moving orders into accounting."" Options: (a) Excel export now, (b) integration later, (c) a scheduled export file the accounting package can import. Choice: ship (a) in a week as an experiment and measure its use; if over 60 percent of distributors use it weekly, invest in (b). The request turned from a feature into an outcome with a cheap test.
+
+## 4. Pitfalls
+- **Treating a request as a requirement.** Ask what outcome the requester wants.
+- **Measuring output only.** Features shipped is not value delivered; track outcomes.
+- **Letting feasibility decide everything.** The cheapest build may serve nobody.
+- **Building before testing demand.** Run a small test first.
+- **Acting as a technical dictator.** The trio decides together; respect design and research.
+
+## 5. Try It
+Take a request from your team and write it as an outcome statement plus one cheap experiment.
+
+<details><summary>Answer</summary>
+
+Example: ""Support agents resolve password resets in under 2 minutes"" with an experiment to add a self-service link in the login page, measured by ticket count.
+</details>
+
+## 6. Recall
+Q: Output versus outcome?
+A: An output is what you build; an outcome is the change in user behaviour or business result it creates.
+
+Q: What are the three lenses of a product decision?
+A: Desirable, viable and feasible.
+
+Q: Project versus product success?
+A: Project success is on time and on budget; product success is sustained value such as adoption and retention.
+
+Q: What is dual-track agile?
+A: Running discovery alongside delivery so the team builds validated ideas."
+3,TOPIC,"Customer Discovery, Jobs To Be Done and Research",Learning what customers actually need before building,MUST,FALSE,"# Customer Discovery, Jobs To Be Done and Research
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+People do not buy a drill; they want a hole in the wall (and perhaps a hung picture). A retailer does not ""want an ordering app""; they want to restock before the shelf is empty, without a long phone queue. Discovery means finding the real job so you do not build the wrong tool.
+
+## 2. How It Works
+**Discovery cycle:** assumptions, interviews and observation, synthesis, experiments, decision.
+
+**Jobs To Be Done (JTBD):** a job is the progress a person wants in a situation. Statement: ""When [situation], I want to [motivation], so I can [outcome]."" Customers ""hire"" a product for a job and ""fire"" it when something does it better. Competition includes non-products (a phone call, paper notebook).
+
+**Research methods:**
+
+| Method | Use | Notes |
+|---|---|---|
+| Customer interviews | Understand stories and context | Ask about past behaviour, not hypothetical wants |
+| Contextual observation | See real use | Visit shops and depots |
+| Surveys | Quantify known questions | After interviews, not before |
+| Analytics | What people do | Does not explain why |
+| Support tickets and sales calls | Pain frequency | Cheap and rich |
+| Usability tests | Detect friction | 5 users reveal most major issues in a flow |
+
+**Interview rules** (Mom Test style, paraphrased): talk about their life, not your idea; ask for specific past events; look for pain and workarounds; do not pitch; note commitments (time, money) not compliments.
+
+**Opportunity solution tree:** desired outcome at top, opportunities (needs, pains) below, solutions beneath, experiments at the leaves. It keeps discovery connected to outcomes.
+
+**Assumption mapping:** list assumptions, rate each by importance and by evidence; test the high-importance, low-evidence ones first.
+
+**Sample size:** for qualitative patterns, 5 to 8 interviews per segment often show main themes (a heuristic; the number depends on diversity).
+
+```mermaid
+flowchart TB
+    OUT[""Outcome: retailers reorder weekly""] --> O1[""Opportunity: forgets what to order""]
+    OUT --> O2[""Opportunity: slow phone ordering""]
+    OUT --> O3[""Opportunity: unsure of price""]
+    O1 --> S1[""Solution: repeat last order""]
+    O2 --> S2[""Solution: in-app ordering""]
+    O3 --> S3[""Solution: live price list""]
+    S1 --> E1[""Experiment: prototype with 10 shops""]
+```
+
+## 3. Worked Example
+Eight interviews at neighbourhood grocery shops in Dhaka, tallied for the job ""restock before I run out"":
+
+| Finding | Shops |
+|---|---|
+| Orders by phone to a distributor's rep | 7 of 8 |
+| Reorders mostly the same 15 to 20 items | 6 of 8 |
+| Has been surprised by a price change on delivery | 5 of 8 |
+| Waits more than 10 minutes on phone at least weekly | 4 of 8 |
+| Keeps a paper notebook of what is missing | 8 of 8 |
+
+JTBD: ""When my shelf is nearly empty on a busy day, I want to restock my usual items quickly with a price I trust, so that I do not lose sales."" Opportunities ranked by frequency: notebook (8), same items (6), price surprise (5), phone queue (4). The first experiment: a prototype that turns the ""usual items"" list into a one-tap order, tested with 10 shops for 2 weeks. Success: at least 6 of 10 use it twice. Result is a hypothesis test, not a feature commitment.
+
+## 4. Pitfalls
+- **Asking ""would you use this?"".** People say yes politely; ask about last time.
+- **Interviewing friends and colleagues.** They are biased; recruit real users.
+- **Only listening to the loudest customers.** They may not represent the segment.
+- **Discovery as a one-off phase.** Do it continuously, weekly.
+- **Skipping synthesis.** Notes without patterns do not drive decisions.
+
+## 5. Try It
+Write a JTBD statement for a distributor's order clerk.
+
+<details><summary>Answer</summary>
+
+""When many orders arrive by phone and message on a busy morning, I want to see them in one list ready to process, so I can deliver on time with fewer mistakes.""
+</details>
+
+## 6. Recall
+Q: What is a job to be done?
+A: The progress a person wants to make in a given situation, which they hire a product to achieve.
+
+Q: Why ask about past behaviour in interviews?
+A: People predict their own future badly; past events are more reliable.
+
+Q: What is an opportunity solution tree?
+A: A diagram linking an outcome to opportunities, solutions and experiments.
+
+Q: Which assumptions should be tested first?
+A: Those that are high importance with little evidence."
+3,TOPIC,"ShopSetu: Users, Problems and Product Principles","Setting up the running example with personas, pains and principles",SHOULD,FALSE,"# ShopSetu: Users, Problems and Product Principles
+
+**Level: Foundation | Priority: SHOULD**
+
+## 1. In Simple Words
+A marketplace has two crowds: shoppers and sellers. ShopSetu is a marketplace between small retailers and their distributors. Understanding both crowds, and what each wants from the other, is the groundwork for every later decision.
+
+## 2. How It Works
+**Parties and goals:**
+
+| Party | Goal | Pain today |
+|---|---|---|
+| Retailer (shop owner) | Restock without losing sales | Phone queues, price surprises, paper notes |
+| Distributor | More orders, fewer errors, faster cash | Re-keying orders, late payment, rep time wasted |
+| Distributor sales rep | Visit more shops | Spends time taking orders instead of selling |
+| Manufacturer (brand) | Reach and visibility | Little data on small shops |
+| ShopSetu | Sustainable revenue | Needs liquidity on both sides |
+
+**Persona** (a composite): Rahim, 38, runs a grocery shop in Mirpur, 300 products, uses a smartphone, buys from 3 distributors, pays cash on delivery or on credit for 7 days.
+
+**Marketplace dynamics:** two-sided network effects (more distributors attract more retailers and vice versa); the chicken-and-egg start; the risk of disintermediation (retailer and distributor trade offline once introduced). Revenue options: commission, subscription, payment fees, credit, advertising.
+
+**Product principles** (examples to guide decisions): 1) mobile first and low-bandwidth friendly; 2) Bangla first; 3) works with the distributor's current system, not instead of it; 4) trust (price and delivery promises are kept).
+
+**North Star metric** (see later): Weekly Active Ordering Retailers (WAOR) and Gross Merchandise Value (GMV).
+
+**Current funnel snapshot** (fictional): of 10,000 downloads, 6,500 register, 4,000 place a first order within 30 days, 2,400 order at least weekly after 2 months.
+
+```mermaid
+flowchart LR
+    R[""Retailer""] -- ""Orders"" --> S[""ShopSetu""]
+    S -- ""Order details"" --> D[""Distributor""]
+    D -- ""Delivery"" --> R
+    R -- ""Payment"" --> S
+    S -- ""Settlement minus commission"" --> D
+    M[""Manufacturer""] -. ""Promotions"" .-> S
+```
+
+## 3. Worked Example
+Revenue model check. Assume 4,000 active retailers, 3 orders a week, average order BDT 8,500, commission 1.5 percent.
+
+- Weekly GMV = 4,000 x 3 x 8,500 = BDT 102,000,000.
+- Weekly revenue = 102,000,000 x 0.015 = BDT 1,530,000.
+- Annual (52 weeks) revenue = 1,530,000 x 52 = BDT 79,560,000.
+
+A hypothetical 0.5 percent payment fee on 50 percent of GMV adds 102,000,000 x 0.5 x 0.005 = BDT 255,000 a week (BDT 13,260,000 a year). These are illustrative assumptions to show the arithmetic, not forecasts; the point is that two small percentages applied to a large GMV define the viable range of the business, so adoption and order frequency matter more than fee level.
+
+Funnel check: first order conversion = 4,000 / 6,500 = 61.5 percent; weekly retention = 2,400 / 4,000 = 60 percent. The weakest step is activation from download (6,500 / 10,000 = 65 percent registration) and retention.
+
+## 4. Pitfalls
+- **Treating retailers and distributors as one customer.** Each side has different needs; design for both.
+- **Ignoring disintermediation.** If relationships go offline, revenue disappears; add value beyond matching (credit, payments, data).
+- **Feature parity with big marketplaces.** Local context (Bangla, cash, credit) wins.
+- **Principles nobody remembers.** Keep three or four and refer to them in decisions.
+- **Revenue from week one.** A marketplace may need subsidised growth first.
+
+## 5. Try It
+Recompute annual revenue if commission falls to 1.2 percent and retailers rise to 5,000.
+
+<details><summary>Answer</summary>
+
+Weekly GMV = 5,000 x 3 x 8,500 = 127,500,000. Weekly revenue = 1,530,000 (127.5 million x 0.012). Annual = 79,560,000. The two changes offset each other exactly.
+</details>
+
+## 6. Recall
+Q: What is a two-sided marketplace's chicken-and-egg problem?
+A: Each side joins only if the other side is already there.
+
+Q: What is disintermediation?
+A: Parties trade directly offline after being introduced, bypassing the platform.
+
+Q: Why have product principles?
+A: They give the team a quick filter for decisions and trade-offs.
+
+Q: Which funnel step is weakest in the ShopSetu snapshot?
+A: Download to registration and long-term retention."
+1,MODULE,Phase 2 - Product Strategy,"Vision, market, positioning and business model",MUST,,"# Phase 2: Product Strategy
+
+Strategy is a set of choices about where to play and how to win, and equally a set of things you decide not to do. Without it, a roadmap becomes a list of requests ranked by whoever shouts loudest. This phase builds the strategy for ShopSetu from vision down to the pricing model.
+
+```mermaid
+flowchart LR
+    A[""Vision and strategy""] --> B[""Market and competitors""]
+    B --> C[""Value proposition and positioning""]
+    C --> D[""Business model and pricing""]
+```
+
+**Prerequisites:** Phase 1."
+2,MODULE,Choosing where to play and how to win,"Vision, market sizing, positioning and pricing",MUST,,"# Choosing where to play and how to win
+
+**Shared analogy: choosing a route and a vehicle for a journey.** A vision is the destination; strategy picks the road and the vehicle given your fuel, the weather and other travellers. Going everywhere at once means arriving nowhere."
+3,TOPIC,Product Vision and Strategy,"Vision, mission, strategy choices and guiding policies",MUST,FALSE,"# Product Vision and Strategy
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+A ship's captain announces ""we are heading to Chattogram"" (vision), decides to go via the safe channel at night (strategy), and sets rules such as ""never sail in a storm"" (guiding policies). The crew can then make small decisions without asking each time.
+
+## 2. How It Works
+**Vision:** the future you want to create for users; inspiring and durable (3 to 10 years). **Mission:** why the product exists today. **Strategy:** the coherent set of choices to reach the vision; **goals** and **roadmap** implement it.
+
+**A useful strategy structure** (diagnosis, guiding policy, coherent actions, paraphrasing the kernel idea):
+1. **Diagnosis**: what is the challenge or opportunity?
+2. **Guiding policy**: the approach to deal with it, including what to avoid.
+3. **Coherent actions**: the initiatives that follow the policy and reinforce each other.
+
+**Strategy questions:**
+- Who is the target customer (and who is not)?
+- What problem do we solve better than alternatives?
+- What is our unique advantage (data, relationships, cost, speed)?
+- Which metrics define winning?
+- What will we say no to?
+
+**Product strategy canvas elements:** vision, target segments, needs, value proposition, competitive advantage, revenue model, key metrics, constraints and risks.
+
+**Levels of planning:** company strategy, product strategy, goals (OKRs), roadmap, backlog. Each level must be consistent with the one above.
+
+**Testing a strategy:** a good strategy can be disagreed with (it excludes something), explains the trade-offs, and connects to evidence. ""Be the best"" is not a strategy.
+
+```mermaid
+flowchart TB
+    VIS[""Vision""] --> STR[""Strategy""]
+    STR --> OKR[""Goals and OKRs""]
+    OKR --> RM[""Roadmap""]
+    RM --> BL[""Backlog""]
+```
+
+## 3. Worked Example
+ShopSetu strategy document (condensed):
+
+- **Vision:** every small shop in Bangladesh can restock in under a minute with prices and credit it can trust.
+- **Diagnosis:** retailers lose sales to slow, error-prone phone ordering; distributors waste rep time; no one has trusted data about small shops. Competing options are phone, WhatsApp and generic apps.
+- **Guiding policy:** (1) win the retailer first through speed and trust in Dhaka and Chattogram; (2) integrate with distributor systems, not replace them; (3) add payments and credit only after ordering habit is established.
+- **Coherent actions:** repeat-order and order tracking (habit), live price list (trust), distributor integration (supply side), mobile payments (cash flow), then credit.
+- **Not doing (this year):** consumer delivery, a manufacturer ad platform, countries outside Bangladesh.
+- **Winning metric:** Weekly Active Ordering Retailers and orders per retailer per week.
+
+Test: could a reasonable competitor choose differently? Yes (e.g. replace distributor systems), so it is a real strategy. Could a feature request be judged by it? A request for ""consumer home delivery"" is declined because it is in the not-doing list.
+
+## 4. Pitfalls
+- **Vision as slogan.** Make it concrete enough to guide choices.
+- **Strategy as a list of features.** A feature list is a plan, not a strategy.
+- **No exclusions.** If nothing is rejected, nothing is chosen.
+- **Strategy that never changes.** Review quarterly against evidence.
+- **Hidden from the team.** Share it and repeat it.
+
+## 5. Try It
+Write a three-line strategy (diagnosis, guiding policy, one action) for an internal HR-approval tool.
+
+<details><summary>Answer</summary>
+
+Diagnosis: approvals take 5 days because forms travel by email. Policy: one tool, one place, escalate automatically; do not build custom reports. Action: web form with approval chain and reminder after 24 hours.
+</details>
+
+## 6. Recall
+Q: Name the three parts of a strategy structure.
+A: Diagnosis, guiding policy and coherent actions.
+
+Q: How can you test a strategy?
+A: A good strategy excludes something, explains trade-offs and could be reasonably disagreed with.
+
+Q: Vision versus roadmap?
+A: The vision is the long-term destination; the roadmap shows the planned steps toward it.
+
+Q: Why list what you will not do?
+A: It focuses effort and gives a basis to decline requests."
+3,TOPIC,Market Sizing and Competitive Analysis,"TAM, SAM, SOM and understanding alternatives",MUST,FALSE,"# Market Sizing and Competitive Analysis
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Before opening a tea stall you count how many people pass the street, how many drink tea, and which other stalls are nearby. Market sizing counts the crowd; competitive analysis checks the neighbouring stalls and what customers do instead.
+
+## 2. How It Works
+**Market size layers:**
+- **TAM (total addressable market)**: everyone who could possibly buy.
+- **SAM (serviceable available market)**: the part your model and geography can serve.
+- **SOM (serviceable obtainable market)**: the share you can realistically win in a time period.
+
+**Methods:**
+- **Top-down**: start from an industry figure and apply percentages (cheap, often inflated).
+- **Bottom-up**: number of customers x annual value per customer (more credible).
+Prefer bottom-up and cross-check with top-down.
+
+**Competitive analysis:**
+1. List **direct competitors**, **indirect** (other ways to solve the job) and **status quo** (phone, paper).
+2. Compare on dimensions that matter to the customer (price, speed, coverage, trust, credit, language).
+3. Identify gaps and your differentiators.
+4. Watch their moves (pricing, features, funding).
+5. Consider **Porter's five forces** (rivals, new entrants, substitutes, buyer power, supplier power) for structure.
+
+**Positioning map:** plot competitors on two axes (for example price versus convenience) to spot space.
+
+**Moats for a marketplace:** liquidity (many distributors and retailers), data (order history enabling credit scoring), integrations (switching cost), brand trust.
+
+```mermaid
+quadrantChart
+    title Competitive positioning (illustrative)
+    x-axis Low convenience --> High convenience
+    y-axis Low trust and credit --> High trust and credit
+    quadrant-1 Aim here
+    quadrant-2 Trusted but slow
+    quadrant-3 Weak
+    quadrant-4 Convenient but thin
+    Phone ordering: [0.2, 0.55]
+    WhatsApp groups: [0.6, 0.25]
+    Generic B2B apps: [0.7, 0.35]
+    ShopSetu target: [0.85, 0.8]
+```
+
+## 3. Worked Example
+Bottom-up market sizing for ShopSetu. The inputs are assumptions to be verified with market research, not facts.
+
+- Assumed number of small retail shops buying from distributors (target categories): 800,000.
+- Average annual purchases via distributors per shop: 3 orders a week x 52 x BDT 8,500 = BDT 1,326,000; rounded to BDT 1,300,000.
+
+| Layer | Definition | Shops | GMV (BDT) |
+|---|---|---|---|
+| TAM | All assumed shops | 800,000 | 800,000 x 1,300,000 = 1.04 trillion |
+| SAM | Dhaka and Chattogram metro, 20 percent | 160,000 | 208 billion |
+| SOM | 5 percent of SAM in 3 years | 8,000 | 10.4 billion |
+
+SOM revenue at 1.5 percent commission = 10.4 billion x 0.015 = BDT 156 million per year. Sanity check: current 4,000 shops are half of 8,000, so the goal is a doubling, plausible over 3 years. The analysis tells the team the business is attractive only if shop count and order frequency can reach SOM; a SOM of 800 shops would yield BDT 15.6 million, too small to support the team, so scale is the key risk.
+
+## 4. Pitfalls
+- **""If we get 1 percent of a huge market...""** Top-down fantasies are not plans; build bottom-up.
+- **Ignoring the status quo.** Your biggest competitor is often the phone call.
+- **Copying competitor features.** Understand the job first.
+- **Treating assumptions as facts.** Label and test them.
+- **One-time analysis.** Revisit when the market moves.
+
+## 5. Try It
+Compute SOM revenue if SOM is 6,000 shops, annual GMV per shop is BDT 1,300,000 and commission 1.2 percent.
+
+<details><summary>Answer</summary>
+
+GMV = 6,000 x 1,300,000 = 7.8 billion; revenue = 7.8 billion x 0.012 = BDT 93.6 million.
+</details>
+
+## 6. Recall
+Q: TAM, SAM, SOM: what is each?
+A: Total possible market, the part you can serve, and the part you can realistically win.
+
+Q: Why prefer bottom-up sizing?
+A: It is built from countable customers and values, so it is more credible than percentages of big numbers.
+
+Q: Who is the ""status quo"" competitor?
+A: The existing way customers solve the job, such as phone ordering.
+
+Q: Name three marketplace moats.
+A: Liquidity, data and integrations (also brand trust)."
+3,TOPIC,"Value Proposition, Positioning and the Lean Canvas",Stating why customers choose you and testing the business model on one page,SHOULD,FALSE,"# Value Proposition, Positioning and the Lean Canvas
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A shopkeeper puts a sign over the door: ""Fresh fish, cheapest in the market, home delivery"". It tells the passer-by who it is for, what is special and why to come inside. The value proposition is that sign, and the lean canvas is the whole shop's business plan on one sheet.
+
+## 2. How It Works
+**Value proposition:** for [target customer] who [need], our [product] is a [category] that [key benefit]; unlike [alternative], we [differentiator].
+
+**Value proposition canvas:** customer jobs, pains, gains versus the product's pain relievers and gain creators; check the fit.
+
+**Positioning** has five parts: target, frame of reference (what category), points of difference, reasons to believe (evidence), and the one-sentence promise.
+
+**Lean canvas** (nine boxes on one page): 1) Problem, 2) Customer segments, 3) Unique value proposition, 4) Solution, 5) Channels, 6) Revenue streams, 7) Cost structure, 8) Key metrics, 9) Unfair advantage. Early adopters and existing alternatives are noted. Fill in order: problem, segment, value proposition, solution, then the rest. Treat each box as a hypothesis.
+
+**Evidence ladder for hypotheses:** opinion, interview statement, behaviour in a test, paid commitment. Higher rungs need more weight.
+
+**Messaging for two sides:** retailer promise (restock in a minute with trusted prices) and distributor promise (clean orders, faster payment).
+
+```mermaid
+mindmap
+  root((ShopSetu lean canvas))
+    Problem
+      Slow phone ordering
+      Price surprises
+      Re-keying orders
+    Segments
+      Grocery and pharmacy shops
+      Mid-size distributors
+    Value
+      Restock in a minute
+      Trusted prices
+    Revenue
+      Commission
+      Payment fees
+      Credit margin
+    Metrics
+      Weekly ordering retailers
+      GMV
+```
+
+## 3. Worked Example
+Value proposition statements:
+
+- **Retailer:** ""For small shop owners who lose sales when shelves empty, ShopSetu is an ordering app that restocks your usual items in one minute at the price you saw. Unlike phone calls, you see prices and delivery time before you confirm.""
+- **Distributor:** ""For distributors whose reps waste time taking orders, ShopSetu delivers clean, priced orders straight into your system, so reps can sell and clerks stop re-keying.""
+
+Evidence ladder for ""retailers trust the price list"": interviews (5 of 8 had price surprises, medium evidence); a test where 10 shops order with live prices and report disputes (behaviour); a distributor pays a monthly fee for the live price-list feature (commitment). Currently at rung 2. The next test: 10 distributors offered a BDT 3,000 monthly tier; success if 4 sign. Break-even logic: the cost of building the live price-list integration is BDT 6 million; with 40 distributors at BDT 3,000 per month the annual revenue is 40 x 3,000 x 12 = BDT 1.44 million, payback over about 4.2 years on that stream alone, so it must also drive order volume to justify.
+
+## 4. Pitfalls
+- **Features instead of benefits.** Say what changes for the customer.
+- **One proposition for two sides.** Write one for each.
+- **A canvas filled once and filed.** Update with evidence.
+- **Claims without proof.** Add reasons to believe.
+- **""Everyone"" as the segment.** Pick a beachhead segment.
+
+## 5. Try It
+Write a one-sentence value proposition for an internal ERP self-service reporting tool.
+
+<details><summary>Answer</summary>
+
+""For finance managers who wait days for reports, the self-service tool provides up-to-date dashboards in one click, unlike requesting extracts from IT.""
+</details>
+
+## 6. Recall
+Q: Name the nine boxes of a lean canvas.
+A: Problem, segments, unique value proposition, solution, channels, revenue, costs, key metrics, unfair advantage.
+
+Q: Why write separate value propositions for a two-sided product?
+A: Each side has different jobs, pains and gains.
+
+Q: What is a beachhead segment?
+A: The narrow first customer group you target to win before expanding.
+
+Q: What stronger evidence than interview opinions can you collect?
+A: Behaviour in a test or a paid commitment."
+3,TOPIC,Business Model and Pricing,"Revenue models, pricing metrics and unit logic for a marketplace",SHOULD,FALSE,"# Business Model and Pricing
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A tea stall can charge by the cup or sell a monthly pass. A market organiser can charge stall rent or take a cut of each sale. Pricing is choosing what you charge for and how, so that customers feel it is fair and you stay in business.
+
+## 2. How It Works
+**Revenue models:**
+
+| Model | Description | Fit |
+|---|---|---|
+| Commission | Percentage of transaction | Aligns with value; marketplaces |
+| Subscription | Fixed fee per period | Predictable; SaaS tools |
+| Usage-based | Per order, API call | Scales with use |
+| Freemium | Free base plus paid tier | Growth, but needs conversion |
+| Transaction and payment fee | Fee on payments | Payments products |
+| Financing margin | Interest or fee on credit | Needs risk management and licences (verify regulation) |
+| Advertising | Brands pay for visibility | Needs large traffic |
+
+**Pricing principles:**
+1. **Price to value** (what the customer gains), not cost plus.
+2. **Choose a pricing metric** that grows with the customer's benefit (orders, GMV, seats).
+3. **Simple and predictable.**
+4. **Test with real customers** (willingness to pay interviews, A/B on new users, pilot offers).
+5. **Consider competitive anchors** and the cost of switching.
+
+**Two-sided pricing:** charge the side with less price sensitivity or more value; subsidise the side that brings liquidity. ShopSetu typically keeps retailers free and charges distributors.
+
+**Break-even between models:** commission versus subscription break-even GMV:
+
+$$\text{GMV}_{\text{break-even}} = \frac{\text{subscription fee}}{\text{commission rate}}$$
+
+**Unit economics link:** price must exceed cost to serve plus acquisition cost over the customer's lifetime (see the metrics phase).
+
+**Regulation:** payments and lending in Bangladesh are regulated (Bangladesh Bank rules and licences; verify current requirements before designing fees or credit).
+
+```mermaid
+pie title ShopSetu target revenue mix in year 3 (illustrative)
+    ""Commission"" : 60
+    ""Payment fees"" : 25
+    ""Credit margin"" : 10
+    ""Subscriptions"" : 5
+```
+
+## 3. Worked Example
+Commission versus subscription for a typical distributor on ShopSetu.
+
+Assume the distributor receives BDT 3,680,000 of GMV a month through the app (illustrative).
+
+- Commission at 1.5 percent = BDT 55,200 a month.
+- Subscription tier at BDT 3,000 a month.
+- Break-even GMV = 3,000 / 0.015 = BDT 200,000 a month.
+
+For a small distributor with BDT 150,000 GMV, commission yields BDT 2,250, below the subscription; for one with BDT 3.68 million, commission yields BDT 55,200, 18 times the subscription. A hybrid model fits: free for first 3 months, then 1.5 percent capped at BDT 25,000 a month. Cap effect: the distributor at BDT 3.68 million pays 25,000 instead of 55,200 (a 54.7 percent reduction); revenue per distributor falls but retention rises. Whether the cap is wise depends on churn data: if the cap reduces annual churn from 20 to 10 percent for large distributors, it may pay for itself.
+
+## 4. Pitfalls
+- **Cost-plus pricing.** Customers pay for value, not for your cost.
+- **Charging the side you need for liquidity.** Subsidise the scarce side first.
+- **Complex price lists.** Simplicity sells.
+- **Ignoring regulation.** Payment and credit features need compliance review.
+- **Never testing price.** Run pilots and read the data.
+
+## 5. Try It
+A subscription is BDT 5,000 a month and commission is 2 percent. Find the break-even monthly GMV.
+
+<details><summary>Answer</summary>
+
+5,000 / 0.02 = BDT 250,000 per month.
+</details>
+
+## 6. Recall
+Q: What does ""price to value"" mean?
+A: Setting prices based on the benefit to the customer, not on your cost.
+
+Q: How do you find the break-even between subscription and commission?
+A: Divide the subscription fee by the commission rate.
+
+Q: In a two-sided market, which side is subsidised?
+A: The side whose presence attracts the other and who is more price sensitive.
+
+Q: Why check regulation before offering credit?
+A: Lending and payment services require licences and compliance in Bangladesh."
+1,MODULE,"Phase 3 - Roadmaps, Goals and Stakeholders",Turning strategy into a plan people can follow and agree on,MUST,,"# Phase 3: Roadmaps, Goals and Stakeholders
+
+A roadmap is a communication tool, not a promise of dates for every feature. This phase covers the kinds of roadmap, goals with OKRs, planning against real capacity, how to share a roadmap honestly, and how to manage the people who will want to change it.
+
+```mermaid
+flowchart LR
+    A[""Roadmap types""] --> B[""OKRs""]
+    B --> C[""Capacity and dependencies""]
+    C --> D[""Communicating and defending the roadmap""]
+    D --> E[""Stakeholders""]
+```
+
+**Prerequisites:** Phases 1 and 2."
+2,MODULE,Building the roadmap,"Formats, goals, capacity and communication",MUST,,"# Building the roadmap
+
+**Shared analogy: a travel itinerary.** A good itinerary lists the cities (themes) in order and roughly when, but does not schedule every minute. Flights are delayed, so you leave slack. A roadmap works the same way: direction and sequence, with certainty falling the further out you look."
+3,TOPIC,Roadmap Types and Formats,"Timeline, now-next-later, theme and outcome roadmaps",MUST,FALSE,"# Roadmap Types and Formats
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A weather forecast says ""sunny tomorrow, probably cloudy next week, unknown next month"" and nobody is angry when week three changes. A roadmap should speak the same way: confident about now, honest about later.
+
+## 2. How It Works
+| Format | Shows | Strength | Weakness |
+|---|---|---|---|
+| Timeline (Gantt-like) | Features against dates | Familiar to executives, sales | Looks like a promise |
+| Now-Next-Later | Three horizons without dates | Honest about uncertainty | Some stakeholders want dates |
+| Theme-based | Problems or themes per quarter | Focus on outcomes | Needs trust |
+| Outcome-based | Goals and metrics, solutions hidden | Strong alignment | Harder to explain delivery |
+| Release / delivery | Specific releases, scope | Delivery teams | Not strategy |
+
+**Choosing:** use outcome or theme roadmaps for strategy and leadership, now-next-later for the product team, and release plans only for near-term delivery. Maintain different **views** of one source of truth for different audiences (executives, sales, engineers).
+
+**Principles:**
+- Show **outcomes and problems**, not just features.
+- Certainty decreases with distance; label confidence.
+- Include **non-feature work**: tech debt, reliability, compliance, research.
+- Be explicit about **what is not on the roadmap**.
+- Review monthly; replan quarterly.
+- Link each item to a strategic goal and a metric.
+
+**Confidence levels:** committed (in build), planned (validated), exploring (hypothesis). Date commitments only for committed items.
+
+**Roadmap hygiene:** avoid more than 3 to 5 themes per quarter; cap work in progress.
+
+```mermaid
+gantt
+    title ShopSetu theme roadmap (quarters)
+    dateFormat  YYYY-MM-DD
+    section Habit
+    Repeat order and tracking   :done, h1, 2027-01-01, 90d
+    section Trust
+    Live price list             :t1, 2027-04-01, 90d
+    section Cash flow
+    Mobile payments             :c1, 2027-04-01, 120d
+    section Credit
+    Credit pilot                :cr1, after c1, 90d
+```
+
+## 3. Worked Example
+Same content in two formats.
+
+**Now-Next-Later (for the team):**
+
+| Now | Next | Later |
+|---|---|---|
+| Repeat last order, order tracking | Live price list, mobile payments | Credit for retailers, reporting for distributors |
+
+**Outcome roadmap (for executives):**
+
+| Quarter | Goal | Success measure |
+|---|---|---|
+| Q1 | Habit: retailers order weekly | Orders per retailer per week from 3.0 to 3.4 |
+| Q2 | Trust and cash flow | Price disputes below 2 percent; 30 percent of GMV paid in-app |
+| Q3 to Q4 | Credit pilot | 500 retailers; default under 3 percent |
+
+A sales colleague asks ""Will credit launch in September?"". Honest answer: ""Credit is in the exploring horizon. Our plan is a pilot in Q3 if the payments launch hits its measure; we will confirm in the Q2 review."" That keeps the promise honest.
+
+## 4. Pitfalls
+- **Dates for every item.** Dates become commitments; use ranges and horizons.
+- **Roadmap as a feature list.** Add goals and metrics.
+- **Ignoring tech debt on the roadmap.** It returns as outages and delays.
+- **One roadmap for every audience.** Create views.
+- **Never saying what was dropped.** Publish a ""not doing"" list and changes.
+
+## 5. Try It
+Convert ""Release 3.2 on June 15: bulk order upload, new login, report export"" into an outcome roadmap item.
+
+<details><summary>Answer</summary>
+
+Theme: ""Distributor onboarding is faster"". Measure: median onboarding time from 14 to 5 days; features (bulk upload, report export) are candidate solutions.
+</details>
+
+## 6. Recall
+Q: What is a now-next-later roadmap?
+A: A roadmap with three horizons and no fixed dates, expressing certainty that fades with distance.
+
+Q: Why show outcomes instead of only features?
+A: Outcomes keep the team focused on value and allow flexibility in how to achieve it.
+
+Q: Should tech debt appear on a roadmap?
+A: Yes, as explicit work with a goal, so capacity is protected.
+
+Q: Which roadmap format looks most like a promise?
+A: The timeline with dates."
+3,TOPIC,OKRs: Objectives and Key Results,Setting measurable goals and scoring them honestly,MUST,FALSE,"# OKRs: Objectives and Key Results
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+An objective is where you want to go (""be the shop's default way to restock""); key results are the road signs that show you are getting there (""3.6 orders a week"", ""70 percent retention""). Together they replace ""work harder"" with ""move these numbers"".
+
+## 2. How It Works
+**Objective:** qualitative, inspiring, time-bound (a quarter or a year). **Key results (KR):** 2 to 5 measurable outcomes with a start value and a target; each measures progress toward the objective, not tasks done.
+
+**Rules:**
+- A KR is a **result**, not an **activity**: ""increase weekly orders per retailer"" not ""launch repeat order"".
+- Include a baseline and a target.
+- **Committed** versus **aspirational** (stretch) OKRs: committed ones should be achieved about fully; aspirational ones are scored around 0.6 to 0.7 as typical (a convention of some organisations; adapt to yours).
+- Limit to 3 to 5 objectives per team.
+- Align vertically (company to team) without mechanically cascading.
+- OKRs are not performance reviews or a task list.
+
+**Scoring a key result:**
+
+$$\text{Score} = \frac{\text{actual} - \text{start}}{\text{target} - \text{start}}$$
+
+capped between 0 and 1. The objective score is the average of its KR scores (or weighted).
+
+**Health metrics** (guardrails) protect against gaming: for example, support tickets per order must not rise.
+
+**Cadence:** set at quarter start, check-in weekly or fortnightly, mid-quarter review, score and retrospective at the end.
+
+**Link with roadmap:** initiatives (features and experiments) are bets on moving KRs.
+
+```mermaid
+flowchart TB
+    O[""Objective: be the default way shops restock""] --> K1[""KR1: orders per retailer per week 3.0 to 3.6""]
+    O --> K2[""KR2: 8-week retention 60 to 70 percent""]
+    O --> K3[""KR3: price disputes 5 to 2 percent""]
+    K1 --> I1[""Initiative: repeat order""]
+    K2 --> I2[""Initiative: order tracking""]
+    K3 --> I3[""Initiative: live price list""]
+```
+
+## 3. Worked Example
+Quarter-end scoring for the objective above.
+
+| KR | Start | Target | Actual | Score |
+|---|---|---|---|---|
+| KR1 orders per retailer per week | 3.0 | 3.6 | 3.4 | (3.4 - 3.0) / 0.6 = 0.67 |
+| KR2 8-week retention | 60 percent | 70 percent | 66 percent | 6 / 10 = 0.60 |
+| KR3 price disputes | 5 percent | 2 percent | 2 percent | 3 / 3 = 1.00 |
+
+Objective score = (0.67 + 0.60 + 1.00) / 3 = 0.76. Interpretation for an aspirational objective: a good quarter. The retrospective asks why KR2 lagged: retention depends on order tracking, which slipped by 4 weeks. The next OKR keeps KR2 and adds a guardrail (support tickets per 100 orders stays below 3). KR3 hit target; the team retires it and replaces it with a new measure so the target stops steering effort.
+
+## 4. Pitfalls
+- **KRs that are tasks.** ""Ship feature X"" is an output; measure the effect.
+- **Sandbagging.** Teams set easy targets; use aspirational targets and honest scoring.
+- **Too many OKRs.** Focus fails; limit.
+- **Using OKRs for individual bonuses.** People hide risk; separate from compensation.
+- **Never checking in.** OKRs die in a spreadsheet; review regularly.
+
+## 5. Try It
+Score a KR: start 40, target 60, actual 55.
+
+<details><summary>Answer</summary>
+
+(55 - 40) / (60 - 40) = 15 / 20 = 0.75.
+</details>
+
+## 6. Recall
+Q: What is the difference between an objective and a key result?
+A: The objective is the qualitative aim; key results are measurable outcomes that show progress.
+
+Q: How is a KR scored?
+A: (Actual - start) divided by (target - start), capped between 0 and 1.
+
+Q: Why add health metrics?
+A: To prevent gaming a KR at the expense of quality elsewhere.
+
+Q: Should KRs be tasks?
+A: No, they should be outcomes."
+3,TOPIC,"Capacity Planning, Dependencies and Release Planning",Fitting ambition into real engineering capacity,MUST,FALSE,"# Capacity Planning, Dependencies and Release Planning
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A truck has a weight limit. You can have the best roadmap in the world, but if the load exceeds capacity, something falls off on the way. Capacity planning counts how much the team can really carry in a quarter, and dependencies tell you what must be loaded first.
+
+## 2. How It Works
+**Capacity** = people x time x focus factor. Subtract leave, meetings, support and unplanned work. A focus factor of 0.6 to 0.75 is a common planning range (calibrate with your own data).
+
+$$\text{Capacity (person-months)} = \text{people} \times \text{months} \times \text{focus factor}$$
+
+**Allocation policy:** split capacity by purpose, for example 60 percent new value, 20 percent tech debt and reliability, 20 percent buffer for support and surprises. The policy protects the long term.
+
+**Estimation:** use relative sizing (story points) or time ranges (best, likely, worst). Early estimates should be ranges; refine as discovery proceeds.
+
+**Dependencies:** technical (service B before feature A), team (another team's API), external (bank approval, regulator), data (migration), and people (a key expert). Draw them; the **critical path** is the longest chain.
+
+**Release planning:** continuous delivery avoids ""big release dates""; use feature flags to separate deploy from release; plan milestones around external events (launch dates, partner dates).
+
+**Risks to schedule:** unknown scope, new technology, external approvals. Add buffers at the plan level, not each task.
+
+**Cost of delay** matters when sequencing: a small item that blocks a large one should go first.
+
+```mermaid
+flowchart LR
+    API[""Payment gateway integration""] --> PAY[""Mobile payments in app""]
+    BANK[""Bank and regulator approval""] --> PAY
+    PAY --> CRED[""Credit pilot""]
+    SCORE[""Credit scoring model""] --> CRED
+```
+
+## 3. Worked Example
+ShopSetu team: 8 engineers, one quarter (3 months), focus factor 0.7.
+
+Capacity = 8 x 3 x 0.7 = 16.8 person-months. Allocation: 60 percent new value = 10.1; 20 percent tech debt = 3.4; 20 percent buffer = 3.4 (total 16.9 with rounding; use 16.8).
+
+Candidate items and effort (person-months): repeat order 2.0, order tracking 1.5, live price list 3.0, mobile payments 4.0, credit pilot 6.0. New-value budget is 10.1.
+
+- Choose repeat order + order tracking + mobile payments = 2.0 + 1.5 + 4.0 = 7.5; remaining 2.6, not enough for live price list (3.0).
+- Option: swap payments for live price list: 2.0 + 1.5 + 3.0 = 6.5; remaining 3.6 (not enough for payments at 4.0).
+- Could we do both price list and payments? 2.0 + 1.5 + 3.0 + 4.0 = 10.5 exceeds 10.1 by 0.4 (about 4 percent). Options: reduce scope of one item, borrow from the buffer (risky), or move tracking to next quarter.
+
+The credit pilot at 6.0 depends on payments, so it cannot start this quarter anyway. Decision: ship repeat order, tracking and mobile payments; start price list next quarter; the 2.6 left is spent on discovery for the price list and on payment compliance work.
+
+## 4. Pitfalls
+- **Planning to 100 percent.** No slack means any surprise breaks the plan.
+- **Ignoring support and tech debt.** They consume capacity either way.
+- **Hidden dependencies.** Ask teams and external parties early.
+- **Estimates treated as promises.** Share ranges and confidence.
+- **Re-planning only at quarter end.** Adjust monthly.
+
+## 5. Try It
+Compute capacity for 6 engineers over 3 months at focus factor 0.65 and the 60 percent new-value share.
+
+<details><summary>Answer</summary>
+
+6 x 3 x 0.65 = 11.7 person-months; 60 percent = 7.0.
+</details>
+
+## 6. Recall
+Q: How is capacity calculated?
+A: People times months times a focus factor that accounts for non-project time.
+
+Q: Why allocate capacity to tech debt?
+A: To protect long-term speed and reliability from being crowded out by features.
+
+Q: What is the critical path?
+A: The longest chain of dependent tasks that determines the earliest finish.
+
+Q: Why use feature flags in release planning?
+A: They separate deployment from release, reducing risk and date pressure."
+3,TOPIC,Communicating the Roadmap and Managing Technical Debt,"Telling the story, saying no with evidence and protecting engineering health",SHOULD,FALSE,"# Communicating the Roadmap and Managing Technical Debt
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+Imagine telling a family why the holiday route changed. You explain the reason (road closed), the new plan and what it means for arrival, not a long apology. A roadmap review is the same: context, change, impact, ask.
+
+## 2. How It Works
+**Roadmap presentation structure:**
+1. Strategy and goals recap (one slide).
+2. Results so far (metrics).
+3. What we learned.
+4. The plan: now, next, later, with confidence.
+5. What is not on the roadmap, and why.
+6. Risks, dependencies and the asks (decisions needed).
+
+**Audience-specific views:** executives (outcomes, investment, risk), sales and support (what is coming, what to say to customers, no dates unless committed), engineering (priority and rationale), customers (public roadmap with themes only).
+
+**Handling change requests:** acknowledge, record, evaluate against goals and capacity, answer with a decision and reason within a set time. A transparent **request log** with status builds trust.
+
+**Technical debt:** make it visible. Categories: deliberate (prudent shortcuts), accidental, bit rot, architecture limits. Describe it in business terms: ""deploys take 4 hours so each bug fix is delayed"", not ""refactor module X"".
+
+**Debt quantification:** estimate interest as extra time per change or incident cost:
+
+$$\text{Debt interest per quarter} = \text{extra hours per change} \times \text{changes per quarter} \times \text{hourly cost}$$
+
+Compare with the cost to repay. Repay when payback is short or risk (outages, security) is high.
+
+**Guardrails:** a standing allocation (for example 20 percent), a debt register with owners, and ""boy-scout"" rules for small clean-ups in touched code.
+
+```mermaid
+flowchart LR
+    CR[""Change request""] --> LOG[""Log and acknowledge""]
+    LOG --> EV[""Evaluate vs goals and capacity""]
+    EV --> DEC{""Fits now?""}
+    DEC -- ""Yes"" --> PL[""Schedule""]
+    DEC -- ""No"" --> BK[""Backlog or decline with reason""]
+```
+
+## 3. Worked Example
+Debt case: ShopSetu's order service has slow tests; every change costs an extra 3 hours of waiting. The team makes 60 changes a quarter; engineer cost is BDT 1,500 an hour.
+
+Interest = 3 x 60 x 1,500 = BDT 270,000 per quarter. Repair effort: 1 person-month (about 160 hours at BDT 1,500 = BDT 240,000). The repair pays back in 240,000 / 270,000 = 0.89 quarters, so within about 11 weeks. Strong case; presented as ""faster releases and fewer late bugs"". The product manager commits one engineer for one month from the debt allocation, communicated in the roadmap as a theme ""Release speed"" with a measure: lead time from commit to production from 2 days to under 1 day.
+
+Sales asks for ""credit in September"". The answer uses the template: ""Credit depends on payments launch results in Q2; our plan is a pilot in Q3. We will update you after the Q2 review; for customer conversations, say 'planned pilot', not a date.""
+
+## 4. Pitfalls
+- **Surprise changes.** Communicate early; do not wait for the quarterly review.
+- **Apologetic tone for every ""no"".** Give reasons and alternatives.
+- **Describing debt in jargon.** Translate to delay, risk and cost.
+- **Debt work with no measure.** Define the outcome (lead time, incidents).
+- **Hiding the not-doing list.** It helps stakeholders understand trade-offs.
+
+## 5. Try It
+Compute payback in quarters: interest BDT 150,000 per quarter, repair cost BDT 300,000.
+
+<details><summary>Answer</summary>
+
+300,000 / 150,000 = 2 quarters.
+</details>
+
+## 6. Recall
+Q: What should be in a roadmap presentation?
+A: Strategy recap, results, learning, plan with confidence, not-doing list, and risks with decisions needed.
+
+Q: How do you make tech debt understandable to business people?
+A: Express its impact as delay, risk and cost, not as code details.
+
+Q: What is the formula for debt interest?
+A: Extra hours per change times changes per period times hourly cost.
+
+Q: Why keep a request log?
+A: It makes decisions transparent and builds trust with requesters."
+2,MODULE,Stakeholder management,"Influencing without authority across executives, sales, engineering and customers",MUST,,"# Stakeholder management
+
+**Shared analogy: conducting an orchestra.** The conductor does not play every instrument and cannot order the violins to like the oboes. The job is to make sure everyone reads the same score, hears each other, and comes in at the right moment. A product manager does that with executives, sales, engineering, design and customers.
+
+This section covers mapping and engaging stakeholders, communication rhythm and expectation setting, negotiation and saying no, and decision frameworks."
+3,TOPIC,Stakeholder Mapping and Engagement,"Who matters, what they want, and how to involve them",MUST,FALSE,"# Stakeholder Mapping and Engagement
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Organising a village fair needs the landowner's permission, the volunteers' time, the vendors' stalls and the neighbours' patience. Miss one group and the fair stalls. A map of who cares, who can block and who can help prevents surprises.
+
+## 2. How It Works
+**Identify** stakeholders by function: executives, finance, sales, customer success, engineering, design, operations, legal and compliance, partners (distributors, banks), and customers.
+
+**Map** on influence and interest:
+
+| | Low interest | High interest |
+|---|---|---|
+| High influence | Keep satisfied (brief updates, no surprises) | Manage closely (co-create, involve in decisions) |
+| Low influence | Monitor | Keep informed (regular updates, listen) |
+
+**Understand each stakeholder:** goals and incentives (what are they measured on?), constraints, concerns, preferred communication, relationship quality, current position (supporter, neutral, sceptic).
+
+**Engagement tactics:**
+- **Supporters**: arm with data, ask them to advocate.
+- **Neutral**: show relevance to their goals.
+- **Sceptics**: listen first, find the underlying concern, include them in experiments.
+- **Blockers with authority**: seek a sponsor, address risk head-on.
+
+**Principles:** no surprises, share context not only conclusions, give credit publicly, disagree privately first, follow through on promises.
+
+**Incentive map:** sales is measured on quotas, finance on cost and risk, engineering on stability and speed, support on tickets. Anticipate friction: a sales request for a custom feature may conflict with engineering's maintainability goal; the PM connects both to the strategy.
+
+**Relationship maintenance:** regular one-to-ones (15 to 30 minutes), a shared channel for updates, and a quarterly review of the map.
+
+```mermaid
+quadrantChart
+    title ShopSetu stakeholder map
+    x-axis Low interest --> High interest
+    y-axis Low influence --> High influence
+    quadrant-1 Manage closely
+    quadrant-2 Keep satisfied
+    quadrant-3 Monitor
+    quadrant-4 Keep informed
+    CEO: [0.7, 0.95]
+    Head of Sales: [0.9, 0.75]
+    Engineering lead: [0.85, 0.7]
+    Finance: [0.5, 0.8]
+    Legal and compliance: [0.4, 0.65]
+    Distributors: [0.8, 0.45]
+    Support team: [0.75, 0.3]
+```
+
+## 3. Worked Example
+Stakeholder notes for the payments launch:
+
+| Stakeholder | Goal | Concern | Plan |
+|---|---|---|---|
+| CEO | Growth and cash | Regulatory risk | Monthly briefing; show compliance plan |
+| Head of Sales | Close distributors | Late features hurt deals | Share roadmap view; involve in beta list |
+| Engineering lead | Stable platform | Rushed payments code | Joint scope review, protect debt allocation |
+| Finance | Reconciliation accuracy | Manual settlement work | Co-design settlement reports |
+| Legal | Licence compliance | Handling customer funds | Early review, written sign-off |
+| Distributors | Faster cash | Fees | Pilot with 10 distributors |
+
+An early conflict appears: Head of Sales wants to launch in 6 weeks to meet a distributor deal; engineering says 10 weeks with compliance review. The PM converts the conflict into options: (A) beta with 10 distributors in 6 weeks with a limited payment method; (B) full launch in 10 weeks. Sales gets a visible beta for the deal, engineering avoids rushed compliance. Both leaders agree in a 30-minute meeting because the options map to their goals.
+
+## 4. Pitfalls
+- **Treating all stakeholders alike.** Tailor effort to influence and interest.
+- **Only engaging when you need something.** Build relationships continuously.
+- **Assuming silence is support.** Ask directly.
+- **Ignoring incentives.** People act on what they are measured on.
+- **Over-communicating to low-interest people.** It wastes attention; use short summaries.
+
+## 5. Try It
+Pick a stakeholder who is sceptical of your project and plan three actions.
+
+<details><summary>Answer</summary>
+
+1) A listening conversation to find their concern. 2) Involve them in defining the success metric. 3) Offer a small experiment with a review date.
+</details>
+
+## 6. Recall
+Q: What are the two axes of the stakeholder grid?
+A: Influence (power) and interest.
+
+Q: How do you handle a sceptic?
+A: Listen first, find the underlying concern and involve them in tests or decisions.
+
+Q: What does ""no surprises"" mean in practice?
+A: Share bad news and changes early, privately, before others hear it elsewhere.
+
+Q: Why map incentives?
+A: To predict conflicts and align requests with what people are measured on."
+3,TOPIC,Communication Rhythm and Expectation Setting,"Updates, escalation and honest status",MUST,FALSE,"# Communication Rhythm and Expectation Setting
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A bus has a timetable: people trust it because it is regular, even when delayed. Product communication needs a timetable too, so that people do not need to chase you for news.
+
+## 2. How It Works
+**Cadence:**
+
+| Channel | Frequency | Audience | Content |
+|---|---|---|---|
+| Weekly update (written) | Weekly | Wider stakeholders | Progress, metrics, risks, asks |
+| Sprint review / demo | Every 2 weeks | Team, sales, support | Working software |
+| Monthly steering | Monthly | Executives | Outcomes, roadmap changes, decisions |
+| Quarterly planning | Quarterly | Everyone | Strategy, OKRs, roadmap |
+| One-to-one | Weekly or fortnightly | Key stakeholders | Context, concerns |
+
+**Update format (short):** headline status (green, amber, red), what happened, what is next, risks and mitigations, decisions needed (with deadline and owner). Put the **decision needed** at the top.
+
+**Status honesty:** define colours by criteria (for example, amber if a milestone slips by more than a week or a risk exceeds a threshold). Early amber is better than late red.
+
+**Escalation ladder:** discuss with the peer, then with the line manager, then with the sponsor. State the issue, impact, options and a recommendation. Escalate a decision, not a complaint.
+
+**Expectation setting:** tell people what to expect, by when, and with what confidence (""likely in Q3, 70 percent confidence; confirmed after payment pilot""). Under-promise on dates, over-communicate progress.
+
+**Communicating bad news:** early, factual, with a plan: what happened, impact, what we are doing, what we need.
+
+**Written first:** a written one-page brief enables asynchronous decisions and creates a record. Use meetings to decide, not to read.
+
+**Customer communication:** release notes in plain language, in-app announcements, and support briefings before launches.
+
+```mermaid
+flowchart LR
+    W[""Weekly update""] --> M[""Monthly steering""]
+    M --> Q[""Quarterly planning""]
+    W -. ""issue"" .-> E[""Escalation: issue, impact, options, recommendation""]
+```
+
+## 3. Worked Example
+Weekly update for the payments project, in the recommended order:
+
+**Status: Amber.**
+**Decision needed (by Friday, CEO):** approve a 10-day extension for compliance review, or launch beta without bank X.
+**What happened:** payment gateway integrated in test; reconciliation report v1 shared with finance.
+**Next:** security review, beta onboarding of 10 distributors.
+**Risks:** bank approval timing (probability 40 percent of slipping 2 weeks; mitigation: parallel path with bank Y).
+**Metrics:** test payment success rate 96 percent (target 99 percent).
+
+Why amber: the bank approval risk pushes the launch past the committed milestone with probability 0.4; the criteria for amber are ""risk of milestone slipping above 30 percent"". Expected delay = 0.4 x 2 weeks = 0.8 weeks, so the PM adds a one-week buffer to the external plan and communicates ""target 15 September, confirm on 1 September"".
+
+## 4. Pitfalls
+- **Burying the ask.** Put decisions first.
+- **Green until red.** Teams lose trust; use clear criteria and report amber early.
+- **Long meetings to share information.** Send a note; meet to decide.
+- **Escalating without options.** Bring a recommendation.
+- **Over-promising dates to please.** A missed date costs more than a cautious one.
+
+## 5. Try It
+Draft a three-line message announcing that a feature will slip by 3 weeks.
+
+<details><summary>Answer</summary>
+
+""Repeat-order will release on 12 July, three weeks later than planned, because the stock-sync fix needs more testing. Impact: the pilot with 10 distributors starts after the release; no other roadmap items move. We will confirm on 1 July after load tests.""
+</details>
+
+## 6. Recall
+Q: Where should the decision needed go in an update?
+A: At the top, with owner and deadline.
+
+Q: What should an escalation include?
+A: The issue, its impact, the options and a recommendation.
+
+Q: Why define the meaning of green, amber and red?
+A: So status is objective and early warnings are not hidden.
+
+Q: How do you phrase an uncertain date honestly?
+A: With a target, a confidence level and a date when it will be confirmed."
+3,TOPIC,"Negotiation, Saying No and Managing Conflict",Finding agreements without damaging relationships,MUST,FALSE,"# Negotiation, Saying No and Managing Conflict
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Two children both want the last orange. One wants the juice, the other wants the peel for a cake. Asking ""why do you want it?"" lets both win. Negotiation is finding the interest behind each position.
+
+## 2. How It Works
+**Interest-based negotiation** (principled approach): separate people from the problem; focus on interests, not positions; invent options for mutual gain; use objective criteria; know your alternative if there is no agreement (BATNA, best alternative to a negotiated agreement).
+
+**Process:**
+1. Prepare: your goals, their likely interests, your BATNA, trade-offs you can offer.
+2. Listen: ask open questions; restate what you heard.
+3. Explore interests and constraints.
+4. Generate options (at least three).
+5. Evaluate against criteria (strategy, metric, capacity).
+6. Agree and write down what was decided, by whom, by when.
+
+**Saying no well:**
+- Start with the goal behind the request.
+- Explain the trade-off (""if we add this, we delay X, which supports goal Y"").
+- Offer an alternative (smaller, later, a different way to meet the need).
+- Be clear and kind; do not leave a vague maybe.
+- Log the request and the reason.
+
+**The ""yes, if"" and ""not now"" forms:** ""Yes, if we drop the price list this quarter"" and ""Not now: it is in Later; we will revisit after the payments pilot.""
+
+**Conflict types:** about facts (settle with data), about goals (escalate to strategy), about methods (run experiments), about values (clarify principles).
+
+**Common negotiation tools:** anchoring (the first number influences), concession patterns (trade, do not give away), time pressure (do not decide under artificial deadlines), and silence.
+
+**Decision rules:** consensus where practical, disagree and commit where needed, with a named decider.
+
+```mermaid
+flowchart LR
+    REQ[""Request (position)""] --> INT[""Ask why: find the interest""]
+    INT --> OPT[""Generate options""]
+    OPT --> CRI[""Test against goals and capacity""]
+    CRI --> AGR[""Agree, record and follow up""]
+```
+
+## 3. Worked Example
+A distributor's CEO asks ShopSetu to build a custom report in 2 weeks (position). The PM asks why. Interest: the distributor's board meets monthly and wants to see order trends by area.
+
+Options:
+1. Custom report: 4 person-weeks, only for this distributor.
+2. Scheduled export (CSV) of orders with area and date: 3 days, helps all distributors.
+3. Add a standard ""orders by area"" dashboard: 3 weeks, planned in Later.
+
+Criteria: impact on retention of a top-10 distributor (high), reuse, and capacity (budget 10 percent for such requests). Cost of option 1: 4 person-weeks = about 1 person-month; the quarter's flex budget (10 percent of 16.8) is 1.7 person-months, so affordable but spends 60 percent of the flex. Chosen: option 2 now (3 days, 0.15 person-months) and a commitment to include the dashboard in the next quarter's discovery. The CEO accepts because the board gets its data by month-end. Result written down and shared. Cost saved: 1.0 - 0.15 = 0.85 person-months.
+
+## 4. Pitfalls
+- **Negotiating positions.** Dig for interests.
+- **Vague maybes.** They create future conflict; say yes, no, or not now with reason.
+- **Winning an argument and losing the relationship.** Aim for agreement, not victory.
+- **Giving concessions without trades.** Ask for something in return.
+- **Decisions not written down.** People remember differently.
+
+## 5. Try It
+Respond to: ""Sales needs a WhatsApp ordering channel by next month.""
+
+<details><summary>Answer</summary>
+
+Ask what outcome Sales needs (more orders from shops that do not use the app?). Options: a pilot with a WhatsApp number routed to the order desk; improve app onboarding; defer WhatsApp. Decide against capacity and the metric, and answer with a reason and next date.
+</details>
+
+## 6. Recall
+Q: What is a BATNA?
+A: Your best alternative to a negotiated agreement, which sets your walk-away point.
+
+Q: How do you say no constructively?
+A: Start from their goal, explain the trade-off, offer an alternative and be clear.
+
+Q: Position versus interest?
+A: A position is what someone asks for; an interest is the reason behind it.
+
+Q: What is disagree and commit?
+A: Voicing disagreement, then fully supporting the decision made by the decider."
+3,TOPIC,Decision-Making Frameworks and Working with Engineering and Sales,"DACI, RACI, trade-off discussions and shared goals",SHOULD,FALSE,"# Decision-Making Frameworks and Working with Engineering and Sales
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+When many cooks decide the menu, nothing gets cooked. A good kitchen has a head chef who decides after hearing the team. DACI makes that explicit: who drives, who approves, who contributes, who is informed.
+
+## 2. How It Works
+**DACI:**
+- **Driver**: runs the process, gathers input, makes sure a decision happens.
+- **Approver**: single person who makes the final call.
+- **Contributors**: provide input and expertise.
+- **Informed**: told about the decision.
+
+**RACI** (Responsible, Accountable, Consulted, Informed) suits ongoing responsibilities; DACI suits one-off decisions.
+
+**Decision record:** the question, options, criteria, decision, rationale, date, owner. Keep a log.
+
+**Reversible versus irreversible decisions:** decide reversible ones fast with less data; slow down for irreversible ones (pricing commitments, architecture lock-in, regulatory choices).
+
+**Working with engineering:**
+- Bring problems and outcomes, not only solutions.
+- Share customer evidence and metrics.
+- Involve the tech lead in discovery early.
+- Respect estimates; discuss scope, not pressure.
+- Protect time for quality and debt.
+- Understand constraints (architecture, security, operations).
+
+**Working with sales and customer success:**
+- Treat them as a source of market signal; collect and structure requests (problem, customer, deal size, frequency).
+- Offer roadmap views with honest confidence.
+- Give them language for customers (""planned pilot, not a promise"").
+- Close the loop on requests.
+
+**Working with design and data:** include in the trio; agree what evidence is needed before committing.
+
+**Handling the ""HiPPO"" (highest paid person's opinion):** bring data and a framework; ask to test; keep it respectful.
+
+```mermaid
+flowchart TB
+    D[""Driver: collects input and proposes""] --> A[""Approver: decides""]
+    C[""Contributors: engineering, sales, finance""] --> D
+    A --> I[""Informed: wider team""]
+```
+
+## 3. Worked Example
+Decision: ""Should ShopSetu hold customer funds in a wallet or settle directly between retailer and distributor?""
+
+DACI: Driver = PM; Approver = CEO; Contributors = Engineering lead, Finance, Legal, Head of Sales; Informed = whole company.
+
+Options and criteria (score 1 to 5):
+
+| Criterion (weight) | Wallet | Direct settlement |
+|---|---|---|
+| Regulatory simplicity (5) | 1 | 4 |
+| Customer experience (3) | 5 | 3 |
+| Engineering effort (3) | 2 | 4 |
+| Revenue potential (4) | 5 | 3 |
+
+Weighted totals: Wallet = 5x1 + 3x5 + 3x2 + 4x5 = 5 + 15 + 6 + 20 = 46. Direct = 5x4 + 3x3 + 3x4 + 4x3 = 20 + 9 + 12 + 12 = 53. Direct settlement wins at 53 versus 46, mainly because of regulation (verify current Bangladesh Bank rules with legal). The decision is reversible in the sense that a wallet can be added later, so the approver chooses direct settlement now and records ""revisit after licence feasibility study in Q4"". The decision log lists the date, the options, the scores and the revisit trigger.
+
+## 4. Pitfalls
+- **No named approver.** Decisions drift; name one.
+- **Consensus as a requirement.** It slows work; seek input, then decide.
+- **Bringing solutions only.** Share the problem and let engineering propose.
+- **Sales requests handled ad hoc.** Use a structured intake.
+- **Unrecorded decisions.** Re-debated later; keep a log.
+
+## 5. Try It
+Assign DACI roles for ""choose a payment gateway vendor"".
+
+<details><summary>Answer</summary>
+
+Driver: PM; Approver: engineering lead or head of product (one person); Contributors: finance, legal, security, support; Informed: sales and the wider company.
+</details>
+
+## 6. Recall
+Q: What does DACI stand for?
+A: Driver, Approver, Contributors, Informed.
+
+Q: Why distinguish reversible from irreversible decisions?
+A: Reversible decisions can be made quickly; irreversible ones deserve more analysis.
+
+Q: How should sales requests be captured?
+A: With the problem, customer, deal size and frequency in a structured log.
+
+Q: What is a decision log for?
+A: Recording the question, options, rationale and owner so decisions are not re-argued."
+1,MODULE,Phase 4 - Prioritisation Frameworks,Choosing what to build first with evidence instead of opinion,MUST,,"# Phase 4: Prioritisation Frameworks
+
+Every team has more ideas than capacity. Prioritisation is the discipline of choosing, and of explaining the choice. No framework gives the truth: each one structures the conversation, makes assumptions visible and reduces bias. In this phase you learn RICE, WSJF, MoSCoW, Kano and value-versus-effort (with ICE), and how to combine them.
+
+All examples use the ShopSetu backlog: **repeat last order**, **order tracking**, **mobile payments**, **credit limit for retailers**, **dark mode**.
+
+```mermaid
+flowchart LR
+    A[""Principles and cost of delay""] --> B[""RICE""]
+    B --> C[""WSJF""]
+    C --> D[""MoSCoW""]
+    D --> E[""Kano""]
+    E --> F[""Value vs effort, ICE, combining""]
+```
+
+**Prerequisites:** Phases 1 to 3."
+2,MODULE,Principles and scoring frameworks,"Ranking by value, cost of delay and customer need",MUST,,"# Principles and scoring frameworks
+
+**Shared analogy: packing a suitcase for a short trip.** You cannot take everything. You choose by importance (passport first), by weight (what costs space), and by when you need it (the umbrella is only useful if it rains). Frameworks make those trade-offs explicit."
+3,TOPIC,"Prioritisation Principles, Cost of Delay and Bias",What every framework tries to do and where it goes wrong,MUST,FALSE,"# Prioritisation Principles, Cost of Delay and Bias
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A hospital triage nurse does not treat patients in arrival order. She asks how bad it is, how fast it gets worse, and how long treatment takes. Prioritising a backlog is triage: severity, urgency and effort.
+
+## 2. How It Works
+**What every framework weighs:** value (benefit to users and business), effort (cost), urgency (cost of delay), risk and confidence (how sure are we?), and strategic fit.
+
+**Cost of delay (CoD):** the value lost per unit of time that an item is late. Three common shapes:
+- **Standard**: steady loss per week (missed revenue).
+- **Fixed date**: value drops sharply after a deadline (regulatory date, festival season).
+- **Intangible or growing**: loss grows slowly then accelerates (security risk, tech debt).
+
+**Sequencing rule:** to maximise value with limited capacity, do the items with the highest CoD per unit of effort first (the weighted shortest job first idea):
+
+$$\text{priority} = \frac{\text{cost of delay}}{\text{duration or effort}}$$
+
+**Biases to watch:**
+- HiPPO (highest paid person's opinion).
+- Recency (the last customer call).
+- Loudest voice.
+- Sunk cost (we already started).
+- Confirmation (we look for supporting data).
+- Shiny object (new technology).
+- Planning fallacy (underestimating effort).
+
+**Guardrails:** score as a group, record assumptions, use ranges for uncertain inputs, review scores after delivery to calibrate (""we estimated reach 4,000, actual 2,800"").
+
+**Frameworks are conversation tools:** if the ranking surprises you, investigate the inputs, do not just override or obey.
+
+**Strategic filter first:** drop items that do not support the current goals before scoring.
+
+```mermaid
+flowchart LR
+    BL[""Backlog ideas""] --> FIL[""Strategy filter: supports current goals?""]
+    FIL --> SC[""Score with a framework""]
+    SC --> RK[""Rank""]
+    RK --> CH[""Sanity check and capacity fit""]
+    CH --> CM[""Commit to roadmap""]
+```
+
+## 3. Worked Example
+Cost-of-delay shapes at ShopSetu:
+
+| Item | Shape | Example |
+|---|---|---|
+| Mobile payments | Standard | Each month of delay loses fee revenue (BDT 255,000 a week at assumed volumes) |
+| Eid festival ordering feature | Fixed date | Value is high only if live before the festival rush |
+| Fixing a security issue | Intangible | Risk of a breach grows with exposure |
+
+For the fixed-date item (festival feature): if it ships 2 weeks late, a large share of its seasonal value disappears, so it must come first even if its normal-score value is modest. Compare two items for 2 person-months: A (CoD BDT 400,000 per month, effort 2) gives 200,000 per effort-month; B (CoD 300,000 per month, effort 1) gives 300,000 per effort-month; B first even though A has the higher absolute CoD. If done B then A: total delay cost A waits 1 month (400,000), B waits 0 = 400,000. If A then B: B waits 2 months = 600,000. B first saves BDT 200,000.
+
+## 4. Pitfalls
+- **Using a framework as an oracle.** Scores hide assumptions; discuss them.
+- **Scoring alone.** Group scoring reduces individual bias.
+- **Ignoring cost of delay.** A deadline can outrank value scores.
+- **False precision.** Scores such as 3,142.7 imply certainty that does not exist; use ranges.
+- **Never revisiting.** Re-score as evidence arrives.
+
+## 5. Try It
+Which goes first: item X with CoD 600,000 a month and effort 3, or item Y with CoD 250,000 a month and effort 1?
+
+<details><summary>Answer</summary>
+
+X: 600,000 / 3 = 200,000 per effort-month. Y: 250,000 / 1 = 250,000. Y first.
+</details>
+
+## 6. Recall
+Q: What is cost of delay?
+A: The value lost for each unit of time a feature is not delivered.
+
+Q: What is the HiPPO bias?
+A: Deciding by the opinion of the highest paid person rather than evidence.
+
+Q: What does the ""cost of delay divided by effort"" rule maximise?
+A: Total value delivered when capacity is limited.
+
+Q: Name two ways to reduce bias in scoring.
+A: Score as a group and record and later check assumptions."
+3,TOPIC,RICE Scoring,"Reach, Impact, Confidence and Effort",MUST,FALSE,"# RICE Scoring
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Imagine choosing which village to bring a mobile clinic to. You count how many people it would reach, how much it would help each, how sure you are, and how long the trip takes. RICE multiplies the first three and divides by the cost.
+
+## 2. How It Works
+**RICE score:**
+
+$$\text{RICE} = \frac{\text{Reach} \times \text{Impact} \times \text{Confidence}}{\text{Effort}}$$
+
+- **Reach**: number of users or events affected in a time period (for example retailers per quarter). Use real data.
+- **Impact**: effect per person on the goal, on a scale: 3 massive, 2 high, 1 medium, 0.5 low, 0.25 minimal.
+- **Confidence**: how sure you are of the estimates: 100 percent high, 80 percent medium, 50 percent low. Below 50 percent means ""do research first"".
+- **Effort**: person-months across product, design and engineering.
+
+**Strengths:** forces teams to think about reach, penalises uncertain ideas, easy to compute. **Weaknesses:** Impact is subjective, ignores dependencies and strategic fit, and favours broad small improvements over a focused big one; reach depends on the chosen period and segment.
+
+**Tips:** define the metric each Impact refers to (e.g. orders per retailer); calibrate Impact with past examples; keep Effort ranges; review results after launch to improve estimates.
+
+**Sensitivity check:** vary the most uncertain input and see if the ranking changes. If it does, gather evidence for that input.
+
+```mermaid
+flowchart LR
+    R[""Reach""] --> M[""Multiply""]
+    I[""Impact""] --> M
+    C[""Confidence""] --> M
+    M --> D[""Divide by Effort""]
+    D --> S[""RICE score""]
+```
+
+## 3. Worked Example
+ShopSetu quarter backlog scored with RICE (calculated with a short script):
+
+| Item | Reach | Impact | Confidence | Effort | RICE |
+|---|---|---|---|---|---|
+| Repeat last order | 4,000 | 2 | 0.8 | 2.0 | 4,000 x 2 x 0.8 / 2 = 3,200 |
+| Order tracking | 5,000 | 1 | 0.9 | 1.5 | 5,000 x 1 x 0.9 / 1.5 = 3,000 |
+| Mobile payments | 3,000 | 3 | 0.7 | 4.0 | 3,000 x 3 x 0.7 / 4 = 1,575 |
+| Dark mode | 800 | 0.25 | 1.0 | 0.5 | 800 x 0.25 x 1 / 0.5 = 400 |
+| Credit limit | 1,500 | 3 | 0.5 | 6.0 | 1,500 x 3 x 0.5 / 6 = 375 |
+
+Ranking: repeat order (3,200), tracking (3,000), payments (1,575), dark mode (400), credit (375).
+
+Sensitivity: if repeat order's confidence were 0.5 instead of 0.8: 4,000 x 2 x 0.5 / 2 = 2,000, which would put it below tracking. So run a prototype test to raise confidence. Credit ranks last because of low confidence (0.5) and high effort, but it is strategically important (enables revenue later); RICE does not capture that, so the team treats it as a strategic bet to de-risk with research, not as a feature to rank away.
+
+## 4. Pitfalls
+- **Impact scored by feel.** Anchor to a metric and past examples.
+- **Using reach from a different period.** Compare on the same period and segment.
+- **Over-trusting low-confidence ideas that score high.** Confidence is part of the formula; do not inflate it.
+- **Ignoring strategy and dependencies.** Overlay them after scoring.
+- **Gaming effort estimates.** Use engineering-owned estimates.
+
+## 5. Try It
+Compute RICE: Reach 2,500, Impact 1, Confidence 0.8, Effort 2.
+
+<details><summary>Answer</summary>
+
+2,500 x 1 x 0.8 / 2 = 1,000.
+</details>
+
+## 6. Recall
+Q: What does RICE stand for?
+A: Reach, Impact, Confidence, Effort.
+
+Q: What does a confidence below 50 percent suggest?
+A: Do more research before committing.
+
+Q: A weakness of RICE?
+A: Impact is subjective and strategy and dependencies are not captured.
+
+Q: Why run a sensitivity check?
+A: To see whether the ranking depends on one uncertain input that needs evidence."
+3,TOPIC,WSJF: Weighted Shortest Job First,Sequencing by cost of delay divided by job size,SHOULD,FALSE,"# WSJF: Weighted Shortest Job First
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A courier with a full van delivers the small, urgent parcels first, because many customers get happy fast. Big parcels with little urgency wait. WSJF applies this to features: the quickest high-value-per-day items go first.
+
+## 2. How It Works
+WSJF comes from lean economics and is used in the Scaled Agile Framework (verify current SAFe terminology).
+
+$$\text{WSJF} = \frac{\text{Cost of Delay}}{\text{Job Size}}, \quad \text{Cost of Delay} = \text{UBV} + \text{TC} + \text{RR/OE}$$
+
+- **User or business value (UBV)**: relative value to users and the business.
+- **Time criticality (TC)**: how value decays with time; deadlines, windows.
+- **Risk reduction or opportunity enablement (RR/OE)**: how much the item reduces risk or opens later options.
+- **Job size**: relative effort (duration).
+
+Use **relative scoring** with a Fibonacci-like scale (1, 2, 3, 5, 8, 13, 20): pick the smallest item for each criterion as 1 and rate others against it. Score as a group.
+
+**Strengths:** includes time and enablement; produces a clear sequence for limited capacity. **Weaknesses:** relative scores are subjective; job size can be gamed; comparing across unlike items is hard.
+
+**When to use:** many items of different sizes, a delivery team with a fixed capacity, and genuine deadlines or dependencies.
+
+**Rule of thumb:** small, urgent, enabling items rise to the top.
+
+```mermaid
+flowchart TB
+    UBV[""User and business value""] --> COD[""Cost of Delay""]
+    TC[""Time criticality""] --> COD
+    RR[""Risk reduction and opportunity enablement""] --> COD
+    COD --> W[""Divide by job size""]
+    JS[""Job size""] --> W
+    W --> OUT[""WSJF score: higher goes first""]
+```
+
+## 3. Worked Example
+ShopSetu items scored relatively (values assigned by the team; calculated by script):
+
+| Item | UBV | TC | RR/OE | CoD | Job size | WSJF |
+|---|---|---|---|---|---|---|
+| Repeat order | 8 | 5 | 3 | 16 | 2 | 8.0 |
+| Order tracking | 5 | 3 | 2 | 10 | 3 | 3.3 |
+| Mobile payments | 8 | 13 | 5 | 26 | 8 | 3.25 |
+| Credit limit | 13 | 13 | 8 | 34 | 13 | 2.6 |
+
+Ranking: repeat order (8.0), tracking (3.3), payments (3.25), credit (2.6). Repeat order wins by being small and valuable. Payments has high time criticality (a distributor deal and a festival season, TC 13), so its CoD is large, but job size 8 drags the score down. Tracking and payments are almost tied (3.33 versus 3.25), so a tie-break by strategy (payments enable credit) favours payments if the capacity allows both. Note the difference from RICE: tracking edged payments by a wide margin there because Reach dominated; here time criticality and enablement help payments. Neither is ""right""; the team discusses what the differences reveal.
+
+## 4. Pitfalls
+- **Using absolute numbers.** WSJF uses relative scores; do not mix scales.
+- **Inflating time criticality.** Everything seems urgent; require a stated reason or date.
+- **Ignoring size accuracy.** Poor estimates distort the order; revisit as discovery proceeds.
+- **Applying to unlike work.** A security fix and a feature may need different handling.
+- **Treating the rank as final.** Check dependencies and capacity.
+
+## 5. Try It
+Compute WSJF for UBV 5, TC 8, RR/OE 3, job size 4.
+
+<details><summary>Answer</summary>
+
+CoD = 16; WSJF = 16 / 4 = 4.
+</details>
+
+## 6. Recall
+Q: What are the components of cost of delay in WSJF?
+A: User or business value, time criticality, and risk reduction or opportunity enablement.
+
+Q: What does WSJF favour?
+A: Small items with high cost of delay.
+
+Q: Why use relative scoring?
+A: Absolute estimates are unreliable; comparing items against each other is easier.
+
+Q: What can make an item score well on WSJF even with low user value?
+A: High time criticality or strong enablement of later work."
+3,TOPIC,MoSCoW Prioritisation,"Must, Should, Could and Won't for release scoping",MUST,FALSE,"# MoSCoW Prioritisation
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Packing for a flight: passport (must), laptop (should), a second book (could), the kitchen sink (won't). MoSCoW puts each item into a bucket so that when the suitcase is full you know what stays behind.
+
+## 2. How It Works
+**Categories** (for a defined time box, such as a release):
+- **Must have**: without it the release is not viable or legal; the product fails its purpose.
+- **Should have**: important but there is a workaround for now; painful to omit.
+- **Could have**: desirable, small impact if left out.
+- **Won't have this time**: agreed as out of scope for this time box (not ""never"").
+
+**Guidance:**
+- Keep Must items to roughly 60 percent of the capacity, Should 20 percent, Could 20 percent (a commonly cited rule of thumb in some methods; adapt to your risk).
+- Define Must objectively: legal, safety, or ""the release fails without it"".
+- Ask the **""what happens if we do not ship this?""** question.
+- Record Won't items so they are visible and revisited.
+- Re-run at each planning cycle; items move.
+
+**Strengths:** simple, understood by everyone, good for scope negotiation and fixed deadlines. **Weaknesses:** no ordering within a bucket; ""everything is Must"" inflation; no effort or value numbers.
+
+**Combine** with RICE or WSJF to order inside buckets, and use capacity to check the Must share.
+
+```mermaid
+pie title Release 1 capacity by MoSCoW (person-months)
+    ""Must"" : 6
+    ""Should"" : 1.5
+    ""Could"" : 1
+    ""Buffer"" : 1.5
+```
+
+## 3. Worked Example
+Payments release at ShopSetu, capacity for new value 10 person-months.
+
+| Item | Effort | MoSCoW | Reason |
+|---|---|---|---|
+| Pay via mobile wallet at checkout | 3.0 | Must | The release purpose |
+| Settlement report for distributors | 2.0 | Must | Distributors cannot reconcile otherwise |
+| Payment failure handling and retries | 1.0 | Must | Money safety |
+| Refund flow | 1.5 | Should | Manual refund is a workaround |
+| Saved payment method | 1.0 | Could | Convenience |
+| Multiple wallet providers | 2.5 | Won't (this release) | Start with one |
+
+Must total = 3.0 + 2.0 + 1.0 = 6.0 person-months, which is 60 percent of 10. Should = 1.5 (15 percent). Could = 1.0 (10 percent). Sum = 8.5, leaving 1.5 (15 percent) unallocated as buffer. The Won't item is visible: ""multiple providers"" will be re-evaluated after the pilot. When engineering finds that retries need 0.5 extra, the team uses the buffer instead of cutting a Must.
+
+## 4. Pitfalls
+- **Everything is a Must.** Challenge each with ""what breaks if it is missing?"".
+- **No time box.** MoSCoW needs a defined release or period.
+- **Treating Won't as never.** It means not now; revisit.
+- **No ordering within Must.** Sequence them by dependencies and risk.
+- **Skipping capacity checks.** The Must list must fit.
+
+## 5. Try It
+Classify ""export order history to CSV"" for a payments release.
+
+<details><summary>Answer</summary>
+
+Probably Could or Won't for that release, as it does not affect payment viability; unless a distributor deal requires it, then Should.
+</details>
+
+## 6. Recall
+Q: What does the W in MoSCoW stand for?
+A: Won't have this time, meaning agreed out of scope for the time box.
+
+Q: What guideline limits Must items?
+A: Roughly 60 percent of capacity, leaving room for Should, Could and buffer.
+
+Q: What question tests whether something is a Must?
+A: ""What happens if we do not ship this?""
+
+Q: A weakness of MoSCoW?
+A: It does not rank within buckets and is prone to inflation."
+3,TOPIC,Kano Model,"Basic, performance and delight features from customer responses",SHOULD,FALSE,"# Kano Model
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+In a hotel room you expect a clean bed (not noticed if present, awful if missing). Faster wifi makes you happier the better it is. A free welcome fruit basket surprises you, and you would not miss it if absent. Kano sorts features into these three kinds because each affects satisfaction differently.
+
+## 2. How It Works
+**Categories:**
+- **Must-be (basic)**: expected; absent causes dissatisfaction, present gives no extra delight.
+- **One-dimensional (performance)**: more is better; satisfaction rises linearly.
+- **Attractive (delighters)**: unexpected; absent causes no complaint, present delights.
+- **Indifferent**: users do not care.
+- **Reverse**: some users dislike it.
+
+**Survey method:** for each feature ask two questions: a **functional** question (""If the app has this feature, how do you feel?"") and a **dysfunctional** one (""If it does not, how do you feel?""). Answers: I like it, I expect it, I am neutral, I can tolerate it, I dislike it. Combine with the evaluation table:
+
+| Functional (has) \ Dysfunctional (lacks) | Like | Expect | Neutral | Tolerate | Dislike |
+|---|---|---|---|---|---|
+| Like | Questionable | Attractive | Attractive | Attractive | One-dimensional |
+| Expect | Reverse | Indifferent | Indifferent | Indifferent | Must-be |
+| Neutral | Reverse | Indifferent | Indifferent | Indifferent | Must-be |
+| Tolerate | Reverse | Indifferent | Indifferent | Indifferent | Must-be |
+| Dislike | Reverse | Reverse | Reverse | Reverse | Questionable |
+
+Classify each respondent, then take the most frequent category (mode) per feature. Use 15 to 30 respondents per segment (heuristic).
+
+**Dynamics:** delighters become performance features and then basics over time (mobile payments, once novel, become expected).
+
+**Use:** choose a balanced release: all must-be items, some performance, one delighter.
+
+```mermaid
+quadrantChart
+    title Kano categories (illustrative placement)
+    x-axis Feature absent --> Feature well implemented
+    y-axis Dissatisfied --> Satisfied
+    quadrant-1 Delighters
+    quadrant-2 Weak
+    quadrant-3 Must-be gaps
+    quadrant-4 Basics met
+    Stock accuracy: [0.8, 0.45]
+    Order tracking: [0.7, 0.7]
+    Repeat order: [0.85, 0.9]
+    Login works: [0.9, 0.4]
+```
+
+## 3. Worked Example
+Survey of 20 retailers for three features. Counts of respondents per category:
+
+| Feature | Must-be | One-dim | Attractive | Indifferent | Other |
+|---|---|---|---|---|---|
+| Accurate delivery time | 12 | 5 | 1 | 2 | 0 |
+| Order tracking | 4 | 11 | 3 | 2 | 0 |
+| Repeat last order | 2 | 5 | 11 | 2 | 0 |
+
+Mode: delivery time = Must-be (12 of 20 = 60 percent); tracking = One-dimensional (55 percent); repeat order = Attractive (55 percent). Checks: row totals are 20 each. Interpretation: invest enough in delivery-time accuracy to avoid dissatisfaction; improve tracking in proportion to value; repeat order delights, which suits a launch headline. Caveat: delighters fade, so measure again in 12 months. Combine with RICE: repeat order also has the highest score (3,200), a convergent signal.
+
+## 4. Pitfalls
+- **Surveying the wrong segment.** Needs differ between retailers and distributors.
+- **Small samples.** Patterns are unstable; collect enough.
+- **Treating categories as permanent.** They shift as markets evolve.
+- **Using Kano alone.** It ignores cost; combine with effort.
+- **Leading questions.** Use the standard paired format.
+
+## 5. Try It
+Classify the response pair: functional ""like"", dysfunctional ""dislike"".
+
+<details><summary>Answer</summary>
+
+One-dimensional (performance).
+</details>
+
+## 6. Recall
+Q: What are the three main Kano categories?
+A: Must-be, one-dimensional (performance) and attractive (delighters).
+
+Q: What two questions does a Kano survey ask per feature?
+A: A functional question (if it has the feature) and a dysfunctional one (if it lacks it).
+
+Q: How do delighters change over time?
+A: They become performance features and eventually basic expectations.
+
+Q: What does Kano not capture?
+A: The cost of building the feature."
+3,TOPIC,"Value versus Effort, ICE and Choosing a Framework","Quick triage, a lightweight score, and combining methods",SHOULD,FALSE,"# Value versus Effort, ICE and Choosing a Framework
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+When choosing between jobs around the house you do the quick, useful ones first (replace a bulb), plan the big useful ones (repaint), and skip big pointless ones. A two-by-two grid of value and effort gives the same quick sort for a backlog.
+
+## 2. How It Works
+**Value versus effort matrix:** plot items; quadrants: **Quick wins** (high value, low effort), **Big bets** (high value, high effort), **Fill-ins** (low value, low effort), **Time sinks** (low value, high effort: avoid).
+
+**ICE score:** Impact, Confidence, Ease, each 1 to 10:
+
+$$\text{ICE} = \text{Impact} \times \text{Confidence} \times \text{Ease}$$
+
+(Some teams average rather than multiply.) It is faster than RICE (no reach) and suits experiments and growth ideas.
+
+**Choosing a framework:**
+
+| Situation | Use |
+|---|---|
+| Fixed release, scope negotiation | MoSCoW |
+| Many ideas, data on reach | RICE |
+| Deadlines and dependencies, different sizes | WSJF |
+| Feature design for satisfaction | Kano |
+| Quick triage in a workshop | Value versus effort |
+| Fast experiment backlog | ICE |
+
+**Combining:** (1) strategy filter, (2) Kano or MoSCoW to find must-haves, (3) RICE or WSJF to order, (4) capacity and dependency check, (5) sanity check with the team. **Document**: scores, assumptions and the final decision with reasons.
+
+**Calibrate:** after launch compare actual with predicted impact; adjust future scoring.
+
+```mermaid
+quadrantChart
+    title ShopSetu value versus effort
+    x-axis Low effort --> High effort
+    y-axis Low value --> High value
+    quadrant-1 Big bets
+    quadrant-2 Quick wins
+    quadrant-3 Fill-ins
+    quadrant-4 Time sinks
+    Repeat order: [0.15, 0.85]
+    Order tracking: [0.25, 0.65]
+    Mobile payments: [0.65, 0.8]
+    Credit limit: [0.9, 0.7]
+    Dark mode: [0.1, 0.2]
+```
+
+## 3. Worked Example
+ICE for five experiments on the ShopSetu onboarding funnel (scores 1 to 10, computed by script):
+
+| Idea | Impact | Confidence | Ease | ICE |
+|---|---|---|---|---|
+| Simplify registration to 3 fields | 7 | 8 | 8 | 448 |
+| Add Bangla voice help | 6 | 4 | 3 | 72 |
+| WhatsApp reminder to first-time users | 8 | 6 | 7 | 336 |
+| Redesign home screen | 6 | 5 | 4 | 120 |
+| Offer BDT 100 first-order voucher | 8 | 7 | 9 | 504 |
+
+Ranking: voucher 504, simplify registration 448, WhatsApp reminder 336, redesign 120, voice help 72. The voucher costs money: if 4,000 first orders each get BDT 100, the cost is BDT 400,000; the team checks it against expected extra orders and uses a cap, which ICE does not do. Combined method: the strategy filter keeps all five (they serve activation); ICE orders them; capacity (two weeks) fits the top three; a note records that the voucher needs a budget check and that voice help is dropped for now.
+
+## 4. Pitfalls
+- **Overlaying numbers on a bad idea.** Scores do not fix weak problem understanding.
+- **Using a different framework for each argument.** Pick a method per decision type and keep it.
+- **Comparing scores across teams.** They are only meaningful within one calibrated group.
+- **Ignoring cost beyond effort.** Money, risk and dependencies matter.
+- **Not recording the decision.** Later debates repeat.
+
+## 5. Try It
+Compute ICE for Impact 6, Confidence 5, Ease 8 and classify its quadrant if value is ""medium"" and effort ""low"".
+
+<details><summary>Answer</summary>
+
+ICE = 6 x 5 x 8 = 240. Medium value and low effort is between quick win and fill-in; treat it as a quick win if its confidence can be raised cheaply.
+</details>
+
+## 6. Recall
+Q: What do the quadrants of value versus effort represent?
+A: Quick wins, big bets, fill-ins and time sinks.
+
+Q: How is ICE computed?
+A: Impact times Confidence times Ease, each scored 1 to 10.
+
+Q: Which framework suits scope negotiation for a fixed release?
+A: MoSCoW.
+
+Q: Why calibrate scores after launch?
+A: To compare predictions with actual results and improve future estimates."
+1,MODULE,Phase 5 - Product Metrics and KPIs,"Measuring whether the product creates value, and learning from experiments",MUST,,"# Phase 5: Product Metrics and KPIs
+
+What gets measured gets managed, and what is measured badly gets managed badly. This phase gives you the structure to choose a small set of meaningful metrics, read funnels and retention, run honest experiments and understand unit economics. It ties directly to the OKRs and prioritisation you have already seen.
+
+```mermaid
+flowchart LR
+    A[""Metric foundations and North Star""] --> B[""AARRR and HEART""]
+    B --> C[""Funnels and cohorts""]
+    C --> D[""Experiments""]
+    D --> E[""Unit economics""]
+```
+
+**Prerequisites:** Phases 1 to 4. Basic SQL and statistics help."
+2,MODULE,Measuring the product,"Choosing, reading and testing metrics",MUST,,"# Measuring the product
+
+**Shared analogy: a car dashboard.** A dashboard shows speed, fuel and warning lights, not every sensor in the engine. Too many dials and you miss the warning; too few and you run out of fuel. Product metrics are the dashboard: a few clear dials tied to the destination."
+3,TOPIC,Metric Foundations and the North Star,"Vanity versus actionable metrics, input and output metrics, guardrails",MUST,FALSE,"# Metric Foundations and the North Star
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A shopkeeper who counts footsteps outside the shop feels busy; one who counts customers who bought something knows the business. The first is a vanity metric, the second is a real one. A North Star is the single number that best captures the value customers get.
+
+## 2. How It Works
+**Types of metrics:**
+- **Output (lagging)**: results such as revenue, retention; slow to change.
+- **Input (leading)**: behaviours that drive outputs, such as orders per retailer; faster to move.
+- **Vanity**: look good but do not guide action (total downloads).
+- **Actionable**: tied to something the team can change.
+- **Guardrail (health)**: must not get worse (support tickets, error rate).
+
+**Good metric properties:** understandable, comparable over time, a ratio or rate rather than a raw total, tied to a decision, and hard to game.
+
+**North Star metric:** one measure of the core value delivered, correlated with long-term revenue. Examples: weekly nights booked, weekly messages sent. A good North Star reflects value to customers, is measurable, and the team can influence it. For ShopSetu: **Weekly Active Ordering Retailers (WAOR)**, complemented by GMV.
+
+**Metric tree:** decompose the North Star into drivers so teams can own parts:
+
+$$\text{GMV} = \text{active retailers} \times \text{orders per retailer} \times \text{average order value}$$
+
+Each factor has sub-drivers (activation, retention, frequency, basket size).
+
+**Definitions matter:** write exact definitions (what counts as ""active""?), the data source, time zone, and owner; keep them in a metric dictionary.
+
+**Targets:** set from baseline and benchmarks; use ranges; avoid targets so rigid that people game the metric (Goodhart's law: when a measure becomes a target it stops being a good measure).
+
+**Dashboard rule:** at most 5 to 7 headline metrics per team.
+
+```mermaid
+flowchart TB
+    GMV[""GMV""] --> AR[""Active retailers""]
+    GMV --> OPR[""Orders per retailer per week""]
+    GMV --> AOV[""Average order value""]
+    AR --> ACT[""Activation""]
+    AR --> RET[""Retention""]
+    OPR --> HAB[""Habit features: repeat order, reminders""]
+    AOV --> RECO[""Recommendations and bundles""]
+```
+
+## 3. Worked Example
+ShopSetu current metrics: 4,000 weekly active ordering retailers, 3.0 orders per retailer per week, BDT 8,500 average order value.
+
+GMV per week = 4,000 x 3.0 x 8,500 = BDT 102,000,000.
+
+What if each driver improves by 10 percent? 4,400 x 3.3 x 9,350 = BDT 135,762,000? Compute: 4,400 x 3.3 = 14,520; x 9,350 = 135,762,000. That is a 33.1 percent increase (1.1^3 = 1.331), showing multiplicative effects: three 10 percent gains give 33 percent, not 30. Improving only frequency by 10 percent gives 112,200,000 (+10 percent). The team's quarter OKR targets frequency (3.0 to 3.6, +20 percent), predicted GMV effect +20 percent = BDT 122.4 million weekly if other drivers hold. Guardrails: support tickets per 100 orders below 3 and order cancellation rate below 2 percent.
+
+Vanity check: total downloads (10,000 and growing) does not tell the team whether retailers order. WAOR is the actionable one.
+
+## 4. Pitfalls
+- **Too many metrics.** Attention scatters; keep a few.
+- **Raw totals instead of rates.** Totals grow even when quality falls; use per-user or per-order rates.
+- **Ambiguous definitions.** ""Active"" differs across teams; write a dictionary.
+- **Optimising a metric at the cost of value.** Add guardrails and qualitative checks.
+- **A North Star that sales cannot influence or customers cannot feel.** It must reflect real value.
+
+## 5. Try It
+Decompose ""weekly revenue"" for ShopSetu into three drivers and name one lever for each.
+
+<details><summary>Answer</summary>
+
+Revenue = GMV x take rate. GMV = active retailers x orders per week x order value. Levers: onboarding, reminders and repeat order, bundles. Take rate: pricing and payment fees.
+</details>
+
+## 6. Recall
+Q: What is a vanity metric?
+A: A number that looks good but does not guide decisions, such as total downloads.
+
+Q: What is Goodhart's law?
+A: When a measure becomes a target, it stops being a good measure.
+
+Q: Why decompose the North Star into a tree?
+A: So different teams can own and improve specific drivers.
+
+Q: What does a guardrail metric do?
+A: Ensures an improvement in one metric does not damage something important."
+3,TOPIC,Metric Frameworks: AARRR and HEART,Pirate metrics for growth and HEART for experience,SHOULD,FALSE,"# Metric Frameworks: AARRR and HEART
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A restaurant owner tracks: how many people walk in, how many sit down and order, how many return next week, how many bring friends, how much they pay. AARRR is that sequence for apps. HEART looks at the quality of the experience from the diner's side.
+
+## 2. How It Works
+**AARRR (pirate metrics):**
+
+| Stage | Question | ShopSetu example metric |
+|---|---|---|
+| Acquisition | How do users find us? | Installs per channel |
+| Activation | Do they get the first value? | Percent placing first order within 7 days |
+| Retention | Do they come back? | Weekly retention at week 4, 8 |
+| Revenue | Do we earn money? | Take rate, revenue per retailer |
+| Referral | Do they tell others? | Referral invites accepted |
+
+Focus on the weakest stage first; improving acquisition before fixing activation wastes money.
+
+**HEART (user-centred metrics, from Google research):**
+- **Happiness**: satisfaction, NPS, ratings.
+- **Engagement**: frequency, depth of use.
+- **Adoption**: new users of a feature.
+- **Retention**: users who stay.
+- **Task success**: completion rate, time on task, error rate.
+
+For each, define **Goals, Signals, Metrics** (the GSM approach): goal (retailers reorder easily), signal (they use repeat order), metric (percent of orders created with repeat order; time to place a reorder).
+
+**NPS** (Net Promoter Score): ask ""How likely are you to recommend...?"" 0 to 10; promoters 9 to 10, detractors 0 to 6:
+
+$$\text{NPS} = \%\text{promoters} - \%\text{detractors}$$
+
+**Choosing:** AARRR for growth funnels, HEART for feature and UX changes. Do not use all metrics everywhere.
+
+```mermaid
+flowchart LR
+    A1[""Acquisition""] --> A2[""Activation""]
+    A2 --> R1[""Retention""]
+    R1 --> R2[""Revenue""]
+    R2 --> R3[""Referral""]
+    R1 -. ""loop"" .-> A1
+```
+
+## 3. Worked Example
+ShopSetu funnel for a month's installs: 10,000 installs, 6,500 registered (65 percent), 4,000 placed a first order within 30 days (61.5 percent of registered), 2,400 weekly orderers after 8 weeks (60 percent of first-order users). Overall install to weekly orderer = 2,400 / 10,000 = 24 percent.
+
+Where to focus: the step conversions are 65, 61.5 and 60 percent; each is similar. A 5-point improvement in each step gives 0.70 x 0.665 x 0.65 = 0.3026, so 30.3 percent overall (about +26 percent relative). The cheapest to move: registration (a form with 3 fields instead of 8). So the next experiment targets registration.
+
+NPS survey of 200 retailers: 90 promoters (45 percent), 70 passives (35 percent), 40 detractors (20 percent). NPS = 45 - 20 = 25. HEART task success: median time to reorder 4.1 minutes; target 1 minute with repeat order.
+
+## 4. Pitfalls
+- **Optimising acquisition before activation.** Leaky bucket.
+- **NPS alone.** It lacks detail; follow up with open questions.
+- **Applying all frameworks.** Choose those that fit the decision.
+- **Counting signups as activation.** Activation means reaching first value.
+- **Averages hiding segments.** Split by retailer type and city.
+
+## 5. Try It
+Compute NPS: 60 promoters, 30 passives, 30 detractors out of 120 respondents.
+
+<details><summary>Answer</summary>
+
+Promoters 50 percent, detractors 25 percent, NPS = 25.
+</details>
+
+## 6. Recall
+Q: What do the letters in AARRR stand for?
+A: Acquisition, Activation, Retention, Revenue, Referral.
+
+Q: What does HEART measure?
+A: Happiness, Engagement, Adoption, Retention and Task success.
+
+Q: How is NPS calculated?
+A: Percentage of promoters minus percentage of detractors.
+
+Q: Why fix activation before acquisition?
+A: Otherwise new users arrive and leave, wasting acquisition spend."
+3,TOPIC,"Funnels, Cohorts and Retention Analysis",Reading behaviour over time with SQL,MUST,FALSE,"# Funnels, Cohorts and Retention Analysis
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Imagine tracking a class of students who joined in January: how many still attend in February, March, April? That is a cohort. A funnel is a queue at a gate: how many people pass each gate on the way to the final goal.
+
+## 2. How It Works
+**Funnel:** an ordered series of steps with counts and step conversion. Find the biggest drop-off, check whether it is an experience problem or a targeting problem.
+
+**Cohort:** a group of users sharing a start event or period (for example, retailers whose first order was in week 0). Track a metric for the cohort over time.
+
+**Retention curves:**
+- **N-day or N-week retention**: share active exactly in week N.
+- **Unbounded (return) retention**: share active in week N or later; usually higher.
+- **Rolling retention**: active at any time in the window.
+A healthy product's curve flattens above zero; a curve that falls to zero signals no lasting value.
+
+**Segmenting:** by channel, city, retailer size, version. Segments reveal what an average hides.
+
+**Caution on averages:** a small, enthusiastic segment can lift the average while most users leave.
+
+**SQL building blocks:** a cohort table (first activity), a join to activity by period, and a division by cohort size. A sample using SQLite (the same syntax works in PostgreSQL apart from date functions):
+
+```sql
+SELECT week,
+       COUNT(DISTINCT retailer) AS active,
+       ROUND(100.0 * COUNT(DISTINCT retailer) /
+             (SELECT COUNT(DISTINCT retailer) FROM orders WHERE week = 0), 1) AS pct
+FROM orders
+GROUP BY week
+ORDER BY week;
+```
+
+```mermaid
+flowchart TB
+    S0[""Week 0 cohort: all new retailers""] --> S1[""Week 1 active""]
+    S1 --> S2[""Week 2 active""]
+    S2 --> S3[""Week 3 active""]
+```
+
+## 3. Worked Example
+Orders table (retailer, week of ordering) for 6 retailers who all ordered in week 0: retailer 1 ordered weeks 0, 1, 2, 3; retailer 2 weeks 0, 1; retailer 3 weeks 0, 2, 3; retailer 4 week 0 only; retailer 5 weeks 0, 1, 2, 3; retailer 6 weeks 0, 1, 3.
+
+Running the query above (output from an actual run on this data):
+
+```
+(0, 6, 100.0)
+(1, 4, 66.7)
+(2, 3, 50.0)
+(3, 4, 66.7)
+```
+
+Week 1 retention is 66.7 percent (4 of 6), week 2 is 50 percent, and week 3 returns to 66.7 percent because retailers 3 and 6 skipped a week and came back: this is unbounded-style behaviour, so weekly retention is not monotonic. Ordering frequency is not weekly for all; the product might measure ""active within 14 days"" instead.
+
+Funnel check: 10,000 installs to 6,500 to 4,000 to 2,400: step conversions 65.0, 61.5 and 60.0 percent. If 70 percent of retailers who place a repeat order in week 1 are still active in week 8 versus 35 percent of others, the repeat order feature is associated with retention, suggesting (not proving) that making repeat order central in onboarding could lift retention. Verify with an experiment, since habit-forming users may self-select.
+
+## 4. Pitfalls
+- **Mixing cohorts.** Compare users of the same age.
+- **Survivorship bias.** Counting only users who stayed hides churn.
+- **Calendar-based retention for rare-use products.** Use a period matching natural frequency.
+- **Mistaking correlation for cause.** Test with an experiment.
+- **Small cohorts.** Percentages swing wildly; show counts.
+
+## 5. Try It
+A cohort of 500 retailers has 320, 250 and 230 active in weeks 1, 2 and 3. Compute retention percentages.
+
+<details><summary>Answer</summary>
+
+Week 1 = 64 percent, week 2 = 50 percent, week 3 = 46 percent.
+</details>
+
+## 6. Recall
+Q: What is a cohort?
+A: A group of users defined by a shared start point, followed over time.
+
+Q: What does a flattening retention curve mean?
+A: A group of users finds lasting value; it is a sign of product fit.
+
+Q: Why show counts alongside percentages?
+A: Small cohorts make percentages unstable.
+
+Q: Why test before claiming a feature causes retention?
+A: Engaged users may choose the feature, so correlation is not causation."
+3,TOPIC,Experimentation and A/B Testing,"Designing, sizing and reading product experiments",MUST,FALSE,"# Experimentation and A/B Testing
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+To learn whether a new recipe is better, you serve the old and the new to similar guests at the same time and compare. If you ask only guests who love spicy food, you learn nothing. An A/B test does this with users: random assignment, same period, one change.
+
+## 2. How It Works
+**Steps:**
+1. **Hypothesis**: ""Because X, changing Y will improve metric Z by at least d.""
+2. **Primary metric** and **guardrails** defined before the test.
+3. **Randomise** at the right unit (user, retailer, session).
+4. **Sample size** from baseline rate, minimum detectable effect (MDE), significance level (usually 5 percent) and power (usually 80 percent).
+5. **Run** for full weekly cycles; do not peek and stop early.
+6. **Analyse**: effect size, confidence interval, p-value, segments (carefully), guardrails.
+7. **Decide** and record learning.
+
+**Sample size per arm** for a conversion rate $p$ and absolute effect $d$ (approximate formula, 5 percent two-sided significance, 80 percent power):
+
+$$n \approx \frac{2\,(1.96 + 0.84)^2\, p\,(1-p)}{d^2}$$
+
+**Two-proportion z-test:**
+
+$$z = \frac{\hat p_2 - \hat p_1}{\sqrt{\hat p\,(1-\hat p)\left(\tfrac{1}{n_1} + \tfrac{1}{n_2}\right)}}$$
+
+**Statistical versus practical significance:** a tiny effect can be significant in a huge sample but not worth the cost.
+
+**Pitfalls to design against:** peeking, multiple metrics and segments (false positives), novelty effects, sample ratio mismatch, interference between users (network effects in marketplaces), small samples in B2B.
+
+**When not to A/B test:** too few users (use qualitative tests, before-after with controls), irreversible or ethical risk, very long feedback loops.
+
+```mermaid
+flowchart LR
+    H[""Hypothesis""] --> D[""Design: metric, size, duration""]
+    D --> R[""Randomise and run""]
+    R --> A[""Analyse effect and interval""]
+    A --> DEC{""Ship?""}
+    DEC -- ""Yes"" --> SH[""Roll out and monitor""]
+    DEC -- ""No or unclear"" --> LR[""Learn and iterate""]
+```
+
+## 3. Worked Example
+Test: shorten registration from 8 fields to 3. Baseline registration-to-first-order conversion 20 percent; want to detect +2 percentage points.
+
+Sample size: n = 2 x (2.80)^2 x 0.2 x 0.8 / 0.02^2 = 2 x 7.84 x 0.16 / 0.0004 = 6,272 per arm (the script gives 6,279 with more exact z values), about 6,300 per arm, 12,600 users in total. With 1,800 new registrations a week that takes 7 weeks; the team chooses to test on an MDE of +4 points if business value justifies: n = 1,570 per arm, 3,140 total, 1.7 weeks.
+
+Result of a completed test (6,300 per arm): control 1,260 conversions (20.0 percent), variant 1,386 (22.0 percent). Pooled p = 2,646 / 12,600 = 0.21; z = 2.756, two-sided p-value approximately 0.006. The 95 percent confidence interval for the difference: +0.58 to +3.42 percentage points. Decision: ship; the lower bound is positive, effect is practically meaningful, and the guardrail (fraudulent registrations) is unchanged. Estimated weekly gain: 1,800 registrations x 2 points = 36 extra first orders a week, each worth BDT 8,500 GMV on first order (assumption) = about BDT 306,000 GMV a week.
+
+## 4. Pitfalls
+- **Peeking and stopping early.** Inflates false positives; decide the duration in advance.
+- **Testing many things at once without correction.** Pre-register the primary metric.
+- **Underpowered tests.** Inconclusive results waste time; compute sample size.
+- **Ignoring practical significance.** Ask if the gain is worth the cost.
+- **Randomising the wrong unit.** In B2B, randomise by distributor or retailer cluster to avoid contamination.
+
+## 5. Try It
+Estimate sample size per arm for baseline 10 percent and an absolute effect of 1 point.
+
+<details><summary>Answer</summary>
+
+n = 2 x 7.84 x 0.1 x 0.9 / 0.0001 = 14,112 per arm.
+</details>
+
+## 6. Recall
+Q: What inputs determine A/B sample size?
+A: Baseline rate, minimum detectable effect, significance level and power.
+
+Q: Why avoid peeking?
+A: Repeatedly checking and stopping at a good-looking result inflates false positives.
+
+Q: Statistical versus practical significance?
+A: Statistical significance says the effect is unlikely to be chance; practical significance says it is big enough to matter.
+
+Q: When is an A/B test inappropriate?
+A: With too few users, high ethical or irreversible risk, or very long feedback loops."
+3,TOPIC,"Unit Economics: CAC, LTV and Payback",Whether each customer is worth acquiring,MUST,FALSE,"# Unit Economics: CAC, LTV and Payback
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A shop spends BDT 100 on a flyer that brings in one new customer who then spends BDT 600 over the years at a 25 percent margin. The customer yields BDT 150 gross margin for BDT 100 cost: positive. Unit economics checks this sum for each customer before the business scales it.
+
+## 2. How It Works
+**Key terms:**
+- **CAC** (customer acquisition cost): total sales and marketing spend divided by new customers in the period.
+- **ARPU** (average revenue per user): revenue per user per period.
+- **Gross margin**: revenue minus direct cost to serve, as a share of revenue.
+- **Churn**: share of customers lost per period.
+- **Lifetime**: expected life, approximately 1 / churn.
+- **LTV** (lifetime value): gross margin per period times lifetime.
+
+$$\text{LTV} = \frac{\text{monthly gross margin per customer}}{\text{monthly churn}}, \qquad \text{CAC payback (months)} = \frac{\text{CAC}}{\text{monthly gross margin per customer}}$$
+
+**Rules of thumb (SaaS-origin, adapt carefully to marketplaces):** LTV to CAC ratio of about 3 or more; payback under 12 months. These are heuristics, not laws.
+
+**Marketplace specifics:** both sides have CAC and LTV; liquidity affects retention; take rate applies to GMV; incentives (vouchers, subsidies) count as CAC.
+
+**Contribution margin per order:**
+
+$$\text{CM per order} = \text{take-rate revenue} - \text{variable costs (payment fees, support, incentives)}$$
+
+**Cohort-based LTV** is more reliable than the churn formula: sum actual margin by cohort over time.
+
+**Sensitivity:** LTV is very sensitive to churn; a small error in churn creates a large error in LTV.
+
+```mermaid
+flowchart LR
+    SPEND[""Marketing and sales spend""] --> CAC[""CAC per retailer""]
+    ORD[""Orders per month""] --> REV[""Take-rate revenue""]
+    REV --> GM[""Monthly gross margin""]
+    GM --> LTV[""LTV = margin / churn""]
+    CAC --> RATIO[""LTV to CAC and payback""]
+    LTV --> RATIO
+```
+
+## 3. Worked Example
+ShopSetu retailer economics (illustrative assumptions):
+
+- Orders per retailer per month: 12 (3 a week), average order BDT 8,500, GMV = BDT 102,000 per month.
+- Take rate 1.5 percent: revenue = BDT 1,530 a month. Variable costs (payment fees, support, incentives) take about 70 percent of that, leaving about BDT 459, which we round down to a margin of BDT 450 per retailer per month.
+- Monthly churn 5 percent: lifetime = 20 months.
+- LTV = 450 / 0.05 = BDT 9,000.
+- CAC = BDT 1,800 (field agent plus voucher).
+- LTV : CAC = 9,000 / 1,800 = 5.0. CAC payback = 1,800 / 450 = 4 months.
+
+Sensitivity: if churn is 8 percent, lifetime 12.5 months, LTV = 450 / 0.08 = 5,625, ratio 3.1. If churn is 10 percent, LTV = 4,500, ratio 2.5. If CAC rises to BDT 3,000 with churn 5 percent: ratio 3.0. Decision: scale acquisition while monitoring churn and cohort margin monthly; set a stop rule: pause paid acquisition if LTV to CAC (measured by cohort) falls under 3 or payback exceeds 8 months.
+
+## 4. Pitfalls
+- **Using revenue instead of margin for LTV.** Costs matter.
+- **Blended CAC hiding channel differences.** Compute per channel.
+- **Ignoring discounting and uncertainty.** Long lifetimes are uncertain; cap at 3 to 5 years.
+- **Using early cohorts for the whole future.** Later users may churn faster.
+- **Forgetting the other side of a marketplace.** Distributors have their own CAC and LTV.
+
+## 5. Try It
+CAC 2,400; monthly margin 300; monthly churn 4 percent. Compute LTV, ratio and payback.
+
+<details><summary>Answer</summary>
+
+LTV = 300 / 0.04 = 7,500. Ratio = 7,500 / 2,400 = 3.125. Payback = 2,400 / 300 = 8 months.
+</details>
+
+## 6. Recall
+Q: How is LTV approximated?
+A: Monthly gross margin per customer divided by monthly churn.
+
+Q: What is CAC payback?
+A: The months of gross margin needed to recover the cost of acquiring a customer.
+
+Q: Why is LTV sensitive to churn?
+A: Because it divides by churn, so small changes in churn move it a lot.
+
+Q: What belongs in CAC for a marketplace?
+A: Sales and marketing spend plus incentives such as vouchers."
+1,MODULE,Phase 6 - ROI and Business Cases,"Money maths for product decisions: NPV, payback, IRR, ROI and building the case",MUST,,"# Phase 6: ROI and Business Cases
+
+Executives fund products when the numbers make sense. A technical leader who can build a clear, honest business case, with the arithmetic checked, gets projects funded and spots weak ideas early. This phase covers the time value of money, NPV, payback, IRR, ROI, how to write and stress-test a business case, and the build-versus-buy comparison.
+
+All money figures are in BDT million for the ShopSetu **mobile payments module** unless stated: an upfront investment of 24 at time 0, then net benefits per year of 6, 10, 13, 14 and 14 over five years. These are illustrative assumptions. Every calculation in this phase was checked with Python.
+
+```mermaid
+flowchart LR
+    A[""Time value of money and NPV""] --> B[""Payback and IRR""]
+    B --> C[""ROI and benefit-cost""]
+    C --> D[""Business case and sensitivity""]
+    D --> E[""Build versus buy""]
+```
+
+**Prerequisites:** Phases 1 to 5; school-level algebra."
+2,MODULE,The money maths,"Discounting, NPV, payback and IRR",MUST,,"# The money maths
+
+**Shared analogy: a fruit tree.** BDT 100 today can be planted (invested) and grow, so BDT 100 received in three years is worth less than BDT 100 now. Valuing future money in today's terms is the foundation of every investment decision."
+3,TOPIC,Time Value of Money and Net Present Value (NPV),"Why future cash is worth less, and how to add it up",MUST,FALSE,"# Time Value of Money and Net Present Value (NPV)
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+If someone offers you BDT 100 now or BDT 100 in three years, you take it now: you can save it, invest it, or avoid inflation and risk. To compare cash from different dates, shrink future amounts to ""today's money"" with a discount rate. Add everything up; if the total is above zero, the project creates value.
+
+## 2. How It Works
+**Present value (PV)** of an amount $C_t$ received at the end of year $t$ with discount rate $r$:
+
+$$PV = \frac{C_t}{(1+r)^t}$$
+
+**Net present value:**
+
+$$NPV = \sum_{t=0}^{n} \frac{C_t}{(1+r)^t}$$
+
+with $C_0$ typically negative (investment).
+
+**Discount rate:** reflects the cost of capital and risk. Companies use a hurdle rate (for example 10 to 15 percent; set by your finance team, not by this note). Riskier projects use higher rates. Use a rate in real or nominal terms consistently with the cash flows.
+
+**Decision rule:** NPV greater than 0 means accept (it earns more than the required return); choose the highest NPV among mutually exclusive options.
+
+**Timing convention:** end-of-year cash flows are the simplest; mid-year convention is more accurate but less common in quick cases.
+
+**What to include:** incremental cash flows only: extra revenue or savings, extra costs (people, hosting, support, marketing), taxes if relevant, working capital. **Exclude** sunk costs (money already spent). Include opportunity cost where relevant.
+
+**Terminal value:** benefits beyond the horizon; be conservative (often assume none for a 5-year product case).
+
+**NPV in a spreadsheet:** careful, Excel's NPV function discounts the first value one period; treat time 0 separately.
+
+```mermaid
+flowchart LR
+    C0[""Year 0: -24""] --> SUM[""Add discounted flows""]
+    C1[""Year 1: 6 / 1.12""] --> SUM
+    C2[""Year 2: 10 / 1.12^2""] --> SUM
+    C3[""Year 3: 13 / 1.12^3""] --> SUM
+    C4[""Year 4: 14 / 1.12^4""] --> SUM
+    C5[""Year 5: 14 / 1.12^5""] --> SUM
+    SUM --> NPV[""NPV""]
+```
+
+## 3. Worked Example
+Mobile payments module at a 12 percent discount rate (values rounded to 2 decimals; computed with Python):
+
+| Year | Cash flow | Discount factor 1/(1.12)^t | Present value |
+|---|---|---|---|
+| 0 | -24 | 1.0000 | -24.00 |
+| 1 | 6 | 0.8929 | 5.36 |
+| 2 | 10 | 0.7972 | 7.97 |
+| 3 | 13 | 0.7118 | 9.25 |
+| 4 | 14 | 0.6355 | 8.90 |
+| 5 | 14 | 0.5674 | 7.94 |
+| Total | | | 15.42 |
+
+NPV = -24.00 + 5.36 + 7.97 + 9.25 + 8.90 + 7.94 = BDT 15.42 million. Positive, so the project is worth doing at a 12 percent hurdle. At 8 percent NPV = 20.27; at 15 percent 12.29; at 20 percent 7.85. The NPV remains positive across these rates, which indicates it is not fragile to the discount rate. Quick sense check: the undiscounted sum of benefits is 57; PV of benefits is 39.42; 39.42 - 24 = 15.42.
+
+Another view: BDT 100 received in 3 years at 12 percent is worth 100 / 1.12^3 = 71.18 today.
+
+## 4. Pitfalls
+- **Ignoring discounting.** Adding raw cash flows overstates value.
+- **Including sunk costs.** Past spend should not affect a forward decision.
+- **Optimistic benefits and no costs of running.** Include support and hosting.
+- **Using a discount rate nobody agreed.** Ask finance for the hurdle rate.
+- **Excel NPV mistakes.** Add the time-0 investment separately.
+
+## 5. Try It
+Compute NPV at 10 percent for flows -10, 4, 5, 6.
+
+<details><summary>Answer</summary>
+
+-10 + 4/1.1 + 5/1.21 + 6/1.331 = -10 + 3.636 + 4.132 + 4.508 = 2.28.
+</details>
+
+## 6. Recall
+Q: Write the present value formula.
+A: PV equals the cash flow divided by one plus the discount rate, raised to the number of years.
+
+Q: What does a positive NPV mean?
+A: The project earns more than the required return and creates value.
+
+Q: Should sunk costs be included?
+A: No; only future incremental cash flows count.
+
+Q: Why use a higher discount rate for riskier projects?
+A: Investors require more return for taking more risk."
+3,TOPIC,Payback Period and IRR,Simple recovery time and the internal rate of return,MUST,FALSE,"# Payback Period and IRR
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Payback asks: how long until I get my money back? IRR asks: what interest rate would this project be paying me? Payback is quick and intuitive but ignores what happens afterward; IRR gives a rate you can compare with a bank or the hurdle rate.
+
+## 2. How It Works
+**Simple payback:** time until cumulative cash flow becomes positive. When it crosses within a year, interpolate:
+
+$$\text{Payback} = (t-1) + \frac{\text{unrecovered at start of year } t}{\text{cash flow in year } t}$$
+
+**Discounted payback:** the same using discounted cash flows; always longer.
+
+**IRR** is the discount rate that makes NPV equal zero:
+
+$$\sum_{t=0}^{n} \frac{C_t}{(1+IRR)^t} = 0$$
+
+Found numerically (spreadsheet IRR function, or iteration). **Decision rule:** accept if IRR exceeds the hurdle rate.
+
+**Strengths and weaknesses:**
+
+| Measure | Strength | Weakness |
+|---|---|---|
+| Payback | Simple, liquidity view | Ignores later cash and time value |
+| Discounted payback | Time value included | Ignores cash after payback |
+| NPV | Absolute value created | Needs a discount rate |
+| IRR | Intuitive percentage | Can mislead for mutually exclusive projects of different size; multiple IRRs if cash flows change sign repeatedly; assumes reinvestment at IRR |
+
+**Use together:** NPV for the value decision, IRR for communication, payback for risk and cash.
+
+```mermaid
+flowchart LR
+    Y0[""Y0: -24""] --> Y1[""Y1: -18""]
+    Y1 --> Y2[""Y2: -8""]
+    Y2 --> Y3[""Y3: +5 (payback year)""]
+    Y3 --> Y4[""Y4: +19""]
+    Y4 --> Y5[""Y5: +33""]
+```
+
+## 3. Worked Example
+Cumulative cash flow of the payments module: -24, -18, -8, +5, +19, +33.
+
+**Simple payback:** it becomes positive during year 3. At the start of year 3 the unrecovered amount is 8; year 3 cash flow is 13. Payback = 2 + 8 / 13 = 2.62 years.
+
+**Discounted payback (12 percent):** cumulative discounted flows are -24.00, -18.64, -10.67, -1.42, +7.48, +15.42. Year 4 crosses: 3 + 1.42 / 8.90 = 3.16 years.
+
+**IRR:** NPV is 15.42 at 12 percent and 7.85 at 20 percent; the IRR is where NPV hits zero, found by iteration at 32.08 percent. Check: at 32.08 percent the discounted sum is zero by definition; far above a 12 percent hurdle.
+
+**Size trap (NPV versus IRR):** compare two mutually exclusive projects at 12 percent. Project A: -10, then 4 for 4 years: NPV 2.15, IRR 21.9 percent. Project B: -30, then 10 for 5 years: NPV 6.05, IRR 19.9 percent. A has a higher IRR but B creates more value (NPV). If you can do only one and capital is not constrained, choose B; if capital is limited, rank by profitability index (NPV per BDT invested): A 0.215, B 0.202.
+
+## 4. Pitfalls
+- **Choosing by payback alone.** It ignores profits after payback.
+- **Choosing by IRR among mutually exclusive projects.** Use NPV, or incremental IRR.
+- **Unconventional cash flows.** Multiple sign changes can give several IRRs.
+- **Reporting IRR without the assumptions.** The cash flows matter more than the percentage.
+- **Comparing IRR to the wrong hurdle.** Use the company's approved rate.
+
+## 5. Try It
+Cash flows: -12, 5, 5, 5. Compute simple payback.
+
+<details><summary>Answer</summary>
+
+Cumulative: -12, -7, -2, +3. Payback = 2 + 2/5 = 2.4 years.
+</details>
+
+## 6. Recall
+Q: What is IRR?
+A: The discount rate at which a project's NPV equals zero.
+
+Q: Why is discounted payback longer than simple payback?
+A: Future cash flows are shrunk by discounting, so recovery takes longer.
+
+Q: When can IRR mislead?
+A: Comparing mutually exclusive projects of different size or with repeated sign changes in cash flows.
+
+Q: Which measure shows total value created?
+A: NPV."
+3,TOPIC,"ROI, Benefit-Cost Ratio and Choosing the Right Measure",Simple return ratios and what they hide,SHOULD,FALSE,"# ROI, Benefit-Cost Ratio and Choosing the Right Measure
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+If you put BDT 100 in and get BDT 130 out, the return is 30 percent. But did it take one year or ten? ROI is a quick check, useful when time is not a factor and dangerous when it is.
+
+## 2. How It Works
+**Return on investment:**
+
+$$ROI = \frac{\text{total benefits} - \text{total costs}}{\text{total costs}}$$
+
+It ignores timing. **Annualised ROI** divides by the number of years (also rough).
+
+**Benefit-cost ratio (BCR):**
+
+$$BCR = \frac{PV(\text{benefits})}{PV(\text{costs})}$$
+
+BCR greater than 1 means NPV is positive. A **profitability index** is NPV per unit invested.
+
+**Hard versus soft benefits:** hard (revenue, cost savings, avoided costs measured in money) versus soft (satisfaction, brand). Convert soft benefits to money cautiously, with a stated assumption, or list them separately.
+
+**Benefit categories:** revenue growth, cost reduction, cost avoidance, risk reduction (expected loss avoided = probability x impact), and strategic value (option value).
+
+**Total cost of ownership (TCO):** build, run, support, upgrade, training, integration, compliance, and the cost of delay.
+
+**Choosing the measure:**
+
+| Question | Measure |
+|---|---|
+| Does it create value? | NPV |
+| Is the return above our hurdle? | IRR |
+| How soon do we recover cash? | Payback |
+| Which of many small projects first when capital is limited? | Profitability index |
+| Quick scan | ROI or BCR |
+
+```mermaid
+flowchart TD
+    Q[""Which measure?""] --> A{""Need value created?""}
+    A -- ""Yes"" --> NPV[""NPV""]
+    A -- ""No"" --> B{""Need rate to compare?""}
+    B -- ""Yes"" --> IRR[""IRR""]
+    B -- ""No"" --> C{""Cash tight?""}
+    C -- ""Yes"" --> PB[""Payback""]
+    C -- ""No"" --> ROI[""ROI or BCR""]
+```
+
+## 3. Worked Example
+Payments module: total undiscounted benefits = 6 + 10 + 13 + 14 + 14 = 57. Total cost = 24.
+
+**ROI** = (57 - 24) / 24 = 1.375 = 137.5 percent over five years, about 27.5 percent a year simple average. That looks great but hides timing.
+
+**BCR (12 percent):** PV of benefits = 39.42; PV of costs = 24 (upfront). BCR = 39.42 / 24 = 1.64. NPV = 15.42 (positive, consistent with BCR above 1). Profitability index = 15.42 / 24 = 0.64.
+
+**Risk-reduction benefit example:** without a payments feature, ShopSetu faces fraud and cash-handling losses. Estimated expected annual loss avoided = probability 10 percent x impact BDT 5 million = BDT 0.5 million a year. This is soft until evidence supports the 10 percent; show it as a separate line and exclude it from the base case, adding it as upside.
+
+**TCO check:** if annual running cost (hosting, support, 2 people) is 3 million and was omitted from the net benefits, net benefits would be 3, 7, 10, 11, 11, giving NPV = 15.42 - 3 x 3.6048 = 15.42 - 10.81 = 4.61 (3.6048 is the annuity factor for 5 years at 12 percent). Therefore always confirm that ""net benefits"" already deduct running costs.
+
+## 4. Pitfalls
+- **ROI without time.** A 100 percent ROI over 10 years is poor.
+- **Counting gross benefits as net.** Subtract running costs.
+- **Soft benefits at inflated values.** Show them separately.
+- **Double counting.** A saved hour cannot be both a cost saving and extra revenue.
+- **Ignoring TCO.** Maintenance often exceeds build cost over years.
+
+## 5. Try It
+Benefits total 90, costs 60. Compute ROI. If the benefits arrive over 6 years, what is the simple annual figure?
+
+<details><summary>Answer</summary>
+
+ROI = 30 / 60 = 50 percent; about 8.3 percent a year simple (50 / 6).
+</details>
+
+## 6. Recall
+Q: What is the formula for ROI?
+A: Total benefits minus total costs, divided by total costs.
+
+Q: Why is ROI insufficient on its own?
+A: It ignores when the cash arrives.
+
+Q: What does a BCR above 1 imply?
+A: The present value of benefits exceeds the present value of costs, so NPV is positive.
+
+Q: What is TCO?
+A: Total cost of ownership: all costs to build, run and support over the product's life."
+3,TOPIC,Building and Stress-Testing a Business Case,"Structure, scenarios, sensitivity and break-even",MUST,FALSE,"# Building and Stress-Testing a Business Case
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Before building a bridge, engineers test it against heavy trucks and storms on paper. A business case does the same with the numbers: what if the benefits come late, are smaller, or the costs rise? A case that survives the stress is more believable than one that only works in sunshine.
+
+## 2. How It Works
+**Structure of a business case document:**
+1. Executive summary and recommendation (the ask).
+2. Problem and opportunity (with evidence).
+3. Options considered, including do nothing.
+4. Recommended solution and scope.
+5. Costs (build, run, risk) and benefits (hard, soft) with assumptions.
+6. Financial analysis: NPV, IRR, payback, ROI.
+7. Risks and mitigations.
+8. Implementation plan and milestones.
+9. Success measures and benefit tracking.
+
+**Assumption register:** every number has a source and an owner; mark confidence.
+
+**Scenario analysis:** pessimistic, base, optimistic (for example benefits -30 percent and one year late; benefits +20 percent). Weight by probability to get an expected NPV.
+
+**Sensitivity analysis:** change one variable at a time (benefit size, delay, cost, discount rate) and see NPV. A **tornado chart** ranks variables by influence.
+
+**Break-even analysis:** what must be true for NPV = 0? For example, the fall in benefits that makes NPV zero: if PV of benefits is $B$ and cost is $K$, benefits can drop by $1 - K/B$.
+
+**Staged funding:** release money in stages tied to evidence (pilot, then scale), which reduces risk; value the option to stop.
+
+**Ownership:** assign a benefits owner; review at 6 and 12 months after launch.
+
+```mermaid
+flowchart LR
+    BASE[""Base case NPV 15.4""] --> S1[""Benefits -20 percent""]
+    BASE --> S2[""One-year delay""]
+    BASE --> S3[""Costs +30 percent""]
+    BASE --> S4[""Discount rate 15 percent""]
+    S1 --> R[""Compare and decide""]
+    S2 --> R
+    S3 --> R
+    S4 --> R
+```
+
+## 3. Worked Example
+Scenarios for the payments module (BDT million, 12 percent, values computed):
+
+| Scenario | Assumption | NPV | IRR |
+|---|---|---|---|
+| Pessimistic | Benefits start 1 year late, 30 percent lower | -4.33 | 6.2 percent |
+| Base | As planned | 15.42 | 32.1 percent |
+| Optimistic | Benefits +20 percent | 23.31 | 40.9 percent |
+
+Probability weights 25 percent, 50 percent, 25 percent: expected NPV = 0.25 x (-4.33) + 0.5 x 15.42 + 0.25 x 23.31 = -1.08 + 7.71 + 5.83 = 12.46.
+
+Sensitivity: benefits -20 percent only: NPV = 15.42 - 0.2 x 39.42 = 15.42 - 7.88 = 7.54, still positive. **Break-even:** benefits can fall by 1 - 24 / 39.42 = 39.1 percent before NPV reaches zero.
+
+Interpretation: the base case is strong but a delay combined with lower benefits turns NPV negative. The case recommends staged funding: Stage 1 pilot with 10 distributors (cost BDT 6 million) with the gate ""at least 30 percent of GMV paid in-app and failure rate under 1 percent""; only then release the remaining 18. That reduces the loss in the bad scenario from 24 to about 6 on stopping.
+
+## 4. Pitfalls
+- **A single-scenario case.** Show a range.
+- **Hidden assumptions.** Put them in a register.
+- **Reverse-engineered numbers.** Do not choose benefits to hit a target NPV.
+- **No decision criteria for stop or continue.** Define gates up front.
+- **Not tracking benefits afterwards.** Use the case as the baseline for review.
+
+## 5. Try It
+PV of benefits is 50 and cost is 35. By what percentage can benefits fall before NPV becomes zero?
+
+<details><summary>Answer</summary>
+
+1 - 35 / 50 = 30 percent.
+</details>
+
+## 6. Recall
+Q: What does break-even analysis ask?
+A: What must be true (for example how far benefits can fall) for NPV to reach zero.
+
+Q: Why use scenarios as well as sensitivity?
+A: Scenarios vary several assumptions together, as they would in real life.
+
+Q: What is staged funding?
+A: Releasing money in steps tied to evidence, so you can stop early if results are poor.
+
+Q: What is the first item in a business case document?
+A: An executive summary with the recommendation and the ask."
+3,TOPIC,Build versus Buy and the Cost of Delay,Comparing options with present-value costs,SHOULD,FALSE,"# Build versus Buy and the Cost of Delay
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+Should you cook at home or order delivery? Cooking costs groceries, time and kitchen set-up; delivery costs a fee each time. The cheaper option depends on how often you eat, how long you will do it, and how much your time is worth. Technology build-versus-buy works the same way, only the bills are bigger.
+
+## 2. How It Works
+**Compare the present value of total costs** over the same horizon (usually 5 years), not only the first-year price.
+
+**Cost components:**
+
+| | Build | Buy / subscribe |
+|---|---|---|
+| Upfront | Design, build, integration, testing | Licence set-up, integration, migration |
+| Recurring | Maintenance, hosting, support, upgrades, security | Subscription or per-transaction fees, support |
+| Hidden | Opportunity cost of team, key-person risk | Vendor lock-in, customisation limits, price rises |
+
+**Strategic questions beyond cost:**
+- Is it a **core differentiator**? Build what makes you different, buy commodity.
+- **Time to market**: buying is faster.
+- **Control and data**: building gives more control; check regulatory needs.
+- **Risk**: vendor failure, price changes versus delivery risk of building.
+- **Skills**: do we have and want to keep the team?
+
+**Cost of delay in the decision:** if buying delivers 4 months earlier, add the lost benefits of the delay to the cost of building:
+
+$$\text{Cost of delay} = \text{monthly benefit} \times \text{months of delay}$$
+
+**Hybrid:** buy the platform, build the differentiating layer.
+
+**Exit plan:** how to leave a vendor; data export, contracts.
+
+```mermaid
+flowchart TD
+    Q[""Build or buy?""] --> A{""Core differentiator?""}
+    A -- ""Yes"" --> B[""Lean towards build or hybrid""]
+    A -- ""No"" --> C{""Good vendor fit?""}
+    C -- ""Yes"" --> D[""Buy""]
+    C -- ""No"" --> E[""Build or choose another vendor""]
+```
+
+## 3. Worked Example
+Payments gateway for ShopSetu, five-year costs at 12 percent (BDT million):
+
+- **Build:** 24 upfront, then 3 per year maintenance (years 1 to 5).
+- **Buy:** 4 integration upfront, then 6 per year subscription and fees.
+
+PV of build = 24 + 3 x 3.605 = 24 + 10.81 = 34.81. PV of buy = 4 + 6 x 3.605 = 4 + 21.63 = 25.63. Buy is BDT 9.2 million cheaper over five years.
+
+Adjust for time: buy launches 4 months earlier. Monthly benefit at maturity is about 14 / 12 = 1.17 million. Cost of delay for building = 1.17 x 4 = BDT 4.7 million. That strengthens ""buy"". But if volume doubles, fees double: buy recurring = 12 per year, PV of buy = 4 + 12 x 3.605 = 47.26, more than build's 34.81. So the answer depends on volume: break-even annual fee where PV equals build: (34.81 - 4) / 3.605 = 8.55 million per year. Decision: buy now with a contract that caps fees (or a volume discount), with a review at the 8.5 million level; keep an exit clause and own the customer data. The numbers were computed with Python; the annuity factor 3.6048 is the five-year factor at 12 percent.
+
+## 4. Pitfalls
+- **Comparing year-one prices.** Use five-year present value.
+- **Ignoring volume growth.** Usage-based fees can overtake build costs.
+- **Underestimating maintenance of built software.** Include upgrades and security work.
+- **Overlooking lock-in.** Plan exit and data portability.
+- **Building commodity because ""we can"".** Spend scarce engineers on differentiators.
+
+## 5. Try It
+Build: 10 upfront, 1 per year for 5 years; buy: 2 upfront, 3 per year. At 12 percent (annuity factor 3.605), which has lower PV?
+
+<details><summary>Answer</summary>
+
+Build = 10 + 3.605 = 13.61. Buy = 2 + 10.81 = 12.81. Buy is slightly cheaper (by about 0.8).
+</details>
+
+## 6. Recall
+Q: Why compare present value of total costs?
+A: Build and buy differ in timing of costs; discounting and a common horizon make them comparable.
+
+Q: When lean towards building?
+A: When the capability is a core differentiator and you have the skills.
+
+Q: How does cost of delay enter the decision?
+A: Delayed benefits from a slower option are added as a cost to that option.
+
+Q: What hybrid approach is common?
+A: Buy the commodity platform and build the differentiating layer on top."
+1,MODULE,Phase 7 - Capstone: ShopSetu Plan and Pitch,"Combining strategy, prioritisation, roadmap, metrics and the business case into one decision pack",MUST,,"# Phase 7: Capstone: ShopSetu Plan and Pitch
+
+You are the product lead for ShopSetu and have been asked to present a plan for the next four quarters to the CEO and the board. The pack must answer: what are we trying to achieve, what will we build and in what order, how will we know it works, and why is the investment worth it. Everything here reuses numbers from earlier phases so you can trace each figure.
+
+```mermaid
+flowchart LR
+    A[""Strategy and goals""] --> B[""Prioritised four-quarter roadmap""]
+    B --> C[""Metrics and experiments""]
+    C --> D[""Business case and ask""]
+```
+
+**Prerequisites:** Phases 1 to 6."
+2,MODULE,The decision pack,From strategy to the board ask,MUST,,"# The decision pack
+
+**Shared analogy: a pilot's flight plan.** The pilot files a destination (goals), a route with waypoints (roadmap), the instruments she will watch (metrics), and the fuel needed (business case). The control tower approves because every part fits the others."
+3,TOPIC,Capstone: From Strategy to a Four-Quarter Roadmap,"Combine vision, scoring, capacity and OKRs into a plan",MUST,FALSE,"# Capstone: From Strategy to a Four-Quarter Roadmap
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+This is the moment you turn the shopping list into a menu for the week. You know the strategy (which dishes fit the restaurant), the ratings (which dishes customers like), and the kitchen capacity (how many dishes the cooks can make). The roadmap is the weekly menu with the order of cooking.
+
+## 2. How It Works
+**Steps:**
+1. **Restate strategy** (Phase 2): win the retailer through speed and trust, integrate with distributors, add payments and credit after habit forms.
+2. **Set goals** as OKRs (Phase 3).
+3. **Filter and score the backlog** (Phase 4): strategic filter, then RICE and WSJF; use MoSCoW for the first release; use Kano for the feature mix.
+4. **Fit to capacity** (Phase 3): team of 8 engineers, focus factor 0.7, 60 percent new value.
+5. **Sequence** by dependencies and cost of delay.
+6. **Define metrics and guardrails** (Phase 5).
+7. **Check money** (Phase 6).
+8. **Communicate** as a Now-Next-Later and outcome roadmap with confidence labels.
+
+**Capacity per quarter:** 8 x 3 x 0.7 = 16.8 person-months; new-value budget 60 percent = about 10.1; tech debt 20 percent = 3.4; buffer 20 percent = 3.4.
+
+**Dependencies:** credit needs payments and a scoring model; payments needs gateway integration and regulatory review; the price list needs distributor integrations.
+
+```mermaid
+gantt
+    title ShopSetu four-quarter roadmap
+    dateFormat  YYYY-MM-DD
+    section Q1 Habit
+    Repeat order             :a1, 2027-01-01, 45d
+    Order tracking           :a2, 2027-01-01, 35d
+    Payments pilot stage 1   :a3, 2027-02-01, 60d
+    section Q2 Trust and cash
+    Payments full release    :b1, 2027-04-01, 60d
+    Live price list          :b2, 2027-04-01, 75d
+    section Q3 and Q4 Credit
+    Credit pilot             :c1, 2027-07-01, 120d
+    Distributor reporting    :c2, 2027-07-15, 60d
+```
+
+## 3. Worked Example
+Quarter plan with effort (person-months) against the 10.1 new-value budget:
+
+| Quarter | Items | Effort | Fit |
+|---|---|---|---|
+| Q1 | Repeat order 2.0, tracking 1.5, payments stage 1 2.0, onboarding experiments 1.0 | 6.5 | 3.6 spare, used for discovery on price list |
+| Q2 | Payments full 2.0, live price list 3.0, experiments 1.0 | 6.0 | 4.1 spare |
+| Q3 | Credit pilot part 1 3.0, distributor reporting 2.5 | 5.5 | 4.6 spare |
+| Q4 | Credit pilot part 2 3.0, scale and hardening 2.0 | 5.0 | 5.1 spare |
+
+Total build 23.0 person-months across 4 quarters; budget 40.4 (4 x 10.1). Why so much spare? Real teams take extra on support, incidents and unplanned work, and the plan intentionally leaves around 40 percent slack in new-value capacity (the roadmap is a hypothesis list). If slack remains at mid-quarter reviews, add a Should item (for example reporting). Consistency check with RICE: repeat order (3,200) and tracking (3,000) come first, payments (1,575) next, dark mode (400) is in the backlog but not scheduled, credit (375) is a strategic bet scheduled after payments.
+
+OKRs for Q1: Objective ""Make weekly ordering a habit"". KR1 orders per retailer per week 3.0 to 3.6; KR2 8-week retention 60 to 70 percent; KR3 price disputes 5 to 2 percent (setting the base for Q2's price list). Guardrails: support tickets per 100 orders under 3; cancellation rate under 2 percent. Cost of delay: payments must launch before the festival season; a fixed-date item, so it moves up in the sequence if the season is within 6 months.
+
+## 4. Pitfalls
+- **Planning to 100 percent of capacity.** Leave slack for real life.
+- **Scores overriding strategy.** A strategic bet may rank low; decide explicitly.
+- **No dependency check.** Credit depends on payments; sequence accordingly.
+- **Roadmap with dates for everything.** Use confidence levels.
+- **Goals without guardrails.** Metrics can be gamed or hurt quality.
+
+## 5. Try It
+Draft Q2 OKRs for the ""Trust and cash"" theme.
+
+<details><summary>Answer</summary>
+
+Objective: Retailers trust price and payment. KR1: price disputes from 2 to under 1.5 percent. KR2: share of GMV paid in-app from 0 to 30 percent. KR3: payment failure rate below 1 percent. Guardrail: support tickets per 100 orders under 3.
+</details>
+
+## 6. Recall
+Q: In what order do you build a roadmap from strategy?
+A: Strategy, goals, filter and score, fit to capacity, sequence by dependencies, define metrics, check money, communicate.
+
+Q: Why leave slack in the plan?
+A: Support, incidents and learning consume capacity, and the plan is a hypothesis.
+
+Q: When may a low-scoring item still be scheduled?
+A: When it is a strategic bet or enables later value, if the decision is explicit.
+
+Q: What links a roadmap theme to its goal?
+A: An OKR with measurable key results and guardrails."
+3,TOPIC,Capstone: The Business Case and Board Pitch,"One-page case, numbers, risks and the ask",MUST,FALSE,"# Capstone: The Business Case and Board Pitch
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+A board member has five minutes and one question: ""Should I approve this money?"". A good pitch gives the answer first, the proof next, the risks honestly, and a clear next step, the way a surgeon explains an operation to a family.
+
+## 2. How It Works
+**One-page structure (the pyramid principle):**
+1. **Recommendation and ask:** approve BDT 24 million for the payments module, staged in two releases.
+2. **Why now:** retailers lose time and trust; competitors; festival season.
+3. **What we will do:** scope and roadmap in one picture.
+4. **The numbers:** NPV, IRR, payback, scenarios, break-even.
+5. **Risks and mitigations:** regulation, adoption, delay.
+6. **How we will know:** KPIs, gates and review dates.
+7. **Decision needed and date.**
+
+**Appendix:** assumption register, detailed cash flows, metric definitions, alternative options (including do nothing and buy).
+
+**Presenting numbers:** state the base case and the range; show the stress case; explain what would make you stop.
+
+**Tone:** confident about the problem, honest about uncertainty, specific about the ask.
+
+**Decision hygiene:** circulate the pre-read in advance, give the decision rule (e.g. NPV positive at 12 percent and stage gate), and record the decision with owner and date in the decision log.
+
+```mermaid
+flowchart TB
+    ASK[""Recommendation and ask""] --> WHY[""Why now""]
+    WHY --> PLAN[""Plan and roadmap""]
+    PLAN --> NUM[""Numbers and scenarios""]
+    NUM --> RISK[""Risks and gates""]
+    RISK --> DEC[""Decision needed""]
+```
+
+## 3. Worked Example
+Board one-pager for ShopSetu payments (BDT million; 12 percent hurdle rate):
+
+**Ask:** approve 24 over two stages: Stage 1 pilot 6 (10 distributors, 8 weeks), Stage 2 scale 18, released if the gate is met.
+
+**Numbers (base case):**
+- Cash flows: -24, 6, 10, 13, 14, 14.
+- NPV 15.42; IRR 32.1 percent; simple payback 2.6 years; discounted payback 3.2 years.
+- ROI over five years 137.5 percent; benefit-cost ratio 1.64.
+
+**Scenarios:**
+
+| Scenario | NPV | IRR |
+|---|---|---|
+| Pessimistic (one-year delay, -30 percent) | -4.33 | 6.2 percent |
+| Base | 15.42 | 32.1 percent |
+| Optimistic (+20 percent) | 23.31 | 40.9 percent |
+| Probability-weighted (25/50/25) | 12.46 | |
+
+**Break-even:** benefits can fall 39.1 percent before NPV is zero. **Build versus buy:** buying a gateway costs PV 25.63 versus building 34.81; recommendation: buy the gateway and build the retailer experience, with a fee cap and exit clause (the five-year costs above refer to the gateway component only). **Stage gate:** at least 30 percent of GMV through the app among pilot distributors, payment failure rate under 1 percent, no unresolved compliance finding; if missed, stop and lose at most 6 rather than 24.
+
+**Risks:** regulation (legal review before pilot; verify current Bangladesh Bank requirements), distributor adoption (pilot with agreed incentives), delay (staged scope, buffer in plan). **Decision needed by 15 January:** approve Stage 1 now and conditionally approve Stage 2.
+
+Check list for the pack: every number appears with its source phase; every assumption is in the register; the do-nothing option is shown (no payments: GMV growth limited by cash handling, estimated loss of expected value 15.42).
+
+## 4. Pitfalls
+- **Burying the ask on slide 10.** Lead with it.
+- **Presenting only the base case.** Show the stress case and the stop rule.
+- **Mixing build costs with the buy option in the numbers.** State clearly which cost basis each figure uses.
+- **Over-long decks.** One page plus appendix.
+- **No decision date or owner.** Close with the next step.
+
+## 5. Try It
+Write the first two sentences of the pitch for a project with NPV 8 and payback 2 years.
+
+<details><summary>Answer</summary>
+
+""I recommend approving BDT 20 million for the new reporting module, staged in two releases. At a 12 percent hurdle rate it creates BDT 8 million of present value and pays back in two years; we can stop after the pilot if the gate is not met.""
+</details>
+
+## 6. Recall
+Q: What goes first in a board pitch?
+A: The recommendation and the specific ask.
+
+Q: Why stage the funding?
+A: To limit the loss if the pilot fails and release money against evidence.
+
+Q: What should the numbers section show besides the base case?
+A: Scenarios, break-even and the stop rule.
+
+Q: What belongs in the appendix?
+A: Assumptions, detailed cash flows, metric definitions and alternative options."

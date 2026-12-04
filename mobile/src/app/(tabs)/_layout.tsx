@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { Pressable, View, type ColorValue } from 'react-native'
 import { useSync } from '@/sync/useSync'
-import { SERIF, useColors } from '@/ui/theme'
+import { useColors, useDesign } from '@/ui/theme'
 
 type IconName = keyof typeof Ionicons.glyphMap
 
@@ -17,6 +17,7 @@ function icon(active: IconName, inactive: IconName) {
 
 export default function TabsLayout() {
   const c = useColors()
+  const design = useDesign()
   const syncError = useSync((s) => s.lastError)
   return (
     <Tabs
@@ -25,7 +26,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerStyle: { backgroundColor: c.bg },
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: SERIF, fontSize: 24 },
+        headerTitleStyle: { fontFamily: design.headFont, fontSize: 24 },
         headerTintColor: c.text,
         sceneStyle: { backgroundColor: c.bg },
         freezeOnBlur: true,

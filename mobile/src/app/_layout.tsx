@@ -1,5 +1,8 @@
 import '@/platform/crypto'
 import { Literata_400Regular, Literata_700Bold, useFonts } from '@expo-google-fonts/literata'
+import { Fraunces_700Bold } from '@expo-google-fonts/fraunces'
+import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans'
+import { SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk'
 import { Stack, useRootNavigationState } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { View } from 'react-native'
@@ -9,11 +12,11 @@ import { useDailyReminder } from '@/state/useDailyReminder'
 import { BottomNav } from '@/ui/BottomNav'
 import { Celebrations } from '@/ui/Celebrations'
 import { PomodoroBar } from '@/ui/PomodoroBar'
-import { SERIF, useColors } from '@/ui/theme'
+import { useColors, useDesign } from '@/ui/theme'
 
 export default function RootLayout() {
   // bundled with the app, so this takes a moment at most; on failure the system font is used
-  const [fontsLoaded, fontError] = useFonts({ Literata_400Regular, Literata_700Bold })
+  const [fontsLoaded, fontError] = useFonts({ Literata_400Regular, Literata_700Bold, PlusJakartaSans_800ExtraBold, SpaceGrotesk_700Bold, Fraunces_700Bold })
   if (!fontsLoaded && !fontError) return null
   return (
     <DbProvider>
@@ -28,6 +31,7 @@ function AppStack() {
   const db = useDb()
   const navigationState = useRootNavigationState()
   const c = useColors()
+  const design = useDesign()
   useDailyReminder(db, Boolean(navigationState?.key))
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -36,7 +40,7 @@ function AppStack() {
         screenOptions={{
           headerStyle: { backgroundColor: c.bg },
           headerTintColor: c.text,
-          headerTitleStyle: { fontFamily: SERIF },
+          headerTitleStyle: { fontFamily: design.headFont },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: c.bg },
           freezeOnBlur: true,

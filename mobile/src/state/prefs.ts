@@ -9,11 +9,14 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 export type ReadingFont = 'sans' | 'serif' | 'mono'
 export type ReadingTheme = 'auto' | 'paper' | 'sepia' | 'night'
 export type Accent = 'teal' | 'blue' | 'green' | 'amber' | 'violet'
+export type Design = 'classic' | 'aurora' | 'sage' | 'playful' | 'editorial'
 
 export interface Prefs {
   theme: ThemeMode
   /** the one accent colour of the app */
   accent: Accent
+  /** the visual design (layout, shapes, fonts, palette) */
+  design: Design
   readingFont: ReadingFont
   /** multiplies the reading text size (1 = 17px in the reader) */
   textScale: number
@@ -22,25 +25,30 @@ export interface Prefs {
   readingTheme: ReadingTheme
   /** learning actions a day (ticks + reviews + cards) that count as "goal reached" */
   dailyGoal: number
+  /** read-aloud speed (1 = normal) */
+  speechRate: number
 }
 
 export const DEFAULT_PREFS: Prefs = {
   theme: 'system',
   accent: 'green',
+  design: 'classic',
   readingFont: 'serif',
   textScale: 1,
   lineHeight: 1.7,
   readingTheme: 'auto',
   dailyGoal: 10,
+  speechRate: 1,
 }
 
 export const TEXT_SCALES = [0.85, 1, 1.15, 1.3, 1.5]
 export const LINE_HEIGHTS = [1.45, 1.7, 2]
+export const SPEECH_RATES = [0.75, 1, 1.25, 1.5, 2]
 export const DAILY_GOALS = [5, 10, 20, 30]
 
 const KEY = 'pref_'
 
-function parse(key: keyof Prefs, raw: string): Prefs[keyof Prefs] | undefined {
+export function parse(key: keyof Prefs, raw: string): Prefs[keyof Prefs] | undefined {
   const d = DEFAULT_PREFS[key]
   if (typeof d === 'number') {
     const n = Number(raw)
@@ -49,6 +57,7 @@ function parse(key: keyof Prefs, raw: string): Prefs[keyof Prefs] | undefined {
   const allowed: Record<string, string[]> = {
     theme: ['system', 'light', 'dark'],
     accent: ['teal', 'blue', 'green', 'amber', 'violet'],
+    design: ['classic', 'aurora', 'sage', 'playful', 'editorial'],
     readingFont: ['sans', 'serif', 'mono'],
     readingTheme: ['auto', 'paper', 'sepia', 'night'],
   }

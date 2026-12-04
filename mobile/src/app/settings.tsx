@@ -5,11 +5,15 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
 import { router } from 'expo-router'
 import { readDailyReminderSettings, refreshDailyReminderSchedule, requestDailyReminderPermission, saveDailyReminderSettings, type DailyReminderSettings } from '@/data/dailyReminder'
-import { useDb } from '@/db/DbProvider'
+import * as DocumentPicker from 'expo-document-picker'
+import { File, Paths } from 'expo-file-system'
+import { LLM_PROMPT, SAMPLE_CSV } from '@/data/sampleCsv'
+import { restoreAppDb } from '@/db/expoDb'
+import { useDb, useReloadDb } from '@/db/DbProvider'
 import { NoteView } from '@/note/NoteView'
-import { sharePhoneBackup } from '@/platform/share'
-import { DAILY_GOALS, LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type ReadingFont, type ReadingTheme, type ThemeMode } from '@/state/prefs'
-import { ACCENTS, radius, space, useColors } from '@/ui/theme'
+import { shareTextFile, sharePhoneBackup } from '@/platform/share'
+import { DAILY_GOALS, LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type Design, type ReadingFont, type ReadingTheme, type ThemeMode } from '@/state/prefs'
+import { ACCENTS, DESIGNS, colorsFor, radius, space, useColors } from '@/ui/theme'
 
 const SAMPLE = `## Why practice beats rereading
 
@@ -70,6 +74,26 @@ const BACKGROUNDS: { value: ReadingTheme; label: string; swatch: string; ink: st
   { value: 'sepia', label: 'Sepia', swatch: '#f6ecd9', ink: '#433422' },
   { value: 'night', label: 'Night', swatch: '#15181b', ink: '#e6e9eb' },
 ]
+
+/** A tiny live preview of a design: its background, a card with a text line, and the accent dot. */
+function DesignSwatch({ id, dark, accent }: { id: Design; dark: boolean; accent: Accent }) {
+  const sc = colorsFor(dark, accent, id)
+  const t = DESIGNS[id]
+  return (
+    <View style={{ width: 64, height: 52, borderRadius: Math.min(t.radius.card, 14), backgroundColor: sc.bg, borderWidth: 1, borderColor: sc.border, padding: 6, justifyContent: 'center' }}>
+      <View style={{
+        flex: 1, borderRadius: Math.min(t.radius.md, 8), backgroundColor: sc.card, borderWidth: Math.min(t.borderWidth, 2), borderColor: sc.border,
+        flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 6,
+      }}>
+        <View style={{ width: 12, height: 12, borderRadius: id === 'editorial' ? 0 : 6, backgroundColor: sc.primary }} />
+        <View style={{ flex: 1, gap: 3 }}>
+          <View style={{ height: 3, borderRadius: 2, backgroundColor: sc.text }} />
+          <View style={{ height: 3, width: '60%', borderRadius: 2, backgroundColor: sc.muted }} />
+        </View>
+      </View>
+    </View>
+  )
+}
 
 export default function SettingsScreen() {
   const db = useDb()
@@ -157,9 +181,67 @@ export default function SettingsScreen() {
     }
   }
 
+  const reloadDb = useReloadDb()
+  const restore = async () => {
+    try {
+      const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true })
+      if (r.canceled || !r.assets[0]) return
+      const picked = new File(r.assets[0].uri)
+      Alert.alert(
+        'Restore this backup?',
+        `“${r.assets[0].name}” will REPLACE everything on this phone (plans, notes, progress). A safety copy is kept and used automatically if the restore fails.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Replace my data',
+            style: 'destructive',
+            onPress: () => {
+              restoreAppDb(picked, new File(Paths.cache, 'pre-restore.db'))
+                .then(() => {
+                  reloadDb()
+                  Alert.alert('Restored', 'Your backup is back on this phone.')
+                })
+                .catch((e: unknown) => Alert.alert('Restore failed', `${e instanceof Error ? e.message : String(e)}\n\nYour current data was left unchanged.`))
+            },
+          },
+        ],
+      )
+    } catch (e) {
+      Alert.alert('Restore failed', e instanceof Error ? e.message : String(e))
+    }
+  }
+  const shareSample = async (kind: 'csv' | 'prompt') => {
+    try {
+      if (kind === 'csv') await shareTextFile('learning-tracker-sample.csv', SAMPLE_CSV, 'text/csv')
+      else await shareTextFile('learning-tracker-llm-prompt.md', LLM_PROMPT, 'text/markdown')
+    } catch (e) {
+      Alert.alert('Could not share', e instanceof Error ? e.message : String(e))
+    }
+  }
+
   return (
     <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.xl, paddingBottom: space.xl * 2 }}>
       <Section title="Appearance">
+        <View style={{ gap: space.xs }}>
+          <Text style={{ color: c.text, fontWeight: '600' }}>Design</Text>
+          <View style={{ gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="Design">
+            {(Object.keys(DESIGNS) as Design[]).map((id) => {
+              const on = p.design === id
+              return (
+                <Pressable key={id} onPress={() => p.set(db, 'design', id)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                  accessibilityLabel={`${DESIGNS[id].label} design`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, borderRadius: radius.md, borderWidth: on ? 2 : 1, borderColor: on ? c.primary : c.border, backgroundColor: on ? c.chipOn : 'transparent' }}>
+                  <DesignSwatch id={id} dark={scheme === 'dark'} accent={p.accent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: c.text, fontWeight: '700' }}>{DESIGNS[id].label}</Text>
+                    <Text style={{ color: c.muted, fontSize: 12 }}>{DESIGNS[id].blurb}</Text>
+                  </View>
+                  {on ? <Ionicons name="checkmark-circle" size={22} color={c.primary} /> : null}
+                </Pressable>
+              )
+            })}
+          </View>
+        </View>
         <Segmented<ThemeMode>
           label="Theme"
           value={p.theme}
@@ -170,6 +252,9 @@ export default function SettingsScreen() {
             { value: 'dark', label: 'Dark', icon: 'moon-outline' },
           ]}
         />
+        {p.design !== 'classic' ? (
+          <Text style={{ color: c.muted, fontSize: 13 }}>This design has its own colours.</Text>
+        ) : (
         <View style={{ gap: space.xs }}>
           <Text style={{ color: c.text, fontWeight: '600' }}>Accent colour</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="radiogroup">
@@ -189,6 +274,7 @@ export default function SettingsScreen() {
             })}
           </View>
         </View>
+        )}
       </Section>
 
       <Section title="Reading">
@@ -315,6 +401,33 @@ export default function SettingsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.text, fontWeight: '600' }}>Back up this phone</Text>
             <Text style={{ color: c.muted, fontSize: 12 }}>A complete copy of your plans, notes and progress, to keep in Drive or Files</Text>
+          </View>
+          <Ionicons name="share-outline" size={18} color={c.faint} />
+        </Pressable>
+        <Pressable onPress={() => void restore()} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+          <Ionicons name="download-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '600' }}>Restore from a backup</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Pick a backup file made by “Back up this phone”; it replaces the data on this phone</Text>
+          </View>
+          <Ionicons name="folder-open-outline" size={18} color={c.faint} />
+        </Pressable>
+        <Pressable onPress={() => void shareSample('csv')} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+          <Ionicons name="document-text-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '600' }}>Share sample CSV</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>A full example plan (all columns, notes, flashcards) to give to an LLM</Text>
+          </View>
+          <Ionicons name="share-outline" size={18} color={c.faint} />
+        </Pressable>
+        <Pressable onPress={() => void shareSample('prompt')} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+          <Ionicons name="sparkles-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '600' }}>Share LLM prompt + sample</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Instructions and the sample in one file: paste it into an LLM, name your subject, import the CSV it returns</Text>
           </View>
           <Ionicons name="share-outline" size={18} color={c.faint} />
         </Pressable>

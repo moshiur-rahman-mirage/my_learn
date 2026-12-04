@@ -23,6 +23,14 @@ const katexWoff2Only = {
   },
 }
 
+/** The viewer gets a tiny stand-in for mermaid; the real one is built separately below. */
+const mermaidStub = {
+  name: 'mermaid-stub',
+  setup(b) {
+    b.onResolve({ filter: /^mermaid$/ }, () => ({ path: join(root, 'renderer', 'mermaid-stub.ts') }))
+  },
+}
+
 const result = await build({
   entryPoints: [join(root, 'renderer', 'main.ts')],
   bundle: true,
@@ -34,7 +42,7 @@ const result = await build({
   outdir: join(root, 'renderer', 'out'),
   nodePaths: [frontendModules, join(root, 'node_modules')],
   loader: { '.woff2': 'dataurl', '.woff': 'empty', '.ttf': 'empty' },
-  plugins: [katexWoff2Only],
+  plugins: [mermaidStub, katexWoff2Only],
   legalComments: 'none',
   logLevel: 'warning',
 })
@@ -53,3 +61,22 @@ const out = join(root, 'assets', 'renderer', 'note-viewer.html')
 mkdirSync(dirname(out), { recursive: true })
 writeFileSync(out, html)
 console.log(`Wrote ${out} (${(html.length / 1024 / 1024).toFixed(2)} MB)`)
+
+// Mermaid on its own: injected by the app, only when a note has a diagram
+const mm = await build({
+  entryPoints: [join(root, 'renderer', 'mermaid-entry.ts')],
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: ['chrome100'],
+  minify: true,
+  write: false,
+  outdir: join(root, 'renderer', 'out-mermaid'),
+  nodePaths: [frontendModules, join(root, 'node_modules')],
+  legalComments: 'none',
+  logLevel: 'warning',
+})
+const mmJs = mm.outputFiles.find((f) => f.path.endsWith('.js')).text
+const mmOut = join(root, 'assets', 'renderer', 'mermaid.html')
+writeFileSync(mmOut, mmJs)
+console.log(`Wrote ${mmOut} (${(mmJs.length / 1024 / 1024).toFixed(2)} MB)`)

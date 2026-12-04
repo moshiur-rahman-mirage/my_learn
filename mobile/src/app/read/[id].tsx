@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, AppState, Modal, Pressable, StatusBar, Text, View, useColorScheme } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -11,9 +11,11 @@ import { peekItem, readingNav, rememberReading, saveReadingProgress, type Peek }
 import { readingWpm, recordReading } from '@/data/readingSpeed'
 import { isShortReadRead, markShortRead } from '@/data/shortRead'
 import { estimateReadingTime } from '@/domain/shortRead'
+import { speechText } from '@/domain/speechText'
 import { haptic } from '@/platform/haptics'
+import { handingOver, setHandingOver, speak, stopSpeaking, useListening } from '@/platform/speech'
 import { NoteView } from '@/note/NoteView'
-import { LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type ReadingFont, type ReadingTheme } from '@/state/prefs'
+import { LINE_HEIGHTS, SPEECH_RATES, TEXT_SCALES, usePrefs, type Accent, type ReadingFont, type ReadingTheme } from '@/state/prefs'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
 import { EmptyState, ErrorText, Loading } from '@/ui/components'
@@ -89,9 +91,11 @@ export default function ReaderScreen() {
   const [peek, setPeek] = useState<Peek | null>(null)
 
   // time actually spent on this note (paused while the app is in the background), to learn your speed
+  const marking = useRef(false)
   const session = useRef({ itemId, activeMs: 0, since: null as number | null, recorded: false })
   useEffect(() => {
     session.current = { itemId, activeMs: 0, since: Date.now(), recorded: false }
+    marking.current = false
     const sub = AppState.addEventListener('change', (state) => {
       const s = session.current
       if (state === 'active') s.since ??= Date.now()
@@ -120,12 +124,15 @@ export default function ReaderScreen() {
   const atEnd = !!content && read.itemId === itemId && read.finished
 
   const markAsRead = async () => {
+    if (marking.current) return
+    marking.current = true
     patch({ read: true })
     haptic.success()
     try {
       await markShortRead(db, itemId)
       bump()
     } catch (e) {
+      marking.current = false
       patch({ read: false })
       Alert.alert('Can’t mark as read', e instanceof Error ? e.message : String(e))
     }
@@ -152,6 +159,38 @@ export default function ReaderScreen() {
     saveTimer.current = setTimeout(() => void saveReadingProgress(db, itemId, fraction), 1200)
   }
 
+  // read aloud: from the top of this note to its end, then on into the next note (see platform/speech)
+  const listening = useListening((s) => s.listening)
+  const rateRef = useRef(prefs.speechRate)
+  rateRef.current = prefs.speechRate
+  const navRef = useRef(nav)
+  navRef.current = nav
+  const markRef = useRef(markAsRead)
+  markRef.current = markAsRead
+  const title = data?.detail?.item.name ?? ''
+  useEffect(() => {
+    if (!listening || !content || !format) return
+    setHandingOver(false)
+    const text = speechText(content, format)
+    speak(`${title}.
+${text}`, () => rateRef.current, () => {
+      void markRef.current()
+      const next = navRef.current?.nextId ?? null
+      if (next === null) { stopSpeaking(); return }
+      setHandingOver(true)
+      router.replace({ pathname: '/read/[id]', params: { id: String(next) } })
+    })
+  }, [listening, content, format, title, itemId])
+  useEffect(() => () => {
+    if (handingOver) { stopSpeaking(true); setHandingOver(false) } else stopSpeaking()
+  }, [])
+  const toggleListen = () => {
+    if (listening) stopSpeaking()
+    else useListening.getState().set(true)
+  }
+
+  const toggleChrome = useCallback(() => setChrome((v) => !v), [])
+
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
   const { detail } = data
   if (!detail) return <EmptyState title="This topic is gone" />
@@ -162,7 +201,10 @@ export default function ReaderScreen() {
   const minutesLeft = Math.max(1, Math.round(minutes * (1 - progress)))
 
   const go = (target: number | null) => {
-    if (target !== null) router.replace({ pathname: '/read/[id]', params: { id: String(target) } })
+    if (target !== null) {
+      if (listening) setHandingOver(true)
+      router.replace({ pathname: '/read/[id]', params: { id: String(target) } })
+    }
   }
   const openWiki = async (target: string) => {
     const found = await resolveLink(db, item.planId, target)
@@ -189,75 +231,86 @@ export default function ReaderScreen() {
     <View style={{ flex: 1, backgroundColor: ui.bg }}>
       <StatusBar barStyle={theme === 'night' ? 'light-content' : 'dark-content'} hidden={!chrome} />
 
-      {/* reading progress */}
-      <View style={{ height: 3, marginTop: chrome ? insets.top : 0 }}>
-        <View style={{ height: 3, width: `${Math.round(progress * 100)}%`, backgroundColor: ui.bar, borderRadius: 2 }} />
-      </View>
-
-      {chrome ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, gap: space.xs }}>
-          <IconButton color={ui.fg} name="chevron-back" label="Back" onPress={() => router.back()} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: ui.muted, fontSize: 11 }} numberOfLines={1}>
-              {[detail.planName, ...detail.path].join(' › ')}
-            </Text>
-            <Text style={{ color: ui.fg, fontSize: 15, fontFamily: SERIF }} numberOfLines={1}>{item.name}</Text>
-          </View>
-          <Pressable onPress={() => setPanel(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Text and page settings"
-            style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: ui.line, alignItems: 'center', justifyContent: 'center', marginRight: space.sm }}>
-            <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 16 }}>Aa</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
+      {/* The page fills the screen and never changes size: the bars below float over it. Resizing the
+          WebView when a bar appeared or changed made the scroll fraction jump, which flipped the bars
+          again (the flicker). The page keeps padding top and bottom so no text hides behind a bar. */}
       <View style={{ flex: 1 }}>
         {content && format ? (
           <NoteView content={content} format={format} names={detail.planNames} mode="page"
-            onWikiLink={openWiki} onProgress={onProgress} onTap={() => setChrome((v) => !v)} />
+            onWikiLink={openWiki} onProgress={onProgress} onTap={toggleChrome} />
         ) : (
           <EmptyState title="No notes for this topic yet" message="Write one from the topic screen; it appears here as a full page." />
         )}
       </View>
 
-      {atEnd ? (
-        <FinishedCard
-          ui={ui}
-          bottom={insets.bottom}
-          minutes={minutes}
-          checkable={detail.checkable}
-          completed={item.completed}
-          onDone={() => void markDone()}
-          nextId={nav?.nextId ?? null}
-          onNext={() => go(nav?.nextId ?? null)}
-        />
-      ) : chrome ? (
-        <View style={{
-          flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingTop: space.xs,
-          paddingBottom: insets.bottom + space.xs, borderTopWidth: 1, borderTopColor: ui.line,
-        }}>
-          <IconButton color={ui.fg} name="chevron-back-circle-outline" label="Previous note" onPress={() => go(nav?.prevId ?? null)} disabled={!nav?.prevId} />
-          <View style={{ flex: 1, alignItems: 'center' }}>
-            {content ? (
-              <Text style={{ color: ui.fg, fontSize: 13, fontWeight: '700' }}>
-                {progress > 0.01 ? `${minutesLeft} min left` : `${minutes} min read`}
-              </Text>
-            ) : null}
-            <Text style={{ color: ui.muted, fontSize: 11 }}>
-              {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count}` : ' '}
-              {isRead ? ' · read' : ''}
-            </Text>
-          </View>
-          {content ? (
-            <IconButton color={isRead ? ui.bar : ui.fg} name={isRead ? 'bookmark' : 'bookmark-outline'}
-              label={isRead ? 'Note marked as read' : 'Mark note as read'} onPress={() => void markAsRead()} disabled={isRead} />
-          ) : null}
-          {detail.checkable ? (
-            <IconButton color={item.completed ? ui.bar : ui.fg} name={item.completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
-              label={item.completed ? 'Done, tap to undo' : 'Mark as done'} onPress={() => void markDone()} />
-          ) : null}
-          <IconButton color={ui.fg} name="chevron-forward-circle-outline" label="Next note" onPress={() => go(nav?.nextId ?? null)} disabled={!nav?.nextId} />
+      {/* top: progress line, and the title bar while the controls are shown */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: chrome ? ui.bg : 'transparent' }}>
+        <View style={{ height: 3, marginTop: chrome ? insets.top : 0 }}>
+          <View style={{ height: 3, width: `${Math.round(progress * 100)}%`, backgroundColor: ui.bar, borderRadius: 2 }} />
         </View>
-      ) : null}
+        {chrome ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs, gap: space.xs }}>
+            <IconButton color={ui.fg} name="chevron-back" label="Back" onPress={() => router.back()} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: ui.muted, fontSize: 11 }} numberOfLines={1}>
+                {[detail.planName, ...detail.path].join(' › ')}
+              </Text>
+              <Text style={{ color: ui.fg, fontSize: 15, fontFamily: SERIF }} numberOfLines={1}>{item.name}</Text>
+            </View>
+            {content ? (
+              <IconButton color={listening ? ui.bar : ui.fg} name={listening ? 'volume-high' : 'headset-outline'}
+                label={listening ? 'Stop reading aloud' : 'Read aloud'} onPress={toggleListen} />
+            ) : null}
+            <Pressable onPress={() => setPanel(true)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Text and page settings"
+              style={{ height: 36, paddingHorizontal: 12, borderRadius: 18, borderWidth: 1, borderColor: ui.line, alignItems: 'center', justifyContent: 'center', marginRight: space.sm }}>
+              <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 16 }}>Aa</Text>
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+
+      {/* bottom: the finish card at the end of the note, otherwise the controls */}
+      <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
+        {atEnd ? (
+          <FinishedCard
+            ui={ui}
+            bottom={insets.bottom}
+            minutes={minutes}
+            checkable={detail.checkable}
+            completed={item.completed}
+            onDone={() => void markDone()}
+            nextId={nav?.nextId ?? null}
+            onNext={() => go(nav?.nextId ?? null)}
+          />
+        ) : chrome ? (
+          <View style={{
+            flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingTop: space.xs,
+            paddingBottom: insets.bottom + space.xs, borderTopWidth: 1, borderTopColor: ui.line, backgroundColor: ui.bg,
+          }}>
+            <IconButton color={ui.fg} name="chevron-back-circle-outline" label="Previous note" onPress={() => go(nav?.prevId ?? null)} disabled={!nav?.prevId} />
+            <View style={{ flex: 1, alignItems: 'center' }}>
+              {content ? (
+                <Text style={{ color: ui.fg, fontSize: 13, fontWeight: '700' }}>
+                  {progress > 0.01 ? `${minutesLeft} min left` : `${minutes} min read`}
+                </Text>
+              ) : null}
+              <Text style={{ color: ui.muted, fontSize: 11 }}>
+                {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count}` : ' '}
+                {isRead ? ' · read' : ''}
+              </Text>
+            </View>
+            {content ? (
+              <IconButton color={isRead ? ui.bar : ui.fg} name={isRead ? 'bookmark' : 'bookmark-outline'}
+                label={isRead ? 'Note marked as read' : 'Mark note as read'} onPress={() => void markAsRead()} disabled={isRead} />
+            ) : null}
+            {detail.checkable ? (
+              <IconButton color={item.completed ? ui.bar : ui.fg} name={item.completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
+                label={item.completed ? 'Done, tap to undo' : 'Mark as done'} onPress={() => void markDone()} />
+            ) : null}
+            <IconButton color={ui.fg} name="chevron-forward-circle-outline" label="Next note" onPress={() => go(nav?.nextId ?? null)} disabled={!nav?.nextId} />
+          </View>
+        ) : null}
+      </View>
 
       <PeekSheet peek={peek} ui={ui} bottom={insets.bottom} onClose={() => setPeek(null)} />
       <ReadingPanel visible={panel} onClose={() => setPanel(false)} ui={ui} theme={theme} bottom={insets.bottom} />
@@ -440,6 +493,15 @@ function ReadingPanel({ visible, onClose, ui, theme, bottom }: { visible: boolea
           <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
             {LINE_HEIGHTS.map((h, i) => (
               <Segment ui={ui} key={h} on={prefs.lineHeight === h} label={SPACING[i] ?? String(h)} onPress={() => void prefs.set(db, 'lineHeight', h)} />
+            ))}
+          </View>
+        </View>
+
+        <View style={{ gap: space.sm }}>
+          <Label ui={ui} text="READ ALOUD SPEED" />
+          <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
+            {SPEECH_RATES.map((r) => (
+              <Segment ui={ui} key={r} on={prefs.speechRate === r} label={`${r}×`} onPress={() => void prefs.set(db, 'speechRate', r)} />
             ))}
           </View>
         </View>

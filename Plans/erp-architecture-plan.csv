@@ -1,0 +1,3046 @@
+﻿level,type,name,description,priority,completed,content
+1,MODULE,Phase 1 - ERP Architecture and Process Modelling,"What an ERP is made of, how businesses run on it, and how to model processes before configuring anything",MUST,,"# Phase 1: ERP Architecture and Process Modelling
+
+An ERP is the nervous system of a company: every department reads and writes the same shared records. As a solution architect you rarely write the code; you decide **which processes the system runs, where data lives, and how pieces connect**. This phase builds the vocabulary and the modelling habits that every later phase uses.
+
+Throughout the plan we follow **Meghna Foods Ltd**, a Dhaka food manufacturer with three legal entities (a manufacturing company, a distribution company and an export company), trading in BDT, USD and EUR, and about to roll out one ERP across all three.
+
+```mermaid
+flowchart LR
+    A[""ERP layers""] --> B[""Deployment options""]
+    B --> C[""Core business processes""]
+    C --> D[""Process modelling""]
+    D --> E[""Meghna Foods landscape""]
+```
+
+**Prerequisites:** basic knowledge of databases and web applications. Odoo or any ERP experience helps."
+2,MODULE,What an ERP is,"Layers, modules and deployment choices",MUST,,"# What an ERP is
+
+**Shared analogy: a city.** The database is the land registry, modules are districts (finance, factory, shops), roads are integrations, and the city council is governance. Good cities are planned; bad ones grow one illegal building at a time.
+
+This section explains the layers of an ERP, how modules share data, and the main deployment choices (on-premise, cloud, SaaS) with their trade-offs."
+3,TOPIC,ERP Architecture Layers and Modules,"The presentation, application, data and integration layers of an ERP, and how modules share one database",MUST,FALSE,"# ERP Architecture Layers and Modules
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Think of a restaurant. The dining room is what customers see (user interface). The kitchen follows recipes (business logic). The pantry stores ingredients (database). The delivery door connects to suppliers and delivery apps (integration). One pantry serves every dish, so the kitchen never asks ""do we have flour?"" in three different notebooks.
+
+An ERP is the same: a single set of business data, one set of rules, many screens. The key idea is a **single source of truth** shared by modules such as finance, inventory, sales and HR.
+
+## 2. How It Works
+Most ERPs, including Odoo, SAP and Dynamics, follow a layered design.
+
+| Layer | Role | Odoo-style example |
+|---|---|---|
+| Presentation | Web or mobile screens, reports, portals | Web client, website, POS |
+| Application / business logic | Workflows, validations, posting rules | Python models, server actions |
+| Data | Relational database, attachments | PostgreSQL |
+| Integration | APIs, queues, file exchange | XML-RPC / JSON-RPC, REST, webhooks |
+| Platform services | Security, scheduling, reporting, audit | Access rights, cron jobs, mail |
+
+**Modules share master data.** A product record created once is used by sales (price), purchasing (cost), inventory (stock) and accounting (valuation account). A transaction in one module creates **documents or journal entries** in others. For example, a delivery order reduces stock and, depending on configuration, posts the cost of goods sold.
+
+Two design styles matter:
+- **Monolithic suite**: one vendor, one database, tight integration, fewer interfaces, but heavy customisation can block upgrades.
+- **Composable / best-of-breed**: separate systems for finance, CRM, WMS, joined by integration. More flexibility, more interfaces to maintain.
+
+```mermaid
+flowchart TB
+    UI[""Presentation: web, mobile, portal""] --> BL[""Business logic: workflows and rules""]
+    BL --> DB[(""Shared database"")]
+    BL --> INT[""Integration layer: API, queues, files""]
+    INT --> EXT[""Banks, tax authority, e-commerce, partners""]
+```
+
+Architects also think in **non-functional** terms: how many concurrent users, peak posting load at month-end, recovery time after failure, audit trail, and data retention.
+
+## 3. Worked Example
+Meghna Foods sells 1,000 cartons of mango juice to a supermarket chain.
+
+1. Sales creates a **sales order** (customer, price list, payment terms).
+2. The warehouse picks and ships; the **delivery** reduces stock of finished goods.
+3. The system posts: Debit Cost of Goods Sold, Credit Inventory (at the item's cost).
+4. Accounting issues an **invoice**: Debit Accounts Receivable, Credit Sales Revenue and VAT Payable.
+5. The customer pays; the bank statement is **reconciled**: Debit Bank, Credit Accounts Receivable.
+
+One order, five document types, three modules, one database. If sales, inventory and finance were separate systems, each hand-over would need an integration and a reconciliation.
+
+## 4. Pitfalls
+- **Treating the ERP as only software.** It encodes processes; if the process is wrong, the software makes it wrong faster. Fix the process first.
+- **Customising the core directly.** Upgrades become painful. Prefer configuration, then extension modules, then core change.
+- **Ignoring non-functional needs.** A design that works for 20 users may fail at 300 on month-end. State load, availability and recovery targets early.
+- **Duplicating master data in side systems.** Two product lists drift apart. Decide one owner per data type.
+
+## 5. Try It
+1. Draw the five layers for an ERP you know (Odoo, or the system at your workplace) and name the technology in each.
+2. List three documents created by one purchase of raw sugar, from request to payment.
+
+<details><summary>Answer</summary>
+
+1. For Odoo: browser client; Python models and workflows; PostgreSQL; XML-RPC/REST and cron; access groups and logging.
+2. Purchase order, goods receipt (stock move), vendor bill, payment (also journal entries behind them).
+</details>
+
+## 6. Recall
+Q: What is the ""single source of truth"" in an ERP?
+A: One shared set of master data and transactions that all modules read and write, instead of separate copies per department.
+
+Q: Name the five typical ERP architecture layers.
+A: Presentation, application logic, data, integration, and platform services.
+
+Q: Why is customising the core a risk?
+A: It makes upgrades hard and expensive because each upgrade must re-test and re-merge your changes.
+
+Q: Monolithic suite versus composable: main trade-off?
+A: Suite means tight integration but vendor lock-in; composable means flexibility but more interfaces to run."
+3,TOPIC,Deployment Models and Technical Architecture,"On-premise, private cloud, public cloud and SaaS, plus environments and sizing",MUST,FALSE,"# Deployment Models and Technical Architecture
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Choosing where to run an ERP is like choosing how to get a workshop: buy a building and hire guards (on-premise), rent a floor in a managed building (cloud hosting), or rent a bench in a shared makerspace where someone else maintains the machines (SaaS). The more you hand over, the less you control and the less you maintain.
+
+## 2. How It Works
+| Model | You manage | Vendor manages | Typical fit |
+|---|---|---|---|
+| On-premise | Hardware, OS, DB, ERP, backups, security | Nothing | Strict data residency, heavy customisation |
+| Hosted / IaaS cloud | OS, DB, ERP, backups | Hardware, data centre | Lift and shift of existing ERP |
+| PaaS-based | ERP and data | Runtime, DB engine | Teams with moderate DevOps skill |
+| SaaS | Configuration, data, users | Everything else | Standard processes, fast start |
+
+Questions that drive the choice:
+- **Data residency and regulation.** Some Bangladesh financial and government customers expect data in the country (verify the current rule for your sector).
+- **Connectivity.** Factory floors with unreliable internet need local resilience or offline modes.
+- **Customisation depth.** SaaS limits what you can change; that is often a feature, not a bug.
+- **Total cost.** Compare 5-year cost including staff, licences, hardware refresh and downtime, not only the first-year bill.
+
+**Environments.** A mature setup has at least: Development, Test/QA, UAT (user acceptance), Training, and Production. Data is copied downwards only after masking personal data. Changes travel upward through a controlled pipeline.
+
+**Sizing and resilience.** Estimate concurrent users, transactions per day, database growth per year and report load. Decide targets for **RPO** (how much data you can lose) and **RTO** (how long you can be down).
+
+```mermaid
+flowchart LR
+    DEV[""Development""] --> QA[""Test / QA""]
+    QA --> UAT[""UAT""]
+    UAT --> PROD[""Production""]
+    PROD -. ""masked copy"" .-> TRN[""Training""]
+```
+
+## 3. Worked Example
+Meghna Foods compares two options for 150 users:
+
+- Option A: on-premise Odoo on two servers. Cost: hardware, a DBA, backup tape, power backup.
+- Option B: hosted Odoo on cloud VMs with managed PostgreSQL and daily off-site backup.
+
+Decision matrix (1 = poor, 5 = good):
+
+| Criterion (weight) | A | B |
+|---|---|---|
+| Control (2) | 5 | 3 |
+| Speed to start (3) | 2 | 4 |
+| Staff needed (3) | 2 | 4 |
+| Resilience (3) | 3 | 4 |
+
+Weighted score: A = 5x2 + 2x3 + 2x3 + 3x3 = 31. B = 3x2 + 4x3 + 4x3 + 4x3 = 42. Option B wins unless a regulation forbids it. Set RPO = 15 minutes (WAL archiving) and RTO = 4 hours.
+
+## 4. Pitfalls
+- **Only one environment.** Testing in production corrupts real data. Keep at least test and production separate.
+- **Copying production data to test unmasked.** It leaks salaries and customer details. Mask or scramble.
+- **Ignoring backup restore tests.** A backup that was never restored is a hope. Schedule restore drills.
+- **Choosing SaaS then demanding unlimited customisation.** The two conflict; decide which wins.
+- **Forgetting licence and integration costs of cloud.** Network egress and API limits can surprise you.
+
+## 5. Try It
+1. Define RPO and RTO for Meghna Foods' production database and suggest a technique for each.
+2. Name three reasons a factory might keep a local system next to a cloud ERP.
+
+<details><summary>Answer</summary>
+
+1. RPO 15 minutes via continuous WAL archiving to another site; RTO 4 hours via a warm standby or scripted rebuild from backup.
+2. Unreliable internet, real-time machine integration (weighing scales, PLCs), and legal or latency constraints.
+</details>
+
+## 6. Recall
+Q: What do RPO and RTO mean?
+A: RPO is the maximum acceptable data loss measured in time; RTO is the maximum acceptable downtime.
+
+Q: Which deployment model gives the least customisation freedom?
+A: SaaS.
+
+Q: Why mask data when copying production to test?
+A: To avoid exposing personal and confidential data to people and systems that should not see it.
+
+Q: List the usual ERP environments.
+A: Development, test/QA, UAT, training, production."
+2,MODULE,Business processes and modelling,The end-to-end cycles every ERP supports and how to draw them,MUST,,"# Business processes and modelling
+
+**Shared analogy: a subway map.** A subway map does not show real distances. It shows lines, stations and interchanges so that passengers can plan a trip. A process model is the same: it simplifies a business so everyone can agree on the route.
+
+Here we cover the four classic end-to-end cycles, how to model them, and how to capture the Meghna Foods landscape."
+3,TOPIC,"End-to-End Business Cycles (O2C, P2P, R2R, M2S)",The four value chains that carry most ERP transactions,MUST,FALSE,"# End-to-End Business Cycles (O2C, P2P, R2R, M2S)
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+A company is like a river system. Money and goods flow in through purchasing, get transformed in the factory, flow out through sales, and the books record every drop. The end-to-end cycles are the main rivers; modules are just the towns along them.
+
+## 2. How It Works
+| Cycle | Full name | Typical steps | Main modules |
+|---|---|---|---|
+| O2C | Order to Cash | Quote, sales order, pick, ship, invoice, collect | CRM, Sales, Inventory, Finance |
+| P2P | Procure to Pay | Requisition, PO, receipt, vendor bill, payment | Purchasing, Inventory, Finance |
+| M2S | Make to Stock (or Plan to Produce) | Forecast, MRP, work order, production, quality, stock | Manufacturing, Inventory |
+| R2R | Record to Report | Journals, close, consolidate, report | Finance |
+| H2R | Hire to Retire | Recruit, onboard, attendance, payroll, exit | HR, Payroll |
+
+Cycles touch each other. Production consumes goods bought in P2P and produces goods sold in O2C; both feed R2R.
+
+**Where accounting happens.** Every cycle posts to the ledger at defined **trigger events**: goods receipt, delivery, invoice, payment, production completion. Architects document these triggers as a **posting matrix** so finance and operations agree.
+
+**Control points** are the places where approval or validation is required: credit check before shipping, three-way match (PO, receipt, bill) before paying, period lock at month-end.
+
+```mermaid
+flowchart LR
+    SUP[""Supplier""] --> P2P[""P2P""]
+    P2P --> STK[(""Stock"")]
+    STK --> M2S[""Manufacturing""]
+    M2S --> STK
+    STK --> O2C[""O2C""]
+    O2C --> CUS[""Customer""]
+    P2P --> R2R[""R2R: ledger and reports""]
+    M2S --> R2R
+    O2C --> R2R
+```
+
+## 3. Worked Example
+Meghna Foods P2P for 10,000 kg of sugar at BDT 110 per kg:
+
+| Event | Document | Accounting entry (BDT) |
+|---|---|---|
+| Receive goods | Goods receipt | Dr Inventory 1,100,000 / Cr Goods Received Not Invoiced 1,100,000 |
+| Supplier bill | Vendor bill | Dr Goods Received Not Invoiced 1,100,000 / Cr Accounts Payable 1,100,000 |
+| Pay | Payment | Dr Accounts Payable 1,100,000 / Cr Bank 1,100,000 |
+
+Three-way match compares PO quantity (10,000), receipt quantity (10,000) and bill quantity (10,000) and price. If the bill said 10,500 kg, the system blocks payment until resolved. VAT and advance income tax rules are Bangladesh-specific (verify with finance team).
+
+## 4. Pitfalls
+- **Modelling by department instead of by cycle.** Handoffs between departments are where errors hide; follow the document across departments.
+- **Missing the posting triggers.** If finance does not know when inventory hits the ledger, month-end will not reconcile.
+- **Skipping exception paths.** Returns, cancellations, partial deliveries are common; model them.
+- **Leaving out R2R.** Consolidation and reporting needs shape master data from day one.
+
+## 5. Try It
+1. Write the O2C steps for a Meghna Foods export order and mark two control points.
+2. Draw the accounting entries for delivery plus invoice of a BDT 500,000 sale with cost BDT 320,000 (ignore VAT).
+
+<details><summary>Answer</summary>
+
+1. Quote, export order, credit/LC check (control), pick, ship, export documents, invoice, collection; second control: shipment release after LC verification.
+2. Delivery: Dr COGS 320,000 / Cr Inventory 320,000. Invoice: Dr Receivable 500,000 / Cr Revenue 500,000.
+</details>
+
+## 6. Recall
+Q: What does O2C stand for and what ends it?
+A: Order to Cash; it ends when the customer's payment is collected and reconciled.
+
+Q: What is a three-way match?
+A: Comparing purchase order, goods receipt and vendor bill before approving payment.
+
+Q: What is a posting trigger?
+A: An event, such as goods receipt or invoice, at which the system creates ledger entries.
+
+Q: Which cycle produces the financial statements?
+A: Record to Report (R2R)."
+3,TOPIC,Business Process Modelling for ERP,"Levels of process detail, modelling notations and what to capture per process",MUST,FALSE,"# Business Process Modelling for ERP
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Building a house needs a city map, a floor plan and a wiring diagram. You would never use only one. Process modelling for ERP also works at levels: a company map of processes, a flow of each process, and a step-by-step instruction of each task.
+
+## 2. How It Works
+**Three levels of detail** (often called L1, L2, L3):
+
+| Level | Shows | Audience | Example |
+|---|---|---|---|
+| L1 Process map | Process groups and how they relate | Executives | Sell, Make, Buy, Finance |
+| L2 Process flow | Steps, roles, decisions, documents | Process owners | Order to Cash flow |
+| L3 Work instruction / system steps | Screens, fields, rules | Key users, consultants | Create sales order, set payment term |
+
+**Notations.** BPMN 2.0 is the most common standard (see the Business Analysis plan for depth). Simple swimlane flowcharts are fine for ERP discovery workshops. Event-driven process chains (EPC) appear in SAP-world projects.
+
+**What to capture for each L2 process:**
+- Trigger and end event
+- Roles and systems (swimlanes)
+- Documents and master data used
+- Business rules and approval limits
+- Volumes (orders per day) and exceptions
+- Reports and KPIs needed
+- Compliance requirements (tax, audit)
+
+**Modelling for ERP is two-sided.** First ""as-is"" (what happens today), then ""to-be"" (how it will run in the ERP). The gap between them is the work of the project. Each to-be step is marked as **standard** (ERP does it out of the box), **configured** or **custom**.
+
+```mermaid
+flowchart LR
+    A[""Order received""] --> B{""Credit OK?""}
+    B -- ""Yes"" --> C[""Confirm order""]
+    B -- ""No"" --> D[""Escalate to finance""]
+    D --> C
+    C --> E[""Deliver and invoice""]
+```
+
+## 3. Worked Example
+Meghna Foods L1 map: **Plan, Buy, Make, Sell, Deliver, Finance, People**. For ""Sell"" we drill into L2 ""Domestic order to cash"". The workshop with sales and finance reveals:
+
+- Orders arrive by phone, WhatsApp and a field-sales app.
+- Credit limit is checked by the finance manager by phone.
+- Discounts above 5 percent need a director's approval, done on paper.
+
+To-be decisions: all orders enter through one sales order screen; credit limit is a system rule; discount approvals are a configured workflow. Each decision is tagged: order screen (standard), credit rule (configured), field-sales app sync (custom integration). This tagging directly produces the fit-gap list used in later phases.
+
+## 4. Pitfalls
+- **Modelling at too fine a level too early.** L3 for every process wastes weeks. Detail only the processes that carry risk or differ from standard.
+- **Interviewing only managers.** Clerks know the workarounds. Walk the floor.
+- **Modelling the as-is without questioning it.** Do not automate a bad process.
+- **Models nobody maintains.** Keep one repository with an owner and a version number.
+
+## 5. Try It
+1. Choose ""goods receipt of raw material"" and list the information you must capture at L2.
+2. Mark each to-be step ""standard"", ""configured"" or ""custom"" for the Meghna discount approval.
+
+<details><summary>Answer</summary>
+
+1. Trigger (truck arrives), roles (gate, store, QC), documents (PO, challan, QC report), rules (tolerance on quantity), volumes (trucks per day), exceptions (rejections).
+2. Discount field is standard; threshold and approver are configured; a WhatsApp approval is custom and probably should be dropped.
+</details>
+
+## 6. Recall
+Q: What are the three common levels of process detail?
+A: L1 process map, L2 process flow, L3 work instruction or system steps.
+
+Q: What is the difference between as-is and to-be?
+A: As-is is how work happens today; to-be is the designed future process in the ERP.
+
+Q: Why tag each to-be step standard, configured or custom?
+A: It exposes gaps and cost drivers and feeds directly into the fit-gap analysis.
+
+Q: Which notation is the common standard for process models?
+A: BPMN 2.0."
+3,TOPIC,"Meghna Foods: Landscape, Scope and Requirements","Setting up the running example: current systems, entities, scope and success criteria",MUST,FALSE,"# Meghna Foods: Landscape, Scope and Requirements
+
+**Level: Foundation | Priority: MUST**
+
+## 1. In Simple Words
+Before renovating a house you walk through it with a notebook: which walls are load-bearing, which wires are old, who lives where. An ERP project starts the same way, with a **landscape survey**: what systems exist, what the business wants, and what is out of scope.
+
+## 2. How It Works
+A scoping document answers six questions:
+
+1. **Who**: legal entities, plants, warehouses, user groups.
+2. **What**: processes in scope (L1 and L2 list).
+3. **Where**: sites and countries, languages, currencies.
+4. **Which systems**: current systems and what happens to each (replace, keep, integrate, retire).
+5. **Why**: business drivers and measurable success criteria.
+6. **Constraints**: budget, deadline, regulation, skills.
+
+**Current-state systems inventory** is a table: system, owner, purpose, data held, interfaces, retire or keep. **Non-functional baselines** (users, transaction volumes, uptime) are recorded too.
+
+**Requirements** are written as testable statements and prioritised (MoSCoW: Must, Should, Could, Won't). Good scoping records what is **out of scope** explicitly, otherwise it returns as a surprise.
+
+```mermaid
+mindmap
+  root((Meghna Foods ERP))
+    Entities
+      Meghna Manufacturing
+      Meghna Distribution
+      Meghna Exports
+    Currencies
+      BDT
+      USD
+      EUR
+    Processes
+      Order to cash
+      Procure to pay
+      Production
+      Record to report
+```
+
+## 3. Worked Example
+Meghna Foods survey results:
+
+| System | Purpose | Decision |
+|---|---|---|
+| Tally accounting (separate per entity) | Books | Replace by ERP finance |
+| Excel production plans | Planning | Replace by ERP MRP |
+| Custom field-sales Android app | Order capture | Keep and integrate |
+| Biometric attendance device | Time data | Keep and integrate |
+| Bank portals | Payments | Keep, add file exchange |
+
+Scope: 3 entities, 2 plants (Gazipur and Narayanganj), 6 warehouses, 320 users. Success criteria: month-end close in 5 working days (from 15), stock accuracy of 98 percent, one consolidated group report. Out of scope for Wave 1: HR recruitment and e-commerce. The scope statement is signed by the steering committee so later change requests have a baseline.
+
+## 4. Pitfalls
+- **Vague success criteria** (""better visibility""). Use measurable targets and a baseline.
+- **Forgetting small systems.** Excel and WhatsApp carry real business logic; list them.
+- **No out-of-scope list.** Add it and get it signed.
+- **Scope set before understanding data quality.** If item master is a mess, migration effort will blow the plan.
+
+## 5. Try It
+1. Write three measurable success criteria for a retail ERP rollout.
+2. List five fields of a systems-inventory table.
+
+<details><summary>Answer</summary>
+
+1. Example: daily stock count variance below 2 percent; invoice issued within 4 hours of delivery; month-end close within 5 days.
+2. System name, owner, purpose, data held, interfaces, retire or keep decision (also volumes, technology).
+</details>
+
+## 6. Recall
+Q: What does a systems inventory record?
+A: For each existing system: owner, purpose, data, interfaces, and whether it is replaced, kept or integrated.
+
+Q: Why list out-of-scope items?
+A: To prevent silent scope creep and set a baseline for change requests.
+
+Q: What does MoSCoW stand for?
+A: Must, Should, Could, Won't.
+
+Q: What makes a success criterion good?
+A: It is measurable, has a baseline and a target."
+1,MODULE,Phase 2 - Multi-Company and Multi-Currency Architecture,"Modelling several legal entities, ledgers and currencies in one ERP",MUST,,"# Phase 2: Multi-Company and Multi-Currency Architecture
+
+Meghna Foods is not one company. It is three legal entities that trade with each other, hold bank accounts in different currencies, and must give the board one consolidated picture while each entity still files its own tax returns. Getting the **enterprise structure** wrong is the single most expensive mistake in an ERP: it is hard to change after go-live.
+
+```mermaid
+flowchart LR
+    A[""Enterprise structure""] --> B[""Chart of accounts and ledgers""]
+    B --> C[""Currencies and rates""]
+    C --> D[""Intercompany and consolidation""]
+    D --> E[""Access, tax, localisation""]
+```
+
+**Prerequisites:** Phase 1, and basic accounting (debit and credit, trial balance)."
+2,MODULE,Enterprise structure and ledgers,"Legal entities, plants, warehouses, charts of accounts",MUST,,"# Enterprise structure and ledgers
+
+**Shared analogy: a family with a shared house.** Each family member (legal entity) has their own wallet and tax file, but they live in one house (one ERP instance) with shared rooms (master data) and private rooms (entity data). The rules about what is shared and what is private must be written down.
+
+This section covers how to map the real organisation onto ERP objects and how to design the chart of accounts."
+3,TOPIC,"Enterprise Structure: Entities, Plants and Warehouses",Mapping the legal and operational organisation to ERP organisational objects,MUST,FALSE,"# Enterprise Structure: Entities, Plants and Warehouses
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A chain of grocery shops has a head office, several companies registered with the government, and many physical shops. The government cares about the **companies** (taxes, audited accounts). The manager cares about the **shops** (stock, staff). An ERP needs both views, and they are not the same tree.
+
+## 2. How It Works
+Three hierarchies exist side by side:
+
+| Hierarchy | Purpose | ERP object (generic / Odoo style) |
+|---|---|---|
+| Legal | Who owns assets, files tax, signs contracts | Legal entity / Company |
+| Operational | Where goods and people are | Plant, warehouse, location, branch |
+| Management | How leaders see the business | Business unit, cost centre, analytic account |
+
+**Design rules.**
+- A **legal entity** owns a ledger, a tax registration and bank accounts. Anything that must be audited or taxed separately becomes its own company.
+- **Operational units** belong to exactly one legal entity at a time.
+- **Management dimensions** (product line, region) should be analytic tags, not separate companies. Creating a company for reporting purposes multiplies work.
+- Shared data (products, partners) can be **cross-company** with entity-specific properties (price, account). Transactions are always entity-specific.
+
+**Trade-offs: one instance versus many.** A single instance with multiple companies gives easy consolidation and shared master data. Separate instances isolate risk and can serve different countries, but consolidation needs integration.
+
+```mermaid
+flowchart TB
+    G[""Meghna Foods Group""] --> M[""Meghna Manufacturing Ltd""]
+    G --> D[""Meghna Distribution Ltd""]
+    G --> X[""Meghna Exports Ltd""]
+    M --> P1[""Plant Gazipur""]
+    M --> P2[""Plant Narayanganj""]
+    D --> W1[""Warehouse Dhaka""]
+    D --> W2[""Warehouse Chattogram""]
+    X --> W3[""Export bonded warehouse""]
+```
+
+## 3. Worked Example
+Meghna Foods decisions, with the reason:
+
+| Question | Decision | Reason |
+|---|---|---|
+| Is the Gazipur plant a company? | No, plant of Manufacturing Ltd | Same tax registration and ledger |
+| Separate company for each warehouse? | No | Only logistics difference |
+| Product line ""Juices"" vs ""Snacks"" | Analytic accounts | Management view only |
+| Export bonded warehouse | Location under Exports Ltd | Customs bond is entity-specific |
+| Shared product master | Yes, cross-company | Same SKUs sold via Distribution |
+
+Result: one ERP instance, 3 companies, 2 plants, 6 warehouses, 2 analytic plans (product line, region). Intercompany sales from Manufacturing to Distribution are real invoices between companies.
+
+## 4. Pitfalls
+- **A company per cost centre.** Leads to endless intercompany entries; use analytics instead.
+- **A single company hiding two tax registrations.** Tax filing becomes impossible to separate; split by registration.
+- **Warehouses shared across companies without rules.** Stock ownership blurs; give each warehouse an owning entity.
+- **Designing around today's org chart only.** Reorganisations happen; keep legal structure separate from management structure.
+
+## 5. Try It
+1. Should Meghna create a new company for a new dairy product line sold under the same VAT registration? Why or why not?
+2. Sketch the three hierarchies for a company you know.
+
+<details><summary>Answer</summary>
+
+1. No. Same registration and ledger; use an analytic account or business unit for the line.
+2. Compare with the table in section 2.
+</details>
+
+## 6. Recall
+Q: Which hierarchy decides the number of ERP companies?
+A: The legal hierarchy: entities that need separate ledgers, tax filings or audits.
+
+Q: Why use analytic accounts rather than companies for product lines?
+A: They give management reporting without duplicating ledgers or creating intercompany entries.
+
+Q: Can a warehouse belong to two legal entities at once?
+A: It should not; ownership of stock must be unambiguous.
+
+Q: Single instance or many: what is the main benefit of single?
+A: Easier consolidation and shared master data."
+3,TOPIC,Chart of Accounts and Multi-Ledger Design,"Group chart, local charts, parallel ledgers and dimensions",MUST,FALSE,"# Chart of Accounts and Multi-Ledger Design
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A chart of accounts is the filing cabinet for money. A group must agree on the drawer labels, otherwise combining the books of three companies is like merging three libraries with different catalog systems.
+
+## 2. How It Works
+**Chart of accounts (CoA)** is the list of ledger accounts (assets, liabilities, equity, income, expense). Design options:
+
+| Approach | Description | Fit |
+|---|---|---|
+| One shared CoA | Same accounts for all entities | Simple groups, easiest consolidation |
+| Group CoA plus local CoA | Local accounts map to group accounts | Different local statutory needs |
+| Per-entity CoA | No standard | Avoid, unless acquired entities |
+
+**Account numbering** should leave room: e.g. 1xxxxx assets, 2 liabilities, 3 equity, 4 income, 5 cost of sales, 6 operating expense. Use **dimensions** (cost centre, product line, region, project) for detail rather than creating hundreds of accounts. A rule of thumb: put the dimension in analytics when it changes often.
+
+**Parallel ledgers** record the same transaction under different accounting rules, for example a local statutory ledger and a group-reporting ledger (using IFRS adjustments). Not every ERP supports them natively; some use extra journals or adjustment periods. In Bangladesh, local standards follow the Bangladesh Financial Reporting Standards (BFRS, aligned with IFRS; verify the current standard names with your auditors).
+
+**Fiscal calendar.** Decide fiscal year start (July to June is common in Bangladesh; verify per entity), period count and period-locking rules. All entities in a consolidation should share a calendar or have a clear mapping.
+
+**Posting integrity.** Sub-ledgers (receivables, payables, inventory, assets) post to **control accounts** in the general ledger. Direct manual posting to control accounts is blocked.
+
+```mermaid
+flowchart LR
+    LCOA[""Local CoA: entity accounts""] -- ""mapping table"" --> GCOA[""Group CoA""]
+    GCOA --> RPT[""Group reports""]
+    LCOA --> STAT[""Statutory reports""]
+```
+
+## 3. Worked Example
+Meghna uses a **group CoA with local mapping**.
+
+| Local account | Local name | Group account |
+|---|---|---|
+| 410100 | Sales - local juice | 400100 Revenue - domestic |
+| 410200 | Sales - local snacks | 400100 Revenue - domestic |
+| 420100 | Export sales | 400200 Revenue - export |
+
+The detail ""juice versus snacks"" lives in the **product line** dimension, not in the account number. Group reports sum by group account; the product line view slices by dimension. Adding a new product line needs one new dimension value, not a new chart.
+
+## 4. Pitfalls
+- **Account explosion.** Creating an account for every combination of region and product makes reports unmanageable; use dimensions.
+- **No mapping governance.** New local accounts without mapping silently drop out of group reports. Block creation without mapping.
+- **Mismatched fiscal calendars.** Consolidation cannot align periods; fix at design time.
+- **Manual posting to control accounts.** Breaks sub-ledger reconciliation; lock these accounts.
+
+## 5. Try It
+1. Map three local expense accounts (electricity factory, electricity office, gas) to two group accounts.
+2. Decide: should ""Dhaka region"" be an account, a company or a dimension?
+
+<details><summary>Answer</summary>
+
+1. Both electricity accounts to Utilities; gas also to Utilities (or a separate Energy account if management needs it).
+2. A dimension (analytic tag), because it is a management view.
+</details>
+
+## 6. Recall
+Q: What is a control account?
+A: A general-ledger account that summarises a sub-ledger (e.g. receivables) and is posted to only by the sub-ledger.
+
+Q: Why prefer dimensions to extra accounts?
+A: They keep the chart small and allow flexible slicing without changing the structure.
+
+Q: What is a parallel ledger?
+A: A second ledger recording the same transactions under a different accounting rule set, such as local statutory versus group IFRS.
+
+Q: What breaks group reporting when a local account is created?
+A: A missing mapping to the group chart."
+2,MODULE,"Currency, intercompany and consolidation","Foreign exchange, trading between entities and group reporting",MUST,,"# Currency, intercompany and consolidation
+
+**Shared analogy: a travelling market.** You carry rupees, taka and dollars. Each day the exchange rate changes. You must decide in which currency you keep the books, how to record what you owe in dollars, and what to do when a rate moves while you hold a debt.
+
+This section covers currency types, revaluation, intercompany and consolidation."
+3,TOPIC,Multi-Currency Accounting and Revaluation,"Transaction, functional and reporting currency, exchange rates, realised and unrealised differences",MUST,FALSE,"# Multi-Currency Accounting and Revaluation
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+You sell juice to a German buyer for EUR 20,000. On the day of the sale a euro is worth BDT 130; on payment day it is worth BDT 126. You wrote BDT 2,600,000 in your books but received BDT 2,520,000. The BDT 80,000 gap is **exchange difference**: the cost of waiting while rates moved.
+
+## 2. How It Works
+**Three currency roles:**
+
+| Role | Meaning | Meghna Foods example |
+|---|---|---|
+| Transaction currency | The currency printed on the document | USD, EUR |
+| Functional currency | The main operating currency of the entity, used for its ledger | BDT |
+| Reporting (presentation) currency | Currency of group reports | BDT |
+
+**Exchange rate table**: rate type (spot, average, closing, budget), currency pair, date, source (central bank or bank rate). Define which rate each process uses: transactions use the spot rate at document date; the balance sheet uses the closing rate; the income statement of a foreign subsidiary typically uses an average rate.
+
+**Exchange differences:**
+- **Realised**: arises when a foreign-currency receivable or payable is settled. Posted to a gain or loss account.
+- **Unrealised**: arises at period end when open foreign-currency items are **revalued** at the closing rate. Usually reversed at the start of the next period (or the system tracks it automatically).
+
+**Foreign-currency bank accounts** are revalued the same way. Cash held in USD gives gains when USD strengthens.
+
+**Design decisions:** which rate source, how often rates are loaded (daily automatic feed), who approves manual rates, and rounding precision (rates need more decimals than amounts, commonly 6).
+
+```mermaid
+flowchart LR
+    DOC[""Foreign document: USD""] --> SP[""Convert at spot rate to BDT""]
+    SP --> OPEN[""Open item in BDT and USD""]
+    OPEN --> REV[""Period end: revalue at closing rate""]
+    REV --> UNR[""Unrealised gain or loss""]
+    OPEN --> SET[""Settlement: realised gain or loss""]
+```
+
+## 3. Worked Example
+Invoice: USD 10,000 at spot 108.00 on 15 March.
+- Booked: Dr Receivable BDT 1,080,000 / Cr Revenue BDT 1,080,000.
+- 31 March closing rate 110.00: receivable should be BDT 1,100,000. Revalue: Dr Receivable 20,000 / Cr Unrealised FX gain 20,000.
+- 5 April payment received at 109.00: bank receives BDT 1,090,000.
+- Reverse the unrealised entry (Dr Unrealised gain 20,000 / Cr Receivable 20,000), leaving the receivable at 1,080,000. Settle: Dr Bank 1,090,000, Cr Receivable 1,080,000, Cr Realised FX gain 10,000.
+
+Total gain over the life: 10,000. Realised gain matches the cash result. Check: 10,000 x (109 - 108) = 10,000. Formula: $\text{FX difference} = \text{amount} \times (\text{rate}_{\text{settle}} - \text{rate}_{\text{booking}})$.
+
+## 4. Pitfalls
+- **Using one rate for everything.** Different processes need different rate types; define them.
+- **Skipping period-end revaluation.** The balance sheet overstates or understates foreign balances.
+- **Rates loaded by hand.** Errors happen; automate the feed and require approval for overrides.
+- **Rounding at document level only.** Accumulated cents break reconciliation; follow the ERP's rounding configuration.
+- **Confusing translation with revaluation.** Revaluation restates foreign-currency items; translation restates a foreign subsidiary's whole ledger for consolidation.
+
+## 5. Try It
+EUR 20,000 receivable booked at 130, settled at 126. Compute the realised difference and name the account type.
+
+<details><summary>Answer</summary>
+
+20,000 x (126 - 130) = -80,000 BDT: a realised exchange loss (expense).
+</details>
+
+## 6. Recall
+Q: What is the functional currency?
+A: The main currency of the entity's operating environment, used to keep its ledger.
+
+Q: Realised versus unrealised exchange difference?
+A: Realised arises on settlement; unrealised arises from revaluing open items at period end.
+
+Q: Which rate is used to revalue open items at period end?
+A: The closing rate.
+
+Q: Why store rates with more decimals than amounts?
+A: To avoid rounding error accumulating on large amounts."
+3,TOPIC,Intercompany Transactions and Eliminations,Trading between group entities and removing it from group results,MUST,FALSE,"# Intercompany Transactions and Eliminations
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+If you move BDT 1,000 from your left pocket to your right pocket, you are not richer. A group is the same: when Manufacturing sells to Distribution, the group has not earned anything until Distribution sells to an outside customer. Group reports must remove these internal transactions.
+
+## 2. How It Works
+**Intercompany (IC) flows** in Meghna Foods:
+- Manufacturing sells finished goods to Distribution (sale and purchase).
+- Exports buys from Manufacturing; Exports invoices foreign buyers.
+- Shared services (head office IT) charged to entities (service recharge).
+- Loans and dividends between entities.
+
+**Mechanics.** An IC sale creates a sales invoice in company A and a matching vendor bill in company B. Mirror accounts (IC receivable in A, IC payable in B) must **match in amount and currency**. Good ERPs create the mirror document automatically.
+
+**Pricing.** Transfer prices must be defensible (arm's-length) for tax; the tax authority may query them. Record the method (cost plus, resale minus). Verify local transfer-pricing rules with tax advisers.
+
+**Elimination at consolidation:**
+1. Eliminate IC receivable against IC payable.
+2. Eliminate IC revenue against IC cost of sales (or purchases).
+3. Eliminate **unrealised profit in closing inventory**: goods bought internally but not yet sold outside carry the seller's margin.
+
+**Reconciliation.** At period end the IC balances are compared and differences investigated (timing, FX, disputed amounts). A monthly IC reconciliation report and a deadline prevent last-minute chaos.
+
+```mermaid
+flowchart LR
+    M[""Manufacturing: sells""] -- ""Invoice BDT 50m"" --> D[""Distribution: buys""]
+    D -- ""sells outside"" --> C[""External customers""]
+    M -. ""eliminate at group level"" .- D
+```
+
+## 3. Worked Example
+Manufacturing sells goods to Distribution for BDT 50,000,000 (cost to Manufacturing BDT 40,000,000, margin 10,000,000). At period end Distribution still holds 30 percent of these goods.
+
+Eliminations on consolidation:
+- IC revenue / IC purchase: 50,000,000 eliminated on both sides.
+- IC receivable / payable: any open balance eliminated.
+- Unrealised profit: 30 percent x 10,000,000 = 3,000,000. Entry: Dr Group cost of sales (or profit) 3,000,000 / Cr Inventory 3,000,000.
+
+Group inventory is reduced to the original cost of what is held (30 percent x 40,000,000 = 12,000,000), not the transfer price (15,000,000).
+
+## 4. Pitfalls
+- **IC mismatches discovered at month-end.** Use mirrored automatic documents and a mid-month check.
+- **IC in different currencies without agreed rate.** Agree the rate source and date.
+- **Forgetting unrealised profit.** Group profit is overstated.
+- **Transfer prices set without tax review.** Risk of penalties; document the method.
+- **Using intercompany accounts for ordinary external partners.** Flag partners as IC properly so the system knows what to eliminate.
+
+## 5. Try It
+Distribution still holds 40 percent of goods bought at 20,000,000 whose cost to the seller was 16,000,000. Compute the unrealised profit.
+
+<details><summary>Answer</summary>
+
+Margin = 4,000,000; 40 percent = 1,600,000 unrealised profit to eliminate.
+</details>
+
+## 6. Recall
+Q: Why eliminate intercompany sales in group reports?
+A: Internal trading does not create revenue for the group, so it would be double counted.
+
+Q: What is unrealised profit in inventory?
+A: The seller's margin on goods still held by the buying group entity.
+
+Q: How should IC partners be flagged?
+A: As internal companies in the partner master so the system routes eliminations.
+
+Q: What must IC receivable and payable do at period end?
+A: Match in amount and currency, with differences explained."
+3,TOPIC,Consolidation and Group Reporting,Combining entity ledgers into one set of group financial statements,MUST,FALSE,"# Consolidation and Group Reporting
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Three students each submit a report; the teacher needs one class report. She adds the numbers but removes anything counted twice (what students lent each other) and converts everything to the same units. That is consolidation.
+
+## 2. How It Works
+**Steps of a consolidation cycle:**
+1. **Close** each entity's books for the period.
+2. **Map** local accounts to group accounts.
+3. **Translate** foreign-currency ledgers to reporting currency (closing rate for balance sheet, average rate for income statement; difference goes to a translation reserve in equity).
+4. **Adjust** for group policies (IFRS differences, fair-value adjustments).
+5. **Eliminate** intercompany balances, transactions and unrealised profit.
+6. **Handle ownership**: full, proportional or equity method; non-controlling interest if ownership is below 100 percent.
+7. **Report**: group balance sheet, income statement, cash flow, segment reports.
+
+**Where it runs.** Options: inside the ERP (native consolidation or multi-company reports), a dedicated tool (a consolidation module or EPM tool), or spreadsheets. For three entities in one ERP instance, native multi-company reporting plus an elimination journal is often enough. Mark the choice in the architecture.
+
+**Controls.** Period locks, a close calendar, a checklist, sign-off per entity, and an audit trail of adjustments.
+
+Meghna is 100 percent owned by one family holding, so non-controlling interest does not arise; if a new joint venture appears, the design must be revisited.
+
+```mermaid
+flowchart LR
+    E1[""Entity ledger 1""] --> MAP[""Map to group CoA""]
+    E2[""Entity ledger 2""] --> MAP
+    E3[""Entity ledger 3""] --> MAP
+    MAP --> ELI[""Eliminate intercompany""]
+    ELI --> ADJ[""Group adjustments""]
+    ADJ --> REP[""Group statements""]
+```
+
+## 3. Worked Example
+Trial balance extract, BDT million, after mapping:
+
+| Line | Manufacturing | Distribution | Exports | Sum | Eliminations | Group |
+|---|---|---|---|---|---|---|
+| Revenue | 400 | 300 | 100 | 800 | -50 | 750 |
+| Cost of sales | 280 | 230 | 70 | 580 | -50 +3 | 533 |
+| Gross profit | 120 | 70 | 30 | 220 | -3 | 217 |
+
+Check: revenue 800 - 50 = 750. Cost of sales 580 - 50 + 3 = 533. Gross profit 750 - 533 = 217, which equals 220 - 3. The 3 is the unrealised profit from the previous topic. The close calendar: Day 3 entity close, day 4 intercompany reconciliation, day 5 consolidation and sign-off.
+
+## 4. Pitfalls
+- **Consolidating before entities are closed.** Late entries make group numbers wrong; enforce the calendar.
+- **No audit trail for manual eliminations.** Use journal entries with references and approval.
+- **Forgetting translation differences.** Equity does not balance. Use a translation reserve account.
+- **Tool choice by habit.** Do not buy a consolidation tool for three simple entities; do not use spreadsheets for twenty.
+
+## 5. Try It
+Revenue is 500 and 300 for two entities, with 40 of IC sales between them. What is group revenue?
+
+<details><summary>Answer</summary>
+
+500 + 300 - 40 = 760.
+</details>
+
+## 6. Recall
+Q: What is the sequence of consolidation steps?
+A: Close entities, map accounts, translate currency, adjust to group policy, eliminate intercompany, report.
+
+Q: Which rates are used for translation?
+A: Closing rate for the balance sheet and average rate for the income statement, with the difference in a translation reserve.
+
+Q: When does non-controlling interest appear?
+A: When the group owns less than 100 percent of a consolidated subsidiary.
+
+Q: What controls protect the close?
+A: A close calendar, period locks, sign-off per entity and an audit trail."
+3,TOPIC,"Multi-Company Security, Tax and Localisation",Access boundaries between entities and country-specific rules in one ERP,SHOULD,FALSE,"# Multi-Company Security, Tax and Localisation
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+An apartment building has one main door but each flat has its own lock. A group ERP is the same: everyone enters the same system, but a clerk in Distribution should not open the Manufacturing payroll.
+
+## 2. How It Works
+**Access model.** Combine three ideas:
+- **Roles** (what you can do: create invoice, approve payment).
+- **Company access** (which entities you may see or post to).
+- **Data rules** (record-level limits such as own region or own warehouse).
+
+Add **segregation of duties (SoD)**: the person who creates a vendor should not approve its payments. Document conflicting role pairs and review them every quarter.
+
+**Shared versus entity-specific data**:
+
+| Data | Typical scope |
+|---|---|
+| Product master | Shared, entity properties |
+| Customer and vendor | Shared with entity-specific credit, accounts |
+| Chart of accounts | Per entity (mapped to group) |
+| Prices, taxes, banks | Entity-specific |
+| Employees, payroll | Entity-specific, restricted |
+
+**Tax and localisation.** Each country or entity needs its own tax set: VAT rates, withholding or advance taxes, tax reports, e-invoicing. In Bangladesh, VAT rules, mushak forms and electronic filing change over time (verify current rules and any e-invoicing mandate with the tax adviser and the ERP vendor's localisation pack). Ensure the ERP version has a maintained localisation, or budget for building and updating one.
+
+**Audit and privacy.** Log who changed master data and payments. Treat employee and customer data under applicable data protection obligations (verify current Bangladesh data protection law status).
+
+```mermaid
+flowchart TB
+    U[""User""] --> R[""Roles""]
+    U --> CA[""Company access""]
+    R --> P[""Permissions""]
+    CA --> D[""Visible entities""]
+    P --> A[""Allowed actions""]
+    D --> A
+```
+
+## 3. Worked Example
+Fatema works in Distribution's accounts receivable.
+
+| Setting | Value |
+|---|---|
+| Role | AR clerk |
+| Company access | Meghna Distribution only |
+| Warehouse rule | Dhaka and Chattogram |
+| SoD | Cannot approve credit notes above BDT 50,000 |
+
+She can see Distribution customers, post receipts, and run Distribution reports. A consolidation report available to the CFO shows all companies. A quarterly SoD report lists users holding conflicting roles; Fatema appears nowhere on it. If she were also made ""vendor creator"" and ""payment approver"", the report would flag her.
+
+## 4. Pitfalls
+- **Giving admin rights ""temporarily"".** They are rarely removed; use time-limited elevated access with approval.
+- **Role explosion.** Hundreds of roles are unmanageable; design around job families with a few add-ons.
+- **Ignoring localisation updates.** Tax rule changes break invoices; budget for patching.
+- **Shared logins.** Destroy auditability; one person, one account.
+
+## 5. Try It
+List two conflicting role pairs in procurement and finance.
+
+<details><summary>Answer</summary>
+
+Create vendor plus approve payment; raise purchase order plus approve goods receipt (or create invoice plus approve credit note).
+</details>
+
+## 6. Recall
+Q: What is segregation of duties?
+A: Splitting critical steps among different people so one person cannot both commit and conceal an error or fraud.
+
+Q: Which three ideas form a multi-company access model?
+A: Roles, company access and record-level data rules.
+
+Q: Why check a localisation pack before choosing an ERP?
+A: Tax and statutory reports differ by country and must be maintained as rules change.
+
+Q: Who should own an elevated-access review?
+A: Someone independent of the users involved, such as internal audit or the security officer."
+1,MODULE,"Phase 3 - Finance, SCM, HR and CRM Integration",How the functional areas hand data to each other inside the ERP,MUST,,"# Phase 3: Finance, SCM, HR and CRM Integration
+
+Modules are only useful if they agree on the facts. When the warehouse ships, finance must recognise cost; when payroll runs, the ledger must show expense and liabilities; when sales wins a deal, production must see the demand. This phase is about **integration inside the ERP**: which module owns which data, which events create which documents, and where things typically break.
+
+```mermaid
+flowchart LR
+    CRM[""CRM""] --> SAL[""Sales""]
+    SAL --> INV[""Inventory""]
+    PUR[""Purchasing""] --> INV
+    INV --> FIN[""Finance""]
+    MFG[""Manufacturing""] --> INV
+    HR[""HR and Payroll""] --> FIN
+    SAL --> FIN
+    PUR --> FIN
+```
+
+**Prerequisites:** Phases 1 and 2."
+2,MODULE,Finance and supply chain,The ledger as the hub and the stock flows that feed it,MUST,,"# Finance and supply chain
+
+**Shared analogy: the water supply network.** Finance is the water-treatment plant that every pipe connects to. Purchasing, stock and production are pipes; if a pipe is not connected, the plant measures nothing.
+
+Topics: finance as an integration hub, inventory valuation, and manufacturing planning."
+3,TOPIC,Finance as the Integration Hub,"Sub-ledgers, automatic posting and reconciliation",MUST,FALSE,"# Finance as the Integration Hub
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Think of a school principal's office. Every class teacher submits attendance and marks; the principal's file must always reflect all of them. If a teacher keeps a private register that never reaches the office, the school's records are wrong. The general ledger is the principal's file; every module is a class teacher.
+
+## 2. How It Works
+**Sub-ledgers and the general ledger (GL).** Detailed records live in sub-ledgers: receivables (per customer), payables (per vendor), inventory (per item), fixed assets (per asset), payroll (per employee). Each posts summarised entries into **control accounts** in the GL. The sum of the sub-ledger must equal the control account at all times.
+
+**Automatic posting** uses account determination rules: a transaction type plus a classification gives the accounts. Example in generic terms:
+
+| Transaction | Classification | Debit | Credit |
+|---|---|---|---|
+| Goods receipt | Raw material | Inventory - raw | GR/IR clearing |
+| Delivery | Finished good | COGS | Inventory - finished |
+| Customer invoice | Domestic, standard VAT | Receivable | Revenue, VAT payable |
+| Vendor bill | Service | Expense | Payable, VAT input |
+
+Architects define the **posting matrix** with finance, because it is a contract: operations create documents, finance relies on them.
+
+**Period-end processes** that touch every module: accruals, depreciation, FX revaluation, inventory costing run, bank reconciliation, intercompany reconciliation, then lock the period.
+
+**Reconciliation checks to automate:**
+- Sub-ledger totals equal control account totals.
+- Inventory quantity value equals stock accounts.
+- GR/IR (goods received not invoiced) ageing within limits.
+- Bank statement lines matched to ledger entries.
+
+```mermaid
+flowchart TB
+    AR[""Receivables sub-ledger""] --> GL[""General ledger""]
+    AP[""Payables sub-ledger""] --> GL
+    INV[""Inventory sub-ledger""] --> GL
+    FA[""Fixed assets""] --> GL
+    PAY[""Payroll""] --> GL
+    GL --> REP[""Financial statements""]
+```
+
+## 3. Worked Example
+Daily reconciliation job for Meghna Distribution. The query returns the difference between receivables sub-ledger and control account:
+
+```sql
+SELECT (SELECT COALESCE(SUM(amount_due),0) FROM ar_open_items WHERE company_id = 2) AS subledger,
+       (SELECT COALESCE(SUM(debit - credit),0) FROM gl_lines
+          WHERE company_id = 2 AND account_code = '120100') AS control;
+```
+
+If subledger is 18,420,000 and control is 18,400,000, the difference of 20,000 means a manual journal hit the control account. The job raises an alert; the controller finds the journal, reverses it and posts through a proper receipt. The fix to the process: block manual postings to account 120100 for all but the controller.
+
+## 4. Pitfalls
+- **Posting rules defined by IT alone.** Finance must sign them off; wrong account mapping misstates results for months.
+- **Allowing manual journals to control accounts.** Breaks the tie-out; restrict.
+- **Late costing runs.** Inventory value is wrong at close; schedule before period lock.
+- **No reconciliation owner.** Differences linger; assign each reconciliation to a named person.
+
+## 5. Try It
+1. Draw the entries for a vendor bill of BDT 100,000 plus 15 percent VAT (for exercise purposes, ignoring recoverability rules).
+2. Name two reconciliations you would automate daily.
+
+<details><summary>Answer</summary>
+
+1. Dr Expense 100,000, Dr VAT input 15,000 / Cr Payable 115,000 (verify actual VAT treatment locally).
+2. Sub-ledger to control account tie-out; bank statement matching.
+</details>
+
+## 6. Recall
+Q: What is a control account?
+A: A GL account whose balance must equal the total of a sub-ledger and that only the sub-ledger should post to.
+
+Q: What is a posting matrix?
+A: A table agreed with finance that maps each business transaction to debit and credit accounts.
+
+Q: What is GR/IR?
+A: A clearing account holding goods received but not yet invoiced.
+
+Q: Why run costing before period lock?
+A: So inventory and cost of sales are final before the books close."
+3,TOPIC,"Procurement, Inventory and Valuation",From purchase order to stock value and cost of goods sold,MUST,FALSE,"# Procurement, Inventory and Valuation
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A grocery shelf holds cartons bought at different prices on different days. When you sell one, which price counts as your cost? Valuation methods answer that question. The answer changes your profit, not your cash.
+
+## 2. How It Works
+**Procurement flow:** requisition, request for quotation, purchase order, goods receipt, vendor bill, payment. Controls: approval limits, preferred vendors, three-way match, tolerance rules.
+
+**Inventory structure:** warehouses, locations (shelf, bin), lots or batches (essential for food: expiry and recall), serial numbers, units of measure with conversions, and quality status (available, quarantine, blocked).
+
+**Valuation methods:**
+
+| Method | Idea | Effect |
+|---|---|---|
+| FIFO | Oldest cost leaves first | Cost of sales follows older prices |
+| Weighted average | Average cost recalculated on each receipt | Smooths price swings |
+| Standard cost | Fixed planned cost; variances posted | Common in manufacturing, needs variance analysis |
+
+IFRS (and BFRS, verify) allow FIFO and weighted average; LIFO is not allowed under IFRS.
+
+**Landed cost** adds freight, duty and insurance to the item cost. For imports this matters: Meghna's imported packaging film needs customs duty added to the stock value.
+
+**Replenishment** methods: reorder point, min-max, MRP-driven, or manual. Safety stock covers lead-time variation.
+
+**Food-specific controls:** FEFO (first expired, first out), shelf-life checks at sale, batch traceability from supplier lot to customer delivery.
+
+```mermaid
+flowchart LR
+    PR[""Requisition""] --> PO[""Purchase order""]
+    PO --> GR[""Goods receipt""]
+    GR --> QC{""Quality check""}
+    QC -- ""Pass"" --> STK[""Available stock""]
+    QC -- ""Fail"" --> RET[""Return to supplier""]
+    STK --> VB[""Vendor bill and match""]
+```
+
+## 3. Worked Example
+Purchases of an item: 100 units at BDT 10, then 100 units at BDT 12. Sale of 150 units.
+
+| Method | Cost of 150 sold | Value of 50 left |
+|---|---|---|
+| FIFO | 100 x 10 + 50 x 12 = 1,600 | 50 x 12 = 600 |
+| Weighted average | average = (1,000 + 1,200) / 200 = 11; 150 x 11 = 1,650 | 50 x 11 = 550 |
+
+Both add to 2,200 total cost. FIFO shows profit 50 higher in a rising-price period. The architect's job: select one method per product category, document it, and ensure the ERP product category carries the method so that finance and operations agree.
+
+## 4. Pitfalls
+- **Changing valuation method mid-year without a plan.** Revaluation entries and audit consequences follow; decide at design time.
+- **Ignoring landed costs.** Margins look better than reality; configure cost components.
+- **No batch tracking for food.** A recall becomes impossible. Make lot numbers mandatory.
+- **Negative stock allowed.** Costs become wrong; block it or monitor tightly.
+- **Unit-of-measure conversions wrong.** One carton equals 24 bottles but entered as 12; test conversions.
+
+## 5. Try It
+Under weighted average, purchases of 50 at BDT 20 and 150 at BDT 24 are followed by a sale of 100. Compute the cost of the sale.
+
+<details><summary>Answer</summary>
+
+Average = (1,000 + 3,600) / 200 = 23. Cost of sale = 100 x 23 = 2,300.
+</details>
+
+## 6. Recall
+Q: Which inventory valuation method does IFRS prohibit?
+A: LIFO.
+
+Q: What is landed cost?
+A: The item cost plus freight, duty, insurance and other costs to bring it to the warehouse.
+
+Q: What does FEFO mean?
+A: First expired, first out: stock with the nearest expiry is issued first.
+
+Q: Why is lot tracking critical for a food manufacturer?
+A: It lets you trace supplier lots to customers and run recalls."
+3,TOPIC,"Manufacturing, MRP and Costing","Bills of materials, planning, work orders and production costing",MUST,FALSE,"# Manufacturing, MRP and Costing
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A bakery plans tomorrow's bread by looking at orders, the flour already in the store, and the flour on its way. Material requirements planning (MRP) does the same sum for every ingredient of every product, every day.
+
+## 2. How It Works
+**Core master data:**
+- **Bill of materials (BOM)**: ingredients, quantities and scrap per unit of product. May be multi-level.
+- **Routing**: operations, work centres, time per operation.
+- **Work centres**: capacity, cost per hour.
+
+**MRP logic** for each component:
+
+$$\text{Net requirement} = \text{Gross requirement} - \text{On hand} - \text{On order} + \text{Safety stock}$$
+
+Then apply lot sizing and lead time to suggest purchase orders or work orders.
+
+**Production execution:** planned order, released work order, material issue (backflush or manual), operation confirmation, quality inspection, finished-goods receipt, by-products and waste recorded.
+
+**Production costing:** actual cost = materials + labour + overhead. Planned versus actual gives **variances** (price, usage, efficiency).
+
+**Food-specific:** yield and moisture loss, co-products, recipe versions, allergen flags, batch records and shelf-life dates.
+
+**Integration points:** MRP creates purchase requisitions (procurement), work order issues stock (inventory), completion posts to the ledger (finance), labour hours come from time records (HR).
+
+```mermaid
+flowchart LR
+    DEM[""Demand: orders and forecast""] --> MRP[""MRP run""]
+    MRP --> PRQ[""Purchase requisitions""]
+    MRP --> WO[""Work orders""]
+    WO --> ISS[""Issue materials""]
+    ISS --> FG[""Finished goods receipt""]
+    FG --> COST[""Production cost to ledger""]
+```
+
+## 3. Worked Example
+Order: 1,000 cartons of mango juice. BOM per carton: 6 kg mango pulp, 1.5 kg sugar.
+
+| Component | Gross | On hand | On order | Safety | Net |
+|---|---|---|---|---|---|
+| Mango pulp (kg) | 6,000 | 2,000 | 1,000 | 0 | 6,000 - 2,000 - 1,000 = 3,000 |
+| Sugar (kg) | 1,500 | 500 | 0 | 200 | 1,500 - 500 - 0 + 200 = 1,200 |
+
+MRP suggests purchase requisitions for 3,000 kg pulp and 1,200 kg sugar, timed back from the production date by the supplier lead time (for example 7 days for sugar). Standard cost per carton: pulp 6 x 120 = 720, sugar 1.5 x 110 = 165, labour and overhead 95, total 980 BDT.
+
+## 4. Pitfalls
+- **Wrong BOMs.** MRP amplifies bad data. Own the BOM with production, review quarterly.
+- **Unrealistic lead times.** Late suppliers break plans; track actual lead times.
+- **No scrap or yield in BOM.** Stock drifts; include yield factors.
+- **Backflushing without accurate counts.** Errors accumulate silently; reconcile with counts.
+- **Treating MRP output as law.** Planners must review exceptions.
+
+## 5. Try It
+Gross requirement 800, on hand 150, on order 250, safety 50. Compute net requirement.
+
+<details><summary>Answer</summary>
+
+800 - 150 - 250 + 50 = 450.
+</details>
+
+## 6. Recall
+Q: What does a bill of materials define?
+A: The components and quantities needed to make one unit of a product.
+
+Q: Write the net requirement formula.
+A: Gross minus on hand minus on order plus safety stock.
+
+Q: What are production variances?
+A: Differences between planned (standard) and actual cost: price, usage and efficiency.
+
+Q: Which module's data feeds labour cost into production costing?
+A: HR and time tracking."
+2,MODULE,People and customers,"HR, payroll and CRM connected to the rest of the ERP",SHOULD,,"# People and customers
+
+**Shared analogy: the front door and the staff door.** Customers come in through the front (CRM and sales); employees come through the back (HR and payroll). Both must end up in the same accounting office.
+
+Topics: HR and payroll integration; CRM-to-sales integration; and a cross-module data-ownership map."
+3,TOPIC,HR and Payroll Integration,"Employee master, attendance, payroll posting and cost allocation",SHOULD,FALSE,"# HR and Payroll Integration
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+Payroll is like a school's report cards: it needs attendance (HR), marks (rules), and ends with a record that goes into the school's permanent file (the ledger). Wrong attendance means wrong marks, and the final file inherits the mistake.
+
+## 2. How It Works
+**HR master data:** employee, position, department, grade, manager, contract, bank account, legal entity. The **employer entity** matters: payroll is posted to the company that employs the person; cross-charges go via intercompany.
+
+**Time data:** attendance (biometric devices), leave, overtime, shift. Integration is usually a file or API from the attendance device to the HR module, with a daily validation.
+
+**Payroll run:** earnings (basic, allowances, overtime) less deductions (tax, provident fund, loans), producing net pay. Rules differ by country; verify current Bangladesh income tax and labour-law rules before coding them.
+
+**Accounting integration:**
+- Salary expense by cost centre (department or production line).
+- Liabilities: salary payable, tax payable, provident fund payable.
+- Bank payment file for salaries (format from the bank).
+
+**Cost allocation:** factory labour feeds production cost (direct labour); office salaries go to overheads.
+
+**Privacy:** employee data is confidential; payroll roles are separated from general HR roles.
+
+```mermaid
+flowchart LR
+    ATT[""Attendance device""] --> HR[""HR time records""]
+    HR --> PAY[""Payroll run""]
+    PAY --> GL[""Ledger postings""]
+    PAY --> BANK[""Bank salary file""]
+    PAY --> SLIP[""Payslips""]
+```
+
+## 3. Worked Example
+Employee in Meghna Manufacturing: basic 40,000, house rent 20,000, medical 5,000 (gross 65,000). Deductions: provident fund 10 percent of basic = 4,000; income tax withheld 2,500 (assumed). Employer matches provident fund 4,000 (assumed policy).
+
+Net pay = 65,000 - 4,000 - 2,500 = 58,500.
+
+| Account | Debit | Credit |
+|---|---|---|
+| Salary expense | 65,000 | |
+| Provident fund expense | 4,000 | |
+| Salary payable | | 58,500 |
+| Provident fund payable | | 8,000 |
+| Tax payable | | 2,500 |
+| Total | 69,000 | 69,000 |
+
+Debits equal credits. Paying salary later: Dr Salary payable 58,500 / Cr Bank 58,500. The salary expense is allocated to the cost centre ""Gazipur production"" for costing.
+
+## 4. Pitfalls
+- **Payroll on a different employee list from HR.** Ghost employees appear; one master only.
+- **Manual overtime sheets.** Errors and fraud; integrate with attendance.
+- **Hard-coding tax rules.** They change yearly; keep them as configurable tables.
+- **Not separating payroll access.** Salaries leak; restrict roles and log access.
+- **Employees posted to the wrong legal entity.** Costs and tax filings go to the wrong company.
+
+## 5. Try It
+Compute net pay for gross 80,000, deductions 6,000 PF and 4,000 tax. Which accounts hold employer liabilities?
+
+<details><summary>Answer</summary>
+
+Net = 80,000 - 6,000 - 4,000 = 70,000. Liabilities: salary payable, provident fund payable, tax payable.
+</details>
+
+## 6. Recall
+Q: Which entity posts the payroll expense?
+A: The legal entity that employs the person.
+
+Q: Why integrate attendance devices with payroll?
+A: To avoid manual overtime and leave errors and fraud.
+
+Q: Where do production staff costs go?
+A: Into production cost (direct labour) via cost centres.
+
+Q: Why keep tax rules in tables?
+A: They change regularly and must be updated without code changes."
+3,TOPIC,"CRM, Sales and Customer Data Integration","From lead to order, and keeping one customer record",SHOULD,FALSE,"# CRM, Sales and Customer Data Integration
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A shop owner who remembers each customer's name, taste and credit limit is a walking CRM. When the business grows, that memory must live in a system so any salesperson, accountant and delivery driver sees the same customer.
+
+## 2. How It Works
+**Lead-to-cash chain:** lead, opportunity, quotation, sales order, delivery, invoice, payment, after-sales service. CRM covers the first stages; the ERP carries the rest. Smooth conversion needs the **customer record** to be shared: a lead converts to a customer without retyping.
+
+**Key integration points:**
+- Quotation to sales order: price lists, discounts, taxes, delivery terms carry over.
+- Credit limit: finance sets it; sales order checks it against open receivables.
+- Customer segments and territories drive pricing and reporting.
+- Field-sales app orders flow into the ERP (offline-capable queue).
+- Service tickets link to invoices and warranty.
+
+**Customer master design:** one **party** record with roles (customer, vendor, bank) and multiple addresses and contacts. De-duplication rules (tax ID, phone, name similarity) and a data steward matter.
+
+**Pipeline metrics:** conversion rate, average deal size, sales cycle. Forecasts from the pipeline can feed demand planning if probability weights are used:
+
+$$\text{Weighted forecast} = \sum_i \text{value}_i \times p_i$$
+
+```mermaid
+flowchart LR
+    L[""Lead""] --> O[""Opportunity""]
+    O --> Q[""Quotation""]
+    Q --> SO[""Sales order""]
+    SO --> DEL[""Delivery""]
+    DEL --> INV[""Invoice""]
+    INV --> PAY[""Payment""]
+```
+
+## 3. Worked Example
+Pipeline for a supermarket chain contract:
+
+| Opportunity | Value (BDT) | Probability | Weighted |
+|---|---|---|---|
+| Chain A | 12,000,000 | 0.6 | 7,200,000 |
+| Chain B | 8,000,000 | 0.4 | 3,200,000 |
+| Restaurant group | 3,000,000 | 0.8 | 2,400,000 |
+| Total | 23,000,000 | | 12,800,000 |
+
+Weighted forecast: BDT 12.8 million, which production planning can use as a soft demand signal (not as firm orders). When Chain A signs, the quotation becomes a sales order: the ERP checks Chain A's credit limit (BDT 10 million) against open receivables of BDT 4 million plus the first order of BDT 5 million: 9 million is under the limit, so it is confirmed. A second order of BDT 3 million would exceed it and require finance approval.
+
+## 4. Pitfalls
+- **CRM and ERP as two silos with duplicate customers.** Choose one owner and sync with unique IDs.
+- **Counting pipeline as demand.** Weighted forecast is a hint, not an order.
+- **Discounts without approval rules.** Margin erodes; configure approval workflows.
+- **Field app sync conflicts.** Define last-write rules and ID generation (offline orders need temporary numbers).
+
+## 5. Try It
+Compute the weighted forecast for deals of 5 million at 0.5 and 2 million at 0.9.
+
+<details><summary>Answer</summary>
+
+2.5 + 1.8 = 4.3 million.
+</details>
+
+## 6. Recall
+Q: Which record should be shared between CRM and ERP?
+A: The customer (party) master with its contacts and addresses.
+
+Q: What does a credit check compare?
+A: The customer's credit limit against open receivables plus the new order.
+
+Q: Weighted pipeline formula?
+A: Sum of deal value times win probability.
+
+Q: Why is a data steward needed for customer data?
+A: To prevent duplicates and keep the master accurate."
+3,TOPIC,Cross-Module Data Ownership and Integration Map,Deciding which module owns each data object and event,MUST,FALSE,"# Cross-Module Data Ownership and Integration Map
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+In a shared kitchen everyone assumes someone else buys salt. A data-ownership map says: ""Ravi buys salt."" In an ERP the same idea prevents three modules from each keeping their own copy of price lists.
+
+## 2. How It Works
+A **data ownership matrix** lists each business object, the **owner module and role** (who creates and changes it), the **consumers**, and the **sync rule**.
+
+| Object | Owner | Consumers | Rule |
+|---|---|---|---|
+| Customer | Sales (steward), credit by Finance | Sales, AR, CRM | Created once, credit fields locked to Finance |
+| Product | Product team | Sales, Purchase, Inventory, Finance | Created with category, UoM and accounts |
+| Vendor | Procurement | AP, Purchase | Bank change needs second approval |
+| Price list | Sales | Sales, e-commerce | Version with validity dates |
+| Employee | HR | Payroll, Access, Finance | Single master |
+| Chart of accounts | Finance | All | Controlled change |
+
+**Event map** complements it: business events (order confirmed, goods shipped, invoice posted, payment received) with the modules that react. When you plan integrations with external systems (Phase 6), you reuse this map.
+
+**RACI** (Responsible, Accountable, Consulted, Informed) per object avoids disputes about who may change what.
+
+```mermaid
+flowchart LR
+    SO[""Order confirmed""] --> RES[""Reserve stock""]
+    SO --> CR[""Update credit exposure""]
+    SH[""Goods shipped""] --> COGS[""Post cost of goods sold""]
+    SH --> INVC[""Allow invoicing""]
+    PAYR[""Payment received""] --> AR[""Close receivable""]
+    PAYR --> CR2[""Release credit exposure""]
+```
+
+## 3. Worked Example
+Problem at Meghna Distribution: product prices exist in the ERP price list, in an Excel sheet used by field sales, and in the e-commerce plugin. Prices disagree on 7 percent of items.
+
+Decision: the ERP price list is the owner. Excel is retired. The field-sales app and e-commerce read prices through an API once per hour. A change request process: Sales manager edits the price list; finance approves changes above 5 percent; effective date is mandatory. After two months a reconciliation script shows 0 mismatches, tested by comparing hashes of the three price lists nightly.
+
+## 4. Pitfalls
+- **Shared ownership.** ""Everyone owns it"" means nobody does. Name one owner.
+- **Ownership without a process.** Document the change path and approvals.
+- **Forgetting derived data.** Reports and caches copy data; know how they refresh.
+- **Updating master data directly in the database.** Skips validations and audit; forbid it.
+
+## 5. Try It
+Create a mini-matrix for vendor bank details, naming owner, consumers and a control.
+
+<details><summary>Answer</summary>
+
+Owner: procurement master data team; consumers: AP, payment runs; control: any bank change requires a second approver and a call-back to the vendor.
+</details>
+
+## 6. Recall
+Q: What does a data ownership matrix list?
+A: Each object with its owner, consumers and sync or change rule.
+
+Q: Why have a single owner per data object?
+A: It prevents conflicting copies and unclear accountability.
+
+Q: What does RACI stand for?
+A: Responsible, Accountable, Consulted, Informed.
+
+Q: What links modules besides master data?
+A: Business events that trigger documents and postings in other modules."
+1,MODULE,Phase 4 - ERP Implementation Methodology,"How ERP projects are organised, tested, cut over and supported",MUST,,"# Phase 4: ERP Implementation Methodology
+
+Most ERP failures are not technical. They come from unclear scope, weak governance, uncontrolled customisation, poor testing and people who were never trained. This phase covers the project machinery: choosing an approach, governing it, controlling fit-gap and customisation, testing, cutover and change management.
+
+```mermaid
+flowchart LR
+    A[""Approach""] --> B[""Governance""]
+    B --> C[""Fit-gap and design""]
+    C --> D[""Build and test""]
+    D --> E[""Cutover and go-live""]
+    E --> F[""Hypercare and support""]
+```
+
+**Prerequisites:** Phases 1 to 3."
+2,MODULE,Approach and governance,Choosing a method and organising the team,MUST,,"# Approach and governance
+
+**Shared analogy: building a hospital.** You need a blueprint, a builder, an inspector, a budget, and a plan for opening day. Opening without training the nurses is a disaster even if the building is perfect.
+
+Topics: methodology choice and governance and roles."
+3,TOPIC,Implementation Methodologies,"Waterfall, agile, hybrid and vendor-specific approaches",MUST,FALSE,"# Implementation Methodologies
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Building a bridge uses a full blueprint first (waterfall). Building an app grows through short experiments (agile). An ERP is like building a bridge while the city keeps driving over it, so most real projects mix both.
+
+## 2. How It Works
+| Approach | Idea | Strength | Weakness |
+|---|---|---|---|
+| Waterfall | Phases in order: plan, design, build, test, deploy | Clear milestones, contracts, audit | Late discovery of misfit |
+| Agile | Short sprints with working increments | Early feedback | Hard to manage fixed-price and cross-module dependencies |
+| Hybrid | Fixed overall phases; agile for build and configure | Balance | Needs discipline |
+| Vendor methods | SAP Activate, Oracle's methods, Microsoft success by design, Odoo implementation guides (verify current names and phases) | Templates, accelerators | Vendor view may omit your context |
+
+**Typical phases** (generic):
+1. **Discover/Prepare**: scope, team, governance, as-is.
+2. **Explore/Design**: to-be processes, fit-gap, solution blueprint.
+3. **Realise/Build**: configuration, extensions, integration, migration.
+4. **Test**: unit, integration, UAT, performance.
+5. **Deploy**: cutover, go-live.
+6. **Run**: hypercare, support, optimisation.
+
+**Rollout strategies:**
+
+| Strategy | Description | Risk |
+|---|---|---|
+| Big bang | All entities and modules at once | High risk, one disruption |
+| Phased by module | Finance first, then supply chain | Interfaces to legacy needed |
+| Phased by entity or site | Pilot site, then others | Longer, template reuse |
+| Parallel run | Old and new in parallel for a period | Double work, safer |
+
+A **template-and-rollout** approach builds a global template once and deploys it to entities with local variations.
+
+```mermaid
+gantt
+    title Meghna ERP outline (months)
+    dateFormat  YYYY-MM-DD
+    section Preparation
+    Discover and scope     :a1, 2027-01-01, 45d
+    section Design
+    To-be and fit-gap      :a2, after a1, 60d
+    section Build
+    Configure and extend   :a3, after a2, 120d
+    section Test
+    Integration and UAT    :a4, after a3, 60d
+    section Deploy
+    Cutover and go-live    :a5, after a4, 20d
+```
+
+## 3. Worked Example
+Meghna Foods picks a **hybrid, phased rollout**:
+
+- Wave 1 (Month 0 to 9): Finance, Sales, Inventory for Manufacturing Ltd and Distribution Ltd.
+- Wave 2 (Month 9 to 14): Manufacturing and quality, plus Exports Ltd with multi-currency.
+- Wave 3 (Month 14 to 18): HR and payroll.
+
+Reason: finance and stock are the foundation; production needs correct item and BOM data that Wave 1 will clean; payroll is isolated and can wait. Design is done in waves up front (waterfall), configuration uses two-week sprints with demo to key users. Risk: legacy and new systems co-exist for a while, so interfaces for intercompany and consolidation are built twice. The steering committee accepts this cost as the price of lower risk.
+
+## 4. Pitfalls
+- **Big bang because it looks cheaper.** One failure stops all operations; consider phasing.
+- **Pure agile without fixed scope boundaries.** Budget overruns; agree a scope envelope and a change control board.
+- **Copying the vendor's plan without adaptation.** Add your constraints and calendar (festivals, fiscal year-end, import seasons).
+- **Underestimating testing and data time.** These are the most common overruns; reserve at least a third of the schedule.
+- **No pilot.** Learn on a small site first.
+
+## 5. Try It
+1. Choose a rollout strategy for a company with a single site and 40 users. Justify.
+2. List the phases of your last project and map them to the generic phases.
+
+<details><summary>Answer</summary>
+
+1. Big bang can be acceptable with one site and a short window, preceded by a full dress rehearsal. Alternatively phased by module if finance can go first.
+2. Compare with the six generic phases.
+</details>
+
+## 6. Recall
+Q: Name the main ERP rollout strategies.
+A: Big bang, phased by module, phased by entity or site, and parallel run.
+
+Q: What is a hybrid methodology?
+A: A fixed overall phase structure with agile sprints inside the build phase.
+
+Q: Why is a pilot valuable?
+A: It exposes design and data problems at small scale before the main rollout.
+
+Q: Which activities usually cause overruns?
+A: Data migration and testing."
+3,TOPIC,"Project Governance, Roles and the Steering Structure","Who decides, who delivers and how to control scope, risk and change",MUST,FALSE,"# Project Governance, Roles and the Steering Structure
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A ship needs an owner who chooses the destination (steering committee), a captain who runs the day (project manager), navigators who know their waters (process owners), and a rule for changing course (change control). Without them, every crew member steers.
+
+## 2. How It Works
+**Governance layers:**
+
+| Level | Who | Decides |
+|---|---|---|
+| Steering committee | CEO or CFO as sponsor, department heads, vendor executive | Budget, scope baseline, major risks, go-live |
+| Project management office | Project manager, PMO analyst | Plan, status, risks, issues, dependencies |
+| Workstream leads | Finance, supply chain, technical, data, change | Design and delivery per area |
+| Process owners | Business managers | Business decisions on process and policy |
+| Key users | Staff from business | Requirements, test, training of others |
+| Solution architect | You | Overall design coherence, standards, decisions log |
+
+**Artifacts that keep it controlled:**
+- **RAID log**: risks, assumptions, issues, dependencies.
+- **Decision log** with owner, date, rationale (architecture decisions go here as ADRs).
+- **Change control**: request, impact on scope/time/cost, board decision, baseline update.
+- **RACI** across workstreams.
+- **Status reports**: scope, schedule, cost, quality, risk, with traffic lights tied to measurable thresholds.
+
+**Risk scoring** uses:
+
+$$\text{Risk score} = \text{Likelihood} \times \text{Impact}$$
+
+with 1 to 5 scales, giving a score from 1 to 25. Anything at or above an agreed threshold (e.g. 15) goes to the steering committee.
+
+**Vendor management.** Define deliverables, acceptance criteria, payment milestones tied to accepted outputs (not elapsed time), and an exit clause. Include named key personnel in the contract.
+
+```mermaid
+flowchart TB
+    SC[""Steering committee""] --> PM[""Project manager and PMO""]
+    PM --> WS1[""Finance workstream""]
+    PM --> WS2[""Supply chain workstream""]
+    PM --> WS3[""Technical and data workstream""]
+    PM --> WS4[""Change and training workstream""]
+    ARCH[""Solution architect""] --- PM
+```
+
+## 3. Worked Example
+Risk register excerpt for Meghna Foods:
+
+| ID | Risk | L | I | Score | Response |
+|---|---|---|---|---|---|
+| R1 | Item master has duplicates | 5 | 4 | 20 | Start cleansing now, assign data owner |
+| R2 | Key users too busy | 4 | 4 | 16 | Backfill, 50 percent release written in plan |
+| R3 | Bank integration delays | 3 | 3 | 9 | Early bank workshop |
+| R4 | Tax rule change | 2 | 4 | 8 | Monitor, config tables |
+
+R1 and R2 exceed the threshold of 15 and go to the steering committee. Change request CR-07 (""add WhatsApp order intake"") is assessed: 40 days effort, delays Wave 1 by three weeks. The board rejects it for Wave 1 and logs it for Wave 2.
+
+## 4. Pitfalls
+- **Sponsor in name only.** The executive must remove blockers; schedule monthly steering.
+- **Key users part-time with no relief.** The project starves; protect their time in writing.
+- **Unwritten decisions.** Memories fade; log every design decision.
+- **Payment by time, not outcome.** The vendor has no incentive to finish; pay on accepted milestones.
+- **Status always green.** Define objective thresholds for amber and red.
+
+## 5. Try It
+Score a risk with likelihood 4 and impact 5. Under a threshold of 15, who sees it?
+
+<details><summary>Answer</summary>
+
+Score 20; it goes to the steering committee.
+</details>
+
+## 6. Recall
+Q: What does a RAID log contain?
+A: Risks, assumptions, issues and dependencies.
+
+Q: What is the purpose of change control?
+A: To assess and approve scope changes against time, cost and risk before they enter the baseline.
+
+Q: Who owns business decisions on process design?
+A: Process owners from the business, not the vendor or IT.
+
+Q: How is a risk score computed?
+A: Likelihood multiplied by impact."
+2,MODULE,Design control and quality,"Fit-gap, customisation policy, testing and cutover",MUST,,"# Design control and quality
+
+**Shared analogy: renovating a rented flat.** Moving a wall (customisation) needs the landlord's approval and may be undone at your cost; repainting (configuration) is fine. Test the plumbing before moving in, and plan moving day.
+
+Topics here: fit-gap and customisation policy, testing strategy, cutover and go-live, change management and hypercare."
+3,TOPIC,Fit-Gap and Customisation Policy,"Deciding configure, extend or change the process",MUST,FALSE,"# Fit-Gap and Customisation Policy
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Buying a ready-made suit and altering the sleeve length is cheap. Rebuilding the shoulders costs a fortune and may not survive washing. Fit-gap asks: does the ERP fit the process as is? If not, can a setting fix it, can a small extension fix it, or should the business change its habit?
+
+## 2. How It Works
+Every requirement gets a classification:
+
+| Class | Meaning | Cost and risk |
+|---|---|---|
+| Standard | Works out of the box | Lowest |
+| Configure | Settings, rules, fields | Low |
+| Extend | Add-on module or low-code extension that does not touch the core | Medium |
+| Customise | Change core logic | High, blocks upgrades |
+| Process change | Business adapts to the system | Change management cost |
+| Out of scope | Not doing | None |
+
+**Decision rules** (a policy the steering committee signs):
+1. Prefer standard. Ask ""why do we do it this way?"" three times.
+2. Configure before extending; extend before customising.
+3. Customisation needs business case: benefit, effort, upgrade cost, owner.
+4. Every custom item has a spec, tests, documentation and a named maintainer.
+5. Regulatory requirements are always honoured, whatever the cost.
+
+**Scoring** a gap: value to business (1 to 5), frequency, regulatory flag, effort. A simple filter: accept if (value x frequency) is high and effort is low, challenge otherwise. For more depth see the Business Analysis plan.
+
+**Cost over life:** a custom feature costs not only the build but every upgrade. As a rule of thumb, plan annual maintenance of 15 to 25 percent of build effort (a planning heuristic, not a measured constant).
+
+```mermaid
+flowchart TD
+    G[""Gap identified""] --> Q1{""Standard feature or setting?""}
+    Q1 -- ""Yes"" --> CF[""Configure""]
+    Q1 -- ""No"" --> Q2{""Regulatory or high value?""}
+    Q2 -- ""No"" --> PC[""Change the process""]
+    Q2 -- ""Yes"" --> Q3{""Extension possible?""}
+    Q3 -- ""Yes"" --> EX[""Extend without touching core""]
+    Q3 -- ""No"" --> CU[""Customise with approval""]
+```
+
+## 3. Worked Example
+Fit-gap sample for Meghna Foods:
+
+| Req | Description | Class | Decision |
+|---|---|---|---|
+| F01 | Sales order by customer segment price | Standard | Price lists |
+| F02 | Discount approval above 5 percent | Configure | Approval rule |
+| F03 | Mushak VAT form output | Extend (regulatory) | Local module |
+| F04 | Orders taken on WhatsApp | Process change | Field app only |
+| F05 | Custom pallet label with shelf-life colour | Extend | Report template |
+| F06 | Change inventory valuation logic | Customise | Rejected |
+
+Result: of 6 items: 1 standard, 1 configure, 2 extend, 1 process change, 1 rejected. F03 is estimated at 15 days; future maintenance at 20 percent, i.e. 3 days per year.
+
+## 4. Pitfalls
+- **""The old system did it"" as justification.** Challenge the reason, not just the feature.
+- **Customising reports and workflows in the core code.** Prefer extension points.
+- **No owner for custom code.** It rots; assign maintainers.
+- **Ignoring upgrade tests.** Reserve effort for regression after every upgrade.
+- **Gold-plating at design workshops.** Time-box and prioritise.
+
+## 5. Try It
+Classify: ""print Bangla invoice text"", ""approval of purchase orders above BDT 1 million"", ""new costing method"".
+
+<details><summary>Answer</summary>
+
+Bangla text: configure or extend (language and report template); PO approval: configure; new costing method: customise or reject unless regulatory.
+</details>
+
+## 6. Recall
+Q: What is the preferred order of resolving a gap?
+A: Standard, configure, extend, customise; or change the process.
+
+Q: Why is customising the core costly over time?
+A: Every upgrade must re-test and re-merge the custom changes.
+
+Q: Who must approve customisations?
+A: The steering committee or change board, with a business case.
+
+Q: Which requirements ignore cost rules?
+A: Regulatory requirements that must be met."
+3,TOPIC,Testing Strategy and Quality Gates,"Unit, integration, performance and user acceptance testing for ERP",MUST,FALSE,"# Testing Strategy and Quality Gates
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Before an airline carries passengers, it tests the engine alone, the plane with all systems, a full-load flight, and finally with a test crew. ERP testing has the same ladder, from small parts to the whole business day.
+
+## 2. How It Works
+| Test level | Scope | Who | Data |
+|---|---|---|---|
+| Unit | One configuration or extension | Consultant, developer | Small sets |
+| Integration (SIT) | End-to-end cycle across modules and interfaces | Test team plus key users | Realistic master data |
+| Performance | Peak load, batch runs, reports | Technical team | Volume-scaled |
+| Security | Roles, SoD, penetration | Security | Test accounts |
+| Data migration test | Load, reconcile | Data team | Production-like |
+| UAT | Real business scenarios | Business users | Migrated data |
+| Regression | Re-run after change | Automated | Stable set |
+
+**Test design:** derive scenarios from the L2 process models (one test per path, including exceptions); each has steps, expected result, data prerequisites and pass criteria. Use traceability: requirement to scenario to defect.
+
+**Quality gates** before moving on: e.g. 100 percent of critical scenarios executed, no open critical or high defects, migration reconciliation signed off, performance targets met.
+
+**Defect management:** severity (critical, high, medium, low), priority, owner, status. A triage meeting daily during SIT and UAT.
+
+**Automation** pays off for regression of stable flows (order to cash), using API tests or UI tools; do not automate unstable screens.
+
+$$\text{Defect density} = \frac{\text{defects found}}{\text{scenarios executed}}$$
+
+Track it per module to see where to look harder.
+
+```mermaid
+flowchart LR
+    U[""Unit""] --> S[""Integration SIT""]
+    S --> P[""Performance and security""]
+    P --> M[""Migration test""]
+    M --> UAT[""UAT""]
+    UAT --> GO[""Go-live decision""]
+```
+
+## 3. Worked Example
+SIT results for Meghna Wave 1 (week 3):
+
+| Module | Scenarios | Executed | Passed | Defects open (critical/high) |
+|---|---|---|---|---|
+| Sales | 40 | 40 | 36 | 0 / 2 |
+| Inventory | 35 | 30 | 25 | 1 / 3 |
+| Finance | 50 | 45 | 43 | 0 / 1 |
+
+Executed 115 of 125 = 92 percent; passed 104 of 115 = 90.4 percent. The gate requires 100 percent execution and zero critical or high defects; the project is not ready. Inventory shows the highest defect pressure: 4 of 30 executed scenarios have open serious defects. The team adds a week for fixes and reruns inventory regression.
+
+## 4. Pitfalls
+- **Testing with clean fake data.** Real data exposes real problems; migrate a production-like set.
+- **UAT as training.** Users should test, trained beforehand; do not discover the system during UAT.
+- **No exception scenarios.** Returns and cancellations hide bugs.
+- **Passing a gate under pressure.** Define gates in advance and have the steering committee own exceptions.
+- **No performance test.** The first month-end becomes the load test; simulate it.
+
+## 5. Try It
+Design three UAT scenarios for goods receipt with partial delivery.
+
+<details><summary>Answer</summary>
+
+1) Full receipt; 2) partial receipt then second receipt closes PO; 3) over-delivery beyond tolerance blocked. Each with expected stock and ledger result.
+</details>
+
+## 6. Recall
+Q: What is SIT?
+A: System integration testing: end-to-end processes across modules and interfaces.
+
+Q: Where do test scenarios come from?
+A: From the to-be process models, including exception paths.
+
+Q: What is a quality gate?
+A: A pre-agreed condition that must be met before moving to the next phase.
+
+Q: Why test performance before go-live?
+A: To avoid discovering capacity limits during real month-end processing."
+3,TOPIC,Cutover and Go-Live Planning,"The runbook, dress rehearsals and the go or no-go decision",MUST,FALSE,"# Cutover and Go-Live Planning
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Moving a restaurant to a new building overnight requires a minute-by-minute checklist: who packs the knives, who turns off the gas, when the cooks arrive. Cutover is the same with data and systems.
+
+## 2. How It Works
+**Cutover plan (runbook)** lists every task with owner, start time, duration, dependency and rollback point. Typical content:
+
+1. Freeze legacy transactions at a defined time.
+2. Extract final data; load master data and open items.
+3. Reconcile (balances, stock counts, open orders).
+4. Configure live settings (users, interfaces, bank connections).
+5. Smoke test with key users.
+6. Go or no-go decision.
+7. Open the system; communicate.
+
+**Dress rehearsals.** At least two full rehearsals with timings. The second must run within the planned window. Capture lessons, then adjust the runbook.
+
+**Go/no-go criteria:** test gates passed, data reconciled, users trained, support ready, backup and rollback tested, steering approval.
+
+**Rollback plan** defines the point of no return and the steps to revert.
+
+**Timing:** choose a window with low activity, away from fiscal year-end and festival peaks (for example Eid holidays; plan around local calendar). Stock counts are done just before freeze, and opening balances in the ERP are the counted values.
+
+**Legacy retention:** keep a read-only archive for audit and tax periods (verify retention requirements with the tax adviser).
+
+```mermaid
+sequenceDiagram
+    participant L as Legacy system
+    participant D as Data team
+    participant E as New ERP
+    participant U as Key users
+    L->>D: Freeze and final extract
+    D->>E: Load masters and open items
+    E->>D: Reconciliation report
+    D->>U: Request sign-off
+    U->>E: Smoke tests
+    E-->>U: Go-live approved
+```
+
+## 3. Worked Example
+Cutover plan for Meghna Wave 1, weekend of 3 days:
+
+| Time | Task | Owner | Duration |
+|---|---|---|---|
+| Fri 18:00 | Freeze sales and purchase in legacy | Operations lead | 1 h |
+| Fri 19:00 | Physical stock count | Warehouse | 8 h |
+| Sat 04:00 | Final extract | Data team | 3 h |
+| Sat 08:00 | Load items, partners, open orders | Data team | 6 h |
+| Sat 18:00 | Trial balance check | Finance | 3 h |
+| Sun 10:00 | Smoke test | Key users | 4 h |
+| Sun 16:00 | Go/no-go | Steering | 1 h |
+
+Total elapsed is about 46 hours, within the 60-hour window. Rehearsal 2 completed in 50 hours, leaving a safety margin of 10 hours. Reconciliation criteria: GL trial balance difference below BDT 1 and stock value difference below 0.1 percent.
+
+## 4. Pitfalls
+- **No rehearsal.** Surprises arrive on the live night; run at least two.
+- **Cutover owned only by IT.** Business tasks (counts, sign-off) need business owners.
+- **No rollback decision point.** Panic leads to bad choices; define the criteria and the time.
+- **Go-live on a Monday morning.** Weekend cutover leaves a day for fixes.
+- **Undocumented manual steps.** Put everything in the runbook.
+
+## 5. Try It
+Add a rollback checkpoint to the runbook above and say what must be true to pass it.
+
+<details><summary>Answer</summary>
+
+Checkpoint Sat 18:00 after trial balance check: continue only if trial balance and stock value match legacy within thresholds; otherwise restore legacy and reopen by Sunday evening.
+</details>
+
+## 6. Recall
+Q: What is a cutover runbook?
+A: A time-ordered checklist of every task, owner, duration and rollback point for moving to the new system.
+
+Q: Why run dress rehearsals?
+A: To measure actual timings and uncover problems before the real event.
+
+Q: What is the point of no return?
+A: The moment after which rolling back is no longer practical.
+
+Q: Which data should be counted before cutover?
+A: Physical stock, to form accurate opening balances."
+3,TOPIC,"Change Management, Training and Hypercare","Preparing people, then supporting them after go-live",MUST,FALSE,"# Change Management, Training and Hypercare
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+A new road is useless if drivers keep taking the old, familiar one. The best ERP fails when people keep their spreadsheets. Change management is the signs, lessons and traffic officers that move people to the new road.
+
+## 2. How It Works
+**Stakeholder analysis** lists groups affected, how they are affected, their influence, and their likely attitude. Typical groups: finance, warehouse, sales, production, senior management.
+
+**Change plan:**
+- **Communication**: why, what changes, when, who to ask. Repeated through different channels.
+- **Sponsorship**: visible executive support; no parallel spreadsheets after go-live.
+- **Champions**: key users in each department who coach colleagues.
+- **Training**: role-based, scenario-based, using the training environment with realistic data. Short sessions plus quick guides in Bangla and English where needed.
+- **Readiness assessment**: survey and practical check before go-live.
+
+**Resistance patterns:** fear of job loss, extra work in the short term, loss of status or shortcuts. Address with honest communication and ""what is in it for me"".
+
+**Hypercare** is the stabilisation period after go-live (typically 4 to 8 weeks; verify against contract). It includes on-site floor support, a fast-track defect process, daily stand-up, a command centre, and key-user rounds. Exit criteria: ticket volumes decline, no critical defects, first month-end closed.
+
+**Handover to support:** define support tiers (L1 service desk, L2 functional, L3 technical/vendor), SLAs, knowledge base and change process for the run state.
+
+**Adoption KPIs:** percentage of orders created in the system, spreadsheet usage, ticket counts, training completion, user satisfaction.
+
+```mermaid
+journey
+    title Warehouse clerk experience
+    section Before go-live
+      Hear about the project: 2: Clerk
+      Attend training: 4: Clerk
+    section Go-live week
+      First scan with floor support: 3: Clerk
+      Struggle with exceptions: 2: Clerk
+    section After hypercare
+      Fast daily routine: 5: Clerk
+```
+
+## 3. Worked Example
+Training plan for Meghna Wave 1, 320 users:
+
+| Role group | Users | Course length | Sessions of 20 |
+|---|---|---|---|
+| Sales and order desk | 60 | 1 day | 3 |
+| Warehouse | 90 | 1 day | 5 |
+| Finance | 40 | 2 days | 2 |
+| Managers | 30 | Half day | 2 |
+| Others and read-only | 100 | Quick guide | 0 |
+
+Sessions: 12 for 220 trained users in classroom. Training completion target: 95 percent before go-live; access to production is granted only after a pass in the scenario exercise. Hypercare runs 6 weeks: daily stand-up first two weeks, then three times a week. Ticket forecast: 300 in week 1 falling to under 50 by week 6; if week 4 stays above 150, hypercare extends.
+
+## 4. Pitfalls
+- **Training too early.** Skills decay; train 2 to 4 weeks before go-live with refreshers.
+- **Generic training.** People need their own scenarios, not screen tours.
+- **Ending support abruptly.** Taper hypercare using exit criteria.
+- **Letting shadow spreadsheets continue.** They mask adoption problems; remove access or authority.
+- **No feedback loop.** Collect issues and fix the top five quickly to build trust.
+
+## 5. Try It
+Draft three exit criteria for hypercare.
+
+<details><summary>Answer</summary>
+
+Example: no open critical defects for 2 weeks; daily ticket volume below target; first month-end close completed on schedule.
+</details>
+
+## 6. Recall
+Q: What is hypercare?
+A: An intensive support period after go-live until the system and users are stable.
+
+Q: Why use champions?
+A: They coach peers locally and give fast feedback to the project.
+
+Q: Which metric shows adoption?
+A: Share of transactions created in the ERP rather than in side spreadsheets.
+
+Q: When should training happen relative to go-live?
+A: A few weeks before, with refreshers close to the date."
+1,MODULE,Phase 5 - Data Migration and Master Data Governance,Moving legacy data safely and keeping master data clean afterwards,MUST,,"# Phase 5: Data Migration and Master Data Governance
+
+Bad data is the most common reason an ERP go-live hurts. Duplicate customers, inconsistent units and wrong opening balances do not show up in demos, but they ruin the first month-end. This phase covers the migration strategy, the mapping and cleansing work, reconciliation, and the governance that keeps master data healthy after go-live.
+
+```mermaid
+flowchart LR
+    S[""Strategy and scope""] --> M[""Mapping and cleansing""]
+    M --> L[""Load and reconcile""]
+    L --> G[""Master data governance""]
+```
+
+**Prerequisites:** Phases 1 to 4."
+2,MODULE,Migration,"Strategy, mapping, cleansing and reconciliation",MUST,,"# Migration
+
+**Shared analogy: moving house.** You decide what to take, throw away old junk, label boxes by room, load the truck in order, and check on arrival that nothing is missing or broken. Moving junk costs the same as moving treasure, so sort first.
+
+This section follows that order."
+3,TOPIC,Data Migration Strategy and Scope,"What to migrate, how much history, which approach",MUST,FALSE,"# Data Migration Strategy and Scope
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+When moving house you do not carry ten years of old receipts into the new flat. You keep what you need to live and what the law requires, and archive the rest. Migration strategy decides what comes, what stays in the archive, and how it travels.
+
+## 2. How It Works
+**Data categories:**
+
+| Category | Examples | Typical rule |
+|---|---|---|
+| Master data | Customers, vendors, items, BOMs, chart of accounts, employees | Migrate cleansed, all active |
+| Open transactions | Open sales and purchase orders, open invoices, stock | Migrate as opening balances |
+| Balances | GL balances, asset values | Migrate as trial balance by period |
+| Historical transactions | Closed invoices, old orders | Usually archive, not migrate |
+| Documents | Contracts, attachments | Case by case |
+
+**Approaches:**
+- **Big bang load** at cutover; simple but needs rehearsal.
+- **Incremental / phased** by entity or module; more complex interfaces.
+- **Trickle (continuous sync)** for coexistence periods.
+
+**ETL pipeline** for migration: extract from legacy, transform (cleanse, map, convert), load via ERP import APIs (not direct database writes, to keep validations). Use staging tables.
+
+**History decision.** Typical: current year plus prior year summarised for comparison, older in a read-only archive. Keep history only where reports or compliance need it. Check statutory retention periods with your adviser (verify).
+
+**Migration team:** data owner (business), data lead, ETL developers, reconciliation owner, auditors for balances.
+
+**Mock loads:** at least three full-volume loads (mock 1, mock 2, dress rehearsal) with measured timing and error rates; each load improves rules.
+
+**Effort estimation:** count objects x complexity; allow time for cleansing, which usually exceeds the loading itself.
+
+```mermaid
+flowchart LR
+    LEG[""Legacy: Tally, Excel, old ERP""] --> EXT[""Extract""]
+    EXT --> STG[(""Staging tables"")]
+    STG --> TRN[""Transform and cleanse""]
+    TRN --> VAL[""Validate""]
+    VAL --> LOAD[""Load via ERP API""]
+    LOAD --> NEW[""New ERP""]
+    VAL -. ""errors"" .-> FIX[""Fix list for data owners""]
+```
+
+## 3. Worked Example
+Meghna Foods migration scope:
+
+| Object | Source | Volume | Approach |
+|---|---|---|---|
+| Customers | Tally and Excel | 4,200 | Cleanse, load |
+| Vendors | Tally | 900 | Cleanse, load |
+| Items | Excel | 3,100 | Cleanse, restructure categories |
+| BOMs | Excel | 420 | Rebuild with production |
+| Open sales orders | Legacy | 350 | Load as open |
+| Stock | Physical count | 3,100 lines | Opening balance by batch |
+| GL balances | Tally | 3 trial balances | Load at period end |
+| Closed invoices older than current year | Tally | 180,000 | Archive |
+
+Mock load results: Mock 1 error rate 18 percent; mock 2 6 percent; dress rehearsal 0.8 percent (below the 1 percent target). Load time shrinks from 14 hours to 5 hours by batching and disabling email notifications.
+
+## 4. Pitfalls
+- **Migrating everything.** It costs money and reproduces junk; archive history.
+- **Loading directly into database tables.** Bypasses validation; use APIs or import tools.
+- **Starting migration late.** Cleansing needs business time; start at design.
+- **Ignoring data ownership.** IT cannot decide which duplicate is right; assign business data owners.
+- **One mock load only.** Three, with timings.
+
+## 5. Try It
+Classify each as migrate or archive: open purchase orders, closed 2019 invoices, current item list, customer credit limits.
+
+<details><summary>Answer</summary>
+
+Migrate: open POs, item list, credit limits. Archive: closed 2019 invoices.
+</details>
+
+## 6. Recall
+Q: Why not migrate all historical transactions?
+A: It is costly, brings errors and is rarely needed; archive instead and keep balances.
+
+Q: Why load through ERP APIs instead of direct DB writes?
+A: To apply business validations and keep data consistent.
+
+Q: How many mock loads are advisable?
+A: At least three, including a dress rehearsal.
+
+Q: Who decides which duplicate record survives?
+A: The business data owner."
+3,TOPIC,"Mapping, Cleansing and Transformation",Rules for turning legacy records into valid ERP records,MUST,FALSE,"# Mapping, Cleansing and Transformation
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Imagine translating handwritten address books from three people into one phone directory. You decide how to write names, merge the same person written twice, and fix typos. That is mapping and cleansing.
+
+## 2. How It Works
+**Field mapping spreadsheet** per object: source field, target field, transformation rule, mandatory flag, default, validation, owner. This document is a contract between business and the migration team.
+
+**Cleansing activities:**
+1. **Profiling**: counts of nulls, formats, distinct values, outliers.
+2. **Standardising**: case, spacing, phone formats, address structure, units of measure.
+3. **Deduplicating**: exact keys (tax ID, phone) and fuzzy name matching with human review.
+4. **Enriching**: add missing fields (tax category, payment term).
+5. **Validating**: required fields, reference integrity, allowed values.
+6. **Mapping codes**: legacy codes to ERP codes (cross-reference table kept after go-live).
+
+**Transformation examples:** split a single address line into street, city, district; convert ""ctn"" and ""carton"" to one unit of measure; map 14 legacy customer groups to 6.
+
+**Keep the legacy ID** in the new record as an external reference, to trace and reconcile.
+
+**Quality metrics:** completeness (percent of mandatory fields filled), uniqueness (duplicate rate), validity (percent matching rules), consistency (cross-field).
+
+$$\text{Completeness} = \frac{\text{records with all mandatory fields}}{\text{total records}} \times 100$$
+
+## 3. Worked Example
+Duplicate detection on phone numbers after normalising, using Python. Output below is from running the code.
+
+```python
+import re
+
+rows = [
+    (1, ""Shwapno Superstore Ltd."", ""01711-000111""),
+    (2, ""SHWAPNO SUPER STORE LTD"", ""8801711000111""),
+    (3, ""Agora Retail"", ""01819222333""),
+    (4, ""Meena Bazar"", ""01555444333""),
+]
+
+def norm_phone(p):
+    d = re.sub(r""\D"", """", p)
+    if d.startswith(""880""):
+        d = d[2:]          # +880 country code to local 01...
+    return d
+
+groups = {}
+for rid, name, phone in rows:
+    groups.setdefault(norm_phone(phone), []).append(rid)
+
+for key, ids in groups.items():
+    print(key, ids, ""DUPLICATE"" if len(ids) > 1 else ""ok"")
+```
+
+Output:
+
+```
+01711000111 [1, 2] DUPLICATE
+01819222333 [3] ok
+01555444333 [4] ok
+```
+
+Records 1 and 2 are the same customer written differently; the data owner merges them, keeps the cleaner name and records both legacy IDs. For a file of 4,200 customers with 310 flagged groups, review takes a day of the sales admin's time.
+
+## 4. Pitfalls
+- **Automatic merging without review.** Different branches of the same chain can share a phone; review fuzzy matches.
+- **Losing legacy IDs.** Reconciliation and user queries become impossible; keep the cross-reference.
+- **Cleansing in the legacy system only.** Fine, but track it in the mapping so the process is repeatable.
+- **Defaulting missing mandatory values to junk** (""N/A""). Reports are polluted; set a real default or fix the source.
+- **Mixed units of measure.** Normalise before loading stock.
+
+## 5. Try It
+Write a rule that maps legacy units (""ctn"", ""carton"", ""CTN."") to one standard value.
+
+<details><summary>Answer</summary>
+
+Lowercase, strip punctuation and spaces, then map in a dictionary: {""ctn"": ""carton"", ""carton"": ""carton""}.
+</details>
+
+## 6. Recall
+Q: What does a field mapping specification contain?
+A: Source field, target field, transformation rule, mandatory flag, default and validation for each field.
+
+Q: Why keep the legacy ID in the new record?
+A: To trace, reconcile and answer user questions after migration.
+
+Q: Name three cleansing activities.
+A: Standardising, deduplicating and enriching (also profiling and validating).
+
+Q: How is completeness computed?
+A: Records with all mandatory fields divided by total records, as a percentage."
+3,TOPIC,"Reconciliation, Validation and Opening Balances",Proving that migrated data equals the source,MUST,FALSE,"# Reconciliation, Validation and Opening Balances
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+After the moving truck leaves, you count boxes on both sides. Reconciliation is the same: counts and values must agree between legacy and ERP, and a person must sign that they do.
+
+## 2. How It Works
+**Reconciliation layers:**
+
+| Layer | Check | Example |
+|---|---|---|
+| Record count | Source rows = loaded rows + rejected rows | 4,200 = 4,171 + 29 |
+| Field validity | Mandatory and format rules pass | Tax ID format |
+| Value totals | Sums match (stock value, open receivables) | Total receivables |
+| Financial balances | Trial balance debits = credits, by account | GL accounts |
+| Business sampling | Users verify sample records and documents | 20 customers check |
+| Process test | Run key transactions on migrated data | Create invoice for migrated customer |
+
+**Opening balance design:**
+- GL: trial balance per entity at cutover date by account (mapped to new chart).
+- Receivables and payables: open items with original document date, due date and currency (so ageing and FX revaluation work).
+- Inventory: quantity and value by item, location and batch, reconciled to the GL inventory account.
+- Fixed assets: cost, accumulated depreciation, remaining life.
+- Use a **conversion clearing account** that nets to zero after all loads; a non-zero balance shows an error.
+
+**Sign-off**: data owners and finance sign reconciliation reports; auditors may review. Keep evidence.
+
+**Rejects handling**: rejected records go to an error list with reason codes; fix at source or in rules; reload.
+
+```mermaid
+flowchart TD
+    A[""Load complete""] --> B{""Counts match?""}
+    B -- ""No"" --> X[""Investigate rejects""]
+    B -- ""Yes"" --> C{""Totals match?""}
+    C -- ""No"" --> X
+    C -- ""Yes"" --> D{""Business sample OK?""}
+    D -- ""No"" --> X
+    D -- ""Yes"" --> E[""Sign-off""]
+```
+
+## 3. Worked Example
+A reconciliation script comparing legacy and ERP balances per account (Python, run output shown):
+
+```python
+legacy = {""1100"": 5000000.00, ""1200"": 3200000.50, ""2100"": -4100000.00}
+erp    = {""1100"": 5000000.00, ""1200"": 3200000.00, ""2100"": -4100000.00}
+for k in legacy:
+    d = round(erp[k] - legacy[k], 2)
+    print(k, ""OK"" if d == 0 else f""DIFF {d}"")
+```
+
+```
+1100 OK
+1200 DIFF -0.5
+2100 OK
+```
+
+The BDT 0.50 difference on account 1200 comes from rounding of a unit price during import (the ERP rounded to whole taka). Fix: set the price precision to 2 decimals and reload the affected items, then re-run. Finally the conversion clearing account balance must be 0.00 before sign-off.
+
+## 4. Pitfalls
+- **Reconciling counts only.** Counts can match while values are wrong; reconcile values too.
+- **Opening balances without open-item detail.** Ageing and dunning will not work; load open items.
+- **Skipping the conversion clearing account.** Hidden imbalances persist.
+- **Signing off by the migration team alone.** Business must own sign-off.
+- **Rounding differences ignored.** Small differences hide systematic errors; investigate.
+
+## 5. Try It
+Legacy receivables 12,450,000; ERP receivables 12,435,000 after load. Name two likely causes.
+
+<details><summary>Answer</summary>
+
+Rejected invoices not reloaded, or credit notes loaded as positive; compare by customer to find the 15,000.
+</details>
+
+## 6. Recall
+Q: What is a conversion clearing account for?
+A: Absorbs the opposite side of opening-balance entries so a non-zero balance reveals errors.
+
+Q: Why load open items rather than totals for receivables?
+A: So ageing, reminders and FX revaluation work on actual documents.
+
+Q: Name three reconciliation layers.
+A: Record counts, value totals and business sampling (also validity and process tests).
+
+Q: Who signs off migrated data?
+A: Business data owners and finance, not only the migration team."
+2,MODULE,Master data governance,Keeping data clean after go-live,MUST,,"# Master data governance
+
+**Shared analogy: a library.** The library does not simply collect books; it has a catalogue, rules for new entries, a librarian per section, and a way to retire damaged copies. Master data needs the same discipline or the clean migration decays within months."
+3,TOPIC,Master Data Governance Operating Model,"Roles, policies, workflows and quality metrics for ongoing data health",MUST,FALSE,"# Master Data Governance Operating Model
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Every neighbourhood has a rubbish collection schedule, someone who answers complaints and rules about what you may leave on the street. Without them the street fills up. Master data governance is that service for data.
+
+## 2. How It Works
+**Master data domains** at Meghna Foods: customer, vendor, item, BOM and recipe, chart of accounts, employee, asset, price list, bank.
+
+**Roles:**
+
+| Role | Duty |
+|---|---|
+| Data owner | Accountable executive for a domain (e.g. Head of Sales for customers) |
+| Data steward | Daily quality work, approves requests, resolves duplicates |
+| Data custodian (IT) | Systems, access, backups, integration |
+| Data council | Cross-domain decisions, policies, KPI review |
+
+**Policies and standards:** naming rules, mandatory fields, code structures (item code design), lifecycle states (draft, active, blocked, archived), retention.
+
+**Workflow:** request, validate (duplicate check, mandatory fields), approve by steward, create, notify. Sensitive changes (vendor bank account, credit limit) require a second approver and verification by call-back.
+
+**Quality KPIs:** duplicate rate, completeness, timeliness (days to approve a request), validity, error tickets by cause. Publish a monthly scorecard.
+
+**MDM architectural styles:**
+
+| Style | Description | Fit |
+|---|---|---|
+| Registry | Index of IDs across systems, data stays | Light touch |
+| Consolidation | Central hub for analysis, copies | Reporting |
+| Coexistence | Hub and sources both edit and sync | Several systems |
+| Centralised | Hub is the only place to create | Strong control, more effort |
+
+For Meghna, the ERP itself is the master for most domains (centralised in effect); the field-sales app and e-commerce consume data.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> PendingApproval: Submit
+    PendingApproval --> Active: Steward approves
+    PendingApproval --> Draft: Rejected
+    Active --> Blocked: Risk or inactivity
+    Blocked --> Active: Reinstate
+    Blocked --> Archived: Retire
+    Archived --> [*]
+```
+
+## 3. Worked Example
+Governance in action: Vendor ""Dhaka Packaging"" changes its bank account.
+
+1. Procurement clerk submits the change request with a letter.
+2. The system flags the vendor as high risk (bank change) and requires a second approver.
+3. The steward calls the vendor on the number held in the master (not the one in the letter).
+4. Finance manager approves; change is logged.
+5. A report to internal audit lists all bank changes in the month.
+
+Scorecard in month 3: duplicate rate for customers 0.4 percent (target 0.5); item completeness 99.2 percent; average approval time 1.2 days (target 2). Stewards decide to add a mandatory ""shelf life"" field to items because 3 of 8 inventory defects came from its absence.
+
+## 4. Pitfalls
+- **Governance as a project phase.** It must continue after go-live; budget stewards permanently.
+- **Stewards with no authority.** Give them sign-off power and management backing.
+- **Everyone can create master records.** Restrict creation; others request.
+- **No quality metrics.** What is not measured decays; publish a scorecard.
+- **Item codes with meaning that gets out of date.** Prefer short meaningless IDs plus attributes.
+
+## 5. Try It
+Design the approval workflow for creating a new item.
+
+<details><summary>Answer</summary>
+
+Request with category, unit, shelf life, tax class; automatic duplicate check by name and barcode; steward approves; finance confirms accounts via category defaults; the system creates and notifies.
+</details>
+
+## 6. Recall
+Q: Data owner versus data steward?
+A: The owner is the accountable executive for a domain; the steward does day-to-day quality work.
+
+Q: Name three master data quality KPIs.
+A: Duplicate rate, completeness and approval timeliness.
+
+Q: Why use call-back verification for bank changes?
+A: To stop fraudulent change requests by confirming through a known contact.
+
+Q: What is the registry MDM style?
+A: An index linking records across systems without moving the data."
+1,MODULE,Phase 6 - Enterprise Integration Patterns,"How the ERP talks to banks, apps, partners and other systems reliably",MUST,,"# Phase 6: Enterprise Integration Patterns
+
+No ERP lives alone. Meghna Foods has a field-sales Android app, bank portals, a biometric attendance device, an e-commerce shop, the tax authority's portal, and customs documents for exports. Each connection can fail, duplicate messages or drift out of sync. Integration architecture is the discipline of making those connections predictable.
+
+```mermaid
+flowchart LR
+    A[""Integration styles""] --> B[""Sync and async""]
+    B --> C[""Platforms and APIs""]
+    C --> D[""Events and outbox""]
+    D --> E[""Reliability and monitoring""]
+```
+
+**Prerequisites:** Phases 1 to 3. Basic knowledge of REST and message queues helps."
+2,MODULE,Styles and platforms,Four basic ways to connect systems and the tools that carry them,MUST,,"# Styles and platforms
+
+**Shared analogy: ways to send a message across a city.** You can leave a parcel at a depot for later pickup (file transfer), phone someone and wait for the answer (synchronous call), post a letter and carry on (messaging), or put up a notice board everyone can read (shared database). Each fits different needs."
+3,TOPIC,Integration Styles and Classic Patterns,"File transfer, shared database, remote call and messaging; core enterprise integration patterns",MUST,FALSE,"# Integration Styles and Classic Patterns
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Four ways for two shops to coordinate: swap order books at the end of the day (file), read the same notice board (shared database), phone each other (remote call), or drop notes in each other's letterbox (messaging). The patterns describe which to use when, and what to do when a letter goes missing.
+
+## 2. How It Works
+**The four styles:**
+
+| Style | How | Good for | Risk |
+|---|---|---|---|
+| File transfer | CSV, XML or JSON files exchanged on schedule | Banks, batch, legacy | Latency, format drift, partial files |
+| Shared database | Systems read and write the same tables | Very tight coupling | Breaks encapsulation, locks, upgrades |
+| Remote procedure / API | Call a function or REST endpoint | Immediate answer, queries | Availability coupling |
+| Messaging | Send messages through a broker or queue | Decoupling, reliability | Operational complexity, ordering |
+
+**Frequently used patterns** (names from the enterprise integration pattern vocabulary):
+- **Message channel and endpoint**: the pipe and the connection points.
+- **Message translator**: converts one format to another (ERP XML to bank file).
+- **Canonical data model**: one common format in the middle, to avoid N times N translations.
+- **Content-based router**: sends a message to different destinations depending on content.
+- **Splitter and aggregator**: break a batch into items and combine replies.
+- **Publish-subscribe**: one producer, many consumers.
+- **Message filter and enricher**: drop or add data.
+- **Dead-letter queue**: where bad messages go for inspection.
+- **Request-reply and correlation ID**: match answers to questions.
+
+**Point-to-point versus hub.** With 6 systems, point-to-point may need up to $\frac{n(n-1)}{2} = 15$ connections; a hub needs 6. This is the main argument for a middleware or integration platform, although it becomes a single point of failure and a team bottleneck if mismanaged.
+
+```mermaid
+flowchart LR
+    A[""Field-sales app""] --> H[""Integration hub""]
+    B[""E-commerce""] --> H
+    C[""Banks""] --> H
+    D[""Attendance device""] --> H
+    H --> ERP[""ERP""]
+    H --> TAX[""Tax portal""]
+```
+
+## 3. Worked Example
+Meghna Foods interface inventory with the chosen style:
+
+| Interface | Direction | Style | Reason |
+|---|---|---|---|
+| Field-sales orders | App to ERP | API with queue on app side | Offline capture, retry |
+| Bank statements | Bank to ERP | File (MT940 or CSV; verify formats) | Bank supports files |
+| Salary payments | ERP to bank | File | Bank requires file |
+| Attendance | Device to HR | File or API each hour | Device limitation |
+| E-commerce stock | ERP to shop | API / messaging | Near real-time |
+| Tax return data | ERP to portal | File upload or API (verify portal support) | Government interface |
+
+Count for a hub design: 6 external systems, 6 connections to the hub, against up to 15 point-to-point pairs. For six systems the hub requires 6 adapters; with eight systems, 8 versus 28.
+
+## 4. Pitfalls
+- **Shared database integration.** Hidden coupling; use APIs or messages.
+- **Everything real-time.** Real-time costs more; use batch where hours of delay are acceptable.
+- **No canonical model.** Each translation is custom; define core business objects.
+- **Ignoring the receiving system's availability.** Use queues so the sender continues.
+- **Interfaces without an owner.** Assign a business and a technical owner per interface.
+
+## 5. Try It
+Choose a style for each: daily exchange rates to ERP, payment approval from a mobile app, nightly export to a data warehouse.
+
+<details><summary>Answer</summary>
+
+Rates: API pull on a schedule or file; payment approval: synchronous API; warehouse: file or change-data-capture batch.
+</details>
+
+## 6. Recall
+Q: What are the four classic integration styles?
+A: File transfer, shared database, remote procedure or API, and messaging.
+
+Q: What does a canonical data model avoid?
+A: Many pairwise format translations between systems.
+
+Q: What is a dead-letter queue?
+A: A holding place for messages that could not be processed, for inspection and replay.
+
+Q: How many point-to-point links could 8 systems need?
+A: 8 x 7 / 2 = 28."
+3,TOPIC,Synchronous versus Asynchronous Integration and API Design,"When to wait for an answer, REST, webhooks and versioning",MUST,FALSE,"# Synchronous versus Asynchronous Integration and API Design
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Ordering at a counter and waiting for your coffee is synchronous. Dropping an order in a drive-through box and getting a text when it is ready is asynchronous. The first is simple but blocks you; the second frees you but needs a notification path.
+
+## 2. How It Works
+**Synchronous (request-response):** caller waits. Best for quick queries and user-facing validation (price check, credit check, tax ID validation). Chain of calls multiplies latency and failure risk: if each of 3 services has 99.9 percent availability, the chain has about 99.7 percent.
+
+$$A_{\text{chain}} = \prod_i A_i$$
+
+**Asynchronous:** caller sends a message and continues; the result arrives later by callback, polling or event. Best for long operations (posting thousands of lines), flaky networks and bursts.
+
+| Aspect | Sync | Async |
+|---|---|---|
+| Coupling | Tight in time | Loose in time |
+| Complexity | Low | Higher: ordering, duplicates, status |
+| User feedback | Immediate | Later status or notification |
+| Failure | Caller sees error | Retry and dead letters |
+
+**REST API design basics:**
+- Resources as nouns (`/sales-orders/123`), verbs by HTTP method.
+- Idempotency: PUT and DELETE are idempotent; POST needs an idempotency key.
+- Standard status codes (200, 201, 400, 401, 404, 409, 429, 5xx).
+- Pagination, filtering, consistent error body.
+- **Versioning**: `/v1/`, additive changes only within a version, deprecation notice.
+- Authentication: OAuth 2.0 or API keys with scopes, TLS everywhere; rate limits.
+
+**Webhooks** push events to an endpoint; the receiver must verify a signature and respond quickly, then process asynchronously.
+
+**Bulk versus chatty:** one batch call of 500 lines beats 500 calls of one line.
+
+```mermaid
+sequenceDiagram
+    participant App as Field-sales app
+    participant GW as API gateway
+    participant ERP as ERP
+    App->>GW: POST /v1/sales-orders (Idempotency-Key)
+    GW->>ERP: Forward authenticated request
+    ERP-->>GW: 202 Accepted, order id
+    GW-->>App: 202 Accepted
+    ERP-->>App: Webhook: order confirmed
+```
+
+## 3. Worked Example
+Availability of a synchronous chain for order checkout: ERP price (99.9 percent), credit service (99.5 percent), stock service (99.9 percent).
+
+Chain = 0.999 x 0.995 x 0.999 = 0.99301, about 99.3 percent: roughly 5 hours of failure in a month (0.7 percent of 720 hours = 5.04 hours).
+
+Redesign: the app takes the order offline, queues it, and the ERP validates asynchronously. The order confirmation arrives within minutes by webhook; the user is not blocked. Only a quick price lookup remains synchronous, and it uses a cached price list as fallback. Effective availability for order capture becomes that of the app and local queue, with the ERP outage showing only as a delay.
+
+## 4. Pitfalls
+- **Long synchronous calls from a UI.** Timeouts and double-clicks; use async with status.
+- **No idempotency key on POST.** Retries create duplicates; require a key.
+- **Breaking API changes in place.** Version and deprecate with notice.
+- **Trusting webhooks blindly.** Verify signatures and re-fetch if needed.
+- **Exposing the ERP database as an API.** Create a stable API layer, not table access.
+
+## 5. Try It
+Compute the monthly downtime of a chain of two services at 99.5 and 99.8 percent (720-hour month).
+
+<details><summary>Answer</summary>
+
+0.995 x 0.998 = 0.99301; unavailability 0.699 percent x 720 = about 5.03 hours.
+</details>
+
+## 6. Recall
+Q: How do you compute availability of a serial chain?
+A: Multiply the availabilities of each component.
+
+Q: When is asynchronous integration preferable?
+A: Long operations, unreliable networks and bursts where the caller should not wait.
+
+Q: What is an idempotency key for?
+A: Letting the server recognise a retried request and avoid processing it twice.
+
+Q: What should a webhook receiver do first?
+A: Verify the signature and respond quickly, then process asynchronously."
+3,TOPIC,"Integration Platforms: ESB, iPaaS, API Gateway and ETL",Choosing the right tool to carry interfaces,SHOULD,FALSE,"# Integration Platforms: ESB, iPaaS, API Gateway and ETL
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A city has a central post office (ESB), a courier app that works from the cloud (iPaaS), a security gate at the building's entrance (API gateway), and a freight truck for bulk goods (ETL). You choose by what you are shipping.
+
+## 2. How It Works
+| Tool | Purpose | Examples (verify current products) | Fit |
+|---|---|---|---|
+| API gateway | Front door: auth, rate limit, routing, logging | Kong, cloud gateways | Exposing and protecting APIs |
+| ESB / integration server | Central routing, transformation, orchestration | Apache Camel based servers, commercial suites | On-premise, many legacy protocols |
+| iPaaS | Cloud-hosted integration with connectors | Several vendors | Mix of SaaS apps, small team |
+| Message broker | Queues and topics | RabbitMQ, Kafka | Decoupling, events, streaming |
+| ETL/ELT | Bulk data movement and transformation | Airbyte, dbt, SQL jobs | Analytics, migration |
+| Custom code | Direct integration | Spring Boot, Python | Few interfaces, special logic |
+
+**Selection criteria:** number and variety of interfaces, skills available, volume and latency, hosting rules, monitoring needs, cost (licences versus staff), vendor lock-in.
+
+**Architecture guidance:**
+- Keep business logic in the ERP or domain services, not hidden in the middleware.
+- Treat integration flows as code: version control, tests, CI/CD, configuration per environment.
+- Standardise error handling, logging and security across flows.
+- Avoid the ""smart pipe"" anti-pattern in which the ESB becomes a second business system nobody understands.
+
+**Brokers:** queue (one consumer gets each message) versus topic (all subscribers get a copy); message retention and replay (Kafka-style log) versus delete-on-ack (queue-style).
+
+```mermaid
+flowchart TB
+    EXT[""External apps""] --> GW[""API gateway""]
+    GW --> INT[""Integration layer: Camel or code""]
+    INT --> BRK[(""Message broker"")]
+    BRK --> ERP[""ERP""]
+    INT --> ETL[""ETL to warehouse""]
+```
+
+## 3. Worked Example
+Meghna Foods has 8 interfaces, a team of 3 developers who know Java, and no appetite for a large licence.
+
+Decision table:
+
+| Option | Licence | Skills fit | Effort for 8 interfaces | Verdict |
+|---|---|---|---|---|
+| Commercial ESB | High | Low | Medium | Rejected |
+| iPaaS | Subscription | Medium | Low | Candidate if data allowed in cloud |
+| Spring Boot services plus RabbitMQ | None | High | Medium | Chosen |
+
+An API gateway fronts the field-sales and e-commerce APIs. Estimated effort: 8 interfaces x 10 days = 80 days plus 20 days platform setup = 100 days, against 60 days for iPaaS plus recurring subscription. The team accepts higher build effort for lower recurring cost and in-house control.
+
+## 4. Pitfalls
+- **Buying a platform before knowing the interfaces.** Inventory first.
+- **Logic hidden in the bus.** Hard to debug; keep rules in domain code.
+- **No environment strategy for flows.** Test and production endpoints confused; parameterise.
+- **Single point of failure.** Run the platform highly available.
+- **Lock-in blindness.** Check how to export flows.
+
+## 5. Try It
+Pick tools for: nightly sales export to warehouse; real-time stock events to the e-commerce shop; a partner API with rate limits.
+
+<details><summary>Answer</summary>
+
+ETL/ELT job; broker with consumer or webhook; API gateway.
+</details>
+
+## 6. Recall
+Q: What does an API gateway do?
+A: Provides a secured front door with authentication, throttling, routing and logging.
+
+Q: Queue versus topic?
+A: A queue delivers each message to one consumer; a topic delivers a copy to every subscriber.
+
+Q: What is the smart pipe anti-pattern?
+A: Putting business logic in the middleware, making it a hidden second application.
+
+Q: Why treat integration flows as code?
+A: To use version control, tests and automated deployment for them."
+2,MODULE,Reliability,"Events, duplicates, failures and observability",MUST,,"# Reliability
+
+**Shared analogy: a postal service with tracking.** Letters can be lost, delivered twice or arrive out of order. A good service gives each parcel a number, a receipt, and a lost-parcel desk. Reliability patterns do the same for messages."
+3,TOPIC,Event-Driven Integration and the Outbox Pattern,Publishing business events without losing or inventing them,SHOULD,FALSE,"# Event-Driven Integration and the Outbox Pattern
+
+**Level: Advanced | Priority: SHOULD**
+
+## 1. In Simple Words
+A shop rings a bell whenever something notable happens: ""invoice posted!"". Anyone interested listens. The danger: the clerk posts the invoice but faints before ringing the bell, or rings the bell for an invoice that failed. The outbox pattern writes the ""bell to ring"" note in the same transaction as the invoice, so the two never disagree.
+
+## 2. How It Works
+**Events versus commands.** An event states a fact in the past (`InvoicePosted`); a command asks for something (`PostInvoice`). Events allow loosely coupled reactions: reporting, notifications, warehouse updates.
+
+**Event payload choices:**
+- **Thin (notification)**: id and type; consumers call back for details.
+- **Fat (state transfer)**: full data; consumers need not call back but copies may go stale.
+Include event ID, type, timestamp, version and correlation ID.
+
+**The dual-write problem:** updating the database and sending a message are two separate operations. If the second fails, systems diverge.
+
+**Transactional outbox:**
+1. In one database transaction, write the business data and an outbox row.
+2. A relay process reads unsent outbox rows and publishes them to the broker.
+3. After a confirmed publish, mark them sent.
+This gives **at-least-once** delivery; consumers must tolerate duplicates.
+
+**Delivery guarantees:** at-most-once (may lose), at-least-once (may duplicate), exactly-once (practically achieved by at-least-once plus idempotent consumers).
+
+**Ordering:** guaranteed only within a partition or queue; design events so order does not matter, or key by entity.
+
+**Other patterns:** saga for multi-step business transactions across services (with compensating steps), change data capture (CDC) to stream database changes.
+
+```mermaid
+sequenceDiagram
+    participant S as Service
+    participant DB as Database
+    participant R as Relay
+    participant B as Broker
+    S->>DB: Insert invoice and outbox row (one transaction)
+    R->>DB: Read unsent rows
+    R->>B: Publish InvoicePosted
+    B-->>R: Ack
+    R->>DB: Mark row sent
+```
+
+## 3. Worked Example
+Minimal runnable outbox demonstration in Python with sqlite (output from an actual run):
+
+```python
+import sqlite3
+db = sqlite3.connect("":memory:"")
+db.executescript(""""""
+CREATE TABLE invoice(id INTEGER PRIMARY KEY, total INTEGER);
+CREATE TABLE outbox(id INTEGER PRIMARY KEY, topic TEXT, payload TEXT, sent INTEGER DEFAULT 0);
+"""""")
+with db:   # one transaction
+    cur = db.execute(""INSERT INTO invoice(total) VALUES (115000)"")
+    db.execute(""INSERT INTO outbox(topic,payload) VALUES (?,?)"",
+               (""invoice.posted"", '{""invoice_id"": %d}' % cur.lastrowid))
+published = []
+for row in db.execute(""SELECT id, topic, payload FROM outbox WHERE sent=0"").fetchall():
+    published.append((row[1], row[2]))        # pretend to publish
+    db.execute(""UPDATE outbox SET sent=1 WHERE id=?"", (row[0],))
+print(published)
+print(db.execute(""SELECT COUNT(*) FROM outbox WHERE sent=0"").fetchone()[0])
+```
+
+```
+[('invoice.posted', '{""invoice_id"": 1}')]
+0
+```
+
+If the relay crashes after publishing but before marking sent, the row is published again next run: a duplicate. That is why the consumer in the next topic must be idempotent. At Meghna, `InvoicePosted` feeds the e-commerce shop (customer statement) and the reporting warehouse.
+
+## 4. Pitfalls
+- **Dual write without outbox.** Silent divergence; use outbox or CDC.
+- **Assuming exactly-once.** Design for duplicates.
+- **Giant events.** Large payloads slow brokers; consider thin events.
+- **Relying on global ordering.** Brokers rarely give it; key by entity.
+- **No schema versioning.** Consumers break on change; add version and evolve additively.
+
+## 5. Try It
+Explain what happens if the relay publishes then crashes before marking, and how to make the consumer safe.
+
+<details><summary>Answer</summary>
+
+The event is published again (duplicate). The consumer stores processed event IDs and ignores repeats, or uses naturally idempotent updates.
+</details>
+
+## 6. Recall
+Q: What is the dual-write problem?
+A: Updating a database and sending a message are separate steps, so one can succeed and the other fail, leaving systems inconsistent.
+
+Q: How does the outbox pattern solve it?
+A: It stores the event in the same transaction as the data, and a relay publishes it afterwards.
+
+Q: What delivery guarantee does the outbox give?
+A: At-least-once, so duplicates are possible.
+
+Q: Event versus command?
+A: An event states something that happened; a command requests that something happen."
+3,TOPIC,"Idempotency, Retries and Error Handling",Making interfaces safe to repeat and easy to repair,MUST,FALSE,"# Idempotency, Retries and Error Handling
+
+**Level: Intermediate | Priority: MUST**
+
+## 1. In Simple Words
+Pressing a lift button three times does not call three lifts. The system treats repeated presses as one request. An idempotent interface behaves the same way: receiving the same message twice has the same effect as once.
+
+## 2. How It Works
+**Idempotency techniques:**
+- **Idempotency key / message ID** stored in a processed table with a unique constraint.
+- **Natural idempotence:** ""set stock of item X to 40"" rather than ""reduce by 5"".
+- **Upserts** keyed by external ID.
+- **Version checks:** ignore messages older than the stored version.
+
+**Retry policy:**
+- Retry only **transient** errors (timeout, 503, 429); never retry 400-type validation errors.
+- **Exponential backoff with jitter**: wait 1 s, 2 s, 4 s ... plus random spread to avoid synchronised storms.
+- **Max attempts**, then move to a **dead-letter queue** for human repair.
+- **Circuit breaker**: stop calling a failing service for a while.
+- **Timeouts** on every remote call.
+
+**Error classes and handling:**
+
+| Error | Example | Action |
+|---|---|---|
+| Transient technical | Network timeout | Retry with backoff |
+| Permanent technical | Invalid credentials | Alert, stop |
+| Business validation | Unknown item code | Dead-letter with reason, notify data owner |
+| Poison message | Cannot be parsed | Dead-letter, never retry forever |
+
+**Reprocessing:** an admin screen to inspect, fix and replay dead-lettered messages; audit who replayed what.
+
+**Compensation:** when a multi-step process fails midway, undo with a compensating action (credit note) rather than deleting.
+
+```mermaid
+flowchart TD
+    M[""Message arrives""] --> D{""Already processed?""}
+    D -- ""Yes"" --> ACK[""Acknowledge and skip""]
+    D -- ""No"" --> P[""Process""]
+    P --> OK{""Success?""}
+    OK -- ""Yes"" --> REC[""Record message id and ack""]
+    OK -- ""Transient failure"" --> RT[""Retry with backoff""]
+    OK -- ""Permanent failure"" --> DLQ[""Dead-letter queue and alert""]
+```
+
+## 3. Worked Example
+Order message from the field-sales app handled with a processed-messages table (output from an actual run):
+
+```python
+import sqlite3
+db = sqlite3.connect("":memory:"")
+db.executescript(""""""
+CREATE TABLE sales_order(id INTEGER PRIMARY KEY, customer TEXT, amount INTEGER);
+CREATE TABLE processed_msg(msg_id TEXT PRIMARY KEY);
+"""""")
+def handle(msg):
+    try:
+        with db:
+            db.execute(""INSERT INTO processed_msg(msg_id) VALUES (?)"", (msg[""id""],))
+            db.execute(""INSERT INTO sales_order(customer, amount) VALUES (?,?)"",
+                       (msg[""customer""], msg[""amount""]))
+        return ""processed""
+    except sqlite3.IntegrityError:
+        return ""duplicate ignored""
+m = {""id"": ""fs-1001"", ""customer"": ""Agora"", ""amount"": 250000}
+print(handle(m)); print(handle(m))
+print(db.execute(""SELECT COUNT(*), SUM(amount) FROM sales_order"").fetchone())
+```
+
+```
+processed
+duplicate ignored
+(1, 250000)
+```
+
+The second delivery changed nothing: one order of BDT 250,000. Backoff schedule for retries: 1, 2, 4, 8, 16 seconds (plus jitter); after 5 failures the message goes to the dead-letter queue and the integration owner is alerted.
+
+## 4. Pitfalls
+- **Retrying everything.** Validation errors never succeed; classify.
+- **Retry without limit.** Floods and hides the problem; cap and dead-letter.
+- **Check-then-insert races.** Two workers pass the check; rely on a unique constraint.
+- **Silent dead-letter queues.** Nobody looks; alert and assign owners.
+- **Non-idempotent ""increment"" messages.** Prefer absolute values or keys.
+
+## 5. Try It
+Design the table and constraint for deduplicating inbound bank statement lines.
+
+<details><summary>Answer</summary>
+
+A table with unique (bank_account, statement_date, line_reference) or a hash of the line; insert fails on duplicates, which are skipped.
+</details>
+
+## 6. Recall
+Q: What does idempotent mean for an interface?
+A: Processing the same message several times has the same effect as processing it once.
+
+Q: Which errors should be retried?
+A: Transient ones such as timeouts, 503 and 429, not validation errors.
+
+Q: What is exponential backoff with jitter?
+A: Increasing wait times between retries with random variation to avoid synchronised retry storms.
+
+Q: Why use a unique constraint for dedupe?
+A: It makes the database enforce uniqueness even under concurrent workers."
+3,TOPIC,"Integration Monitoring, Security and Data Contracts","Observability, access control and agreed message formats",SHOULD,FALSE,"# Integration Monitoring, Security and Data Contracts
+
+**Level: Intermediate | Priority: SHOULD**
+
+## 1. In Simple Words
+A parcel service tracks every parcel, locks its vans, and publishes the label format that senders must use. Integration needs tracking (monitoring), locks (security) and label rules (contracts).
+
+## 2. How It Works
+**Monitoring (observability):**
+- **Logs** with correlation ID across systems.
+- **Metrics**: messages per minute, error rate, queue depth, latency percentiles, age of the oldest message.
+- **Traces** across services.
+- **Dashboards and alerts** with thresholds and on-call owners.
+- **Business monitoring**: ""orders received from app but not in ERP in 15 minutes"", reconciliation counts between systems.
+
+**Alert design:** actionable, with owner and runbook. Avoid alert floods.
+
+**Security:**
+- TLS for transport; secrets in a vault, not code.
+- Least-privilege service accounts per interface.
+- Authentication: OAuth 2.0 client credentials or signed requests (HMAC); IP allow-lists for banks.
+- Validate and sanitise input; limit payload size.
+- Mask personal data in logs; log retention policy.
+- Audit log of who changed the integration configuration.
+
+**Data contracts:** a written, versioned definition of each interface: schema (JSON Schema or XSD), mandatory fields, code lists, error codes, SLAs, and change process. Contract tests in CI validate both sides.
+
+**SLA and runbooks:** expected latency, availability, recovery steps, escalation. Test failover and replay quarterly.
+
+**Capacity:** peak message rate times average processing time determines workers. For Little's law:
+
+$$L = \lambda W$$
+
+where $L$ is messages in the system, $\lambda$ the arrival rate and $W$ the average time each spends in the system.
+
+```mermaid
+flowchart LR
+    SRC[""Interfaces""] --> LOG[""Logs and metrics""]
+    LOG --> DASH[""Dashboard""]
+    LOG --> ALR[""Alerts""]
+    ALR --> OWN[""On-call owner and runbook""]
+```
+
+## 3. Worked Example
+Peak load at Meghna: 20 orders per second arrive from the field-sales app at month-end rush; each takes 0.5 seconds to process.
+
+By Little's law: $L = 20 \times 0.5 = 10$ messages in flight; so at least 10 parallel workers are needed. With a safety factor of 2: 20 workers. Alerts:
+
+| Metric | Warning | Critical | Owner |
+|---|---|---|---|
+| Queue depth | 500 | 2,000 | Integration lead |
+| Oldest message age | 5 min | 15 min | Integration lead |
+| Error rate | 2 percent | 10 percent | Integration lead |
+| Missing orders reconciliation | 1 | 10 | Sales ops |
+
+The data contract for `SalesOrder v1` lists required fields (externalId, customerCode, lines[ itemCode, qty, unit, price ]), the allowed unit codes and error codes. A breaking change requires `v2` and a three-month overlap.
+
+## 4. Pitfalls
+- **Monitoring only technical health.** The queue can be green while orders are missing; add business checks.
+- **Logging secrets or personal data.** Mask them.
+- **Contracts in emails.** Version them in a repository.
+- **Alerts without owners.** They are ignored; assign.
+- **Never testing recovery.** Replays fail when first needed; rehearse.
+
+## 5. Try It
+Use Little's law: 8 messages per second, 1.5 seconds each. How many workers at minimum?
+
+<details><summary>Answer</summary>
+
+L = 8 x 1.5 = 12 workers.
+</details>
+
+## 6. Recall
+Q: What is a correlation ID?
+A: An identifier passed through all systems handling one business request, used to join logs.
+
+Q: Why add business-level monitoring?
+A: Technical health can be fine while business data is missing; reconciliation checks catch that.
+
+Q: What does a data contract include?
+A: Schema, mandatory fields, code lists, error codes, SLAs and a change process.
+
+Q: State Little's law.
+A: Items in the system equal arrival rate times average time in the system."
+1,MODULE,Phase 7 - Capstone: Meghna Foods Target Architecture,"Putting every phase together into one architecture, one plan and one readiness review",MUST,,"# Phase 7: Capstone: Meghna Foods Target Architecture
+
+You now have the pieces: enterprise structure, currencies, module integration, implementation method, data migration and integration patterns. The capstone assembles them into the document a solution architect actually delivers: a **target architecture** with recorded decisions, a **roadmap with a budget and risks**, and a **go-live readiness review**.
+
+```mermaid
+flowchart LR
+    A[""Target architecture and ADRs""] --> B[""Roadmap, budget and risk""]
+    B --> C[""Readiness review""]
+```
+
+**Prerequisites:** Phases 1 to 6."
+2,MODULE,Deliverables,The three artefacts that close an architecture engagement,MUST,,"# Deliverables
+
+**Shared analogy: the architect's drawing set for a house.** A house plan has a floor plan, wiring and plumbing drawings, a cost estimate and a handover inspection checklist. Together they let anyone build, pay for and accept the house without asking the architect each time."
+3,TOPIC,Target Architecture Document and Decision Records,Drawing the landscape and capturing why each choice was made,MUST,FALSE,"# Target Architecture Document and Decision Records
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+Years from now someone asks ""why did we put the price list in the ERP and not in the shop plugin?"". If nobody wrote the reason, the team re-argues it. An architecture decision record (ADR) is a one-page note that keeps the argument and the answer.
+
+## 2. How It Works
+**Contents of a target architecture document:**
+1. **Context and scope**: business drivers, entities, constraints.
+2. **Business architecture**: L1/L2 process map, owners.
+3. **Application landscape**: systems, their roles, which are kept, replaced, integrated.
+4. **Data architecture**: master data ownership matrix, chart of accounts approach, currencies, migration approach.
+5. **Integration architecture**: interface list, patterns, platform.
+6. **Technology architecture**: hosting, environments, resilience (RPO and RTO), security.
+7. **Transition architecture**: waves, coexistence, temporary interfaces.
+8. **Non-functional requirements**: performance, availability, audit, retention.
+9. **Risks and decisions**: ADR index.
+
+**An ADR has:** title, status (proposed, accepted, superseded), context, options considered, decision, consequences. One page each, kept in the project repository.
+
+**Views.** Keep a small set of diagrams: context diagram, landscape diagram, data flow, deployment diagram. Each has a purpose and an audience; avoid giant unreadable diagrams.
+
+**Quality attributes** guide choices. A simple weighted scoring matrix makes trade-offs visible:
+
+$$\text{Score}_{\text{option}} = \sum_i w_i \times s_i$$
+
+with weights $w_i$ for each criterion and scores $s_i$ for the option.
+
+```mermaid
+flowchart TB
+    subgraph Channels
+        FS[""Field-sales app""]
+        ECO[""E-commerce shop""]
+    end
+    subgraph Core
+        ERP[""ERP: finance, sales, stock, MRP, HR""]
+    end
+    subgraph Edge
+        BANK[""Banks""]
+        TAX[""Tax portal""]
+        ATT[""Attendance device""]
+    end
+    FS --> GW[""API gateway and hub""]
+    ECO --> GW
+    GW --> ERP
+    ERP --> GW
+    GW --> BANK
+    GW --> TAX
+    ATT --> GW
+    ERP --> DWH[(""Reporting warehouse"")]
+```
+
+## 3. Worked Example
+ADR-004 for Meghna Foods:
+
+- **Title:** Single ERP instance with three companies.
+- **Status:** Accepted.
+- **Context:** three entities, intercompany trade, shared product master, small IT team.
+- **Options:** (A) three separate instances, (B) one instance, three companies, (C) one company with analytic split.
+- **Scoring (weights 1 to 5, scores 1 to 5):**
+
+| Criterion | Weight | A | B | C |
+|---|---|---|---|---|
+| Separate tax and ledgers | 5 | 5 | 5 | 1 |
+| Easy consolidation | 4 | 2 | 4 | 5 |
+| Operating effort | 3 | 1 | 4 | 5 |
+| Shared master data | 3 | 1 | 5 | 5 |
+| Risk isolation | 2 | 5 | 3 | 2 |
+
+Scores: A = 25 + 8 + 3 + 3 + 10 = 49. B = 25 + 16 + 12 + 15 + 6 = 74. C = 5 + 20 + 15 + 15 + 4 = 59. Option B wins.
+- **Decision:** B.
+- **Consequences:** intercompany documents are real documents; user access must be company-aware; one upgrade window for all entities; failure of the instance affects all three.
+
+## 4. Pitfalls
+- **Documents nobody reads.** Keep them short with diagrams and keep a one-page summary.
+- **Decisions without alternatives.** An ADR with a single option is a justification, not a decision.
+- **Updating the code but not the architecture.** Review documents at each wave.
+- **Technology-first design.** Start from processes and data.
+- **Scores treated as truth.** Use them to discuss, then confirm with judgement.
+
+## 5. Try It
+Write a short ADR (five lines) on whether the field-sales app should call the ERP directly or via a gateway.
+
+<details><summary>Answer</summary>
+
+Decision: via gateway. Context: security, throttling and a stable contract are needed; the ERP should not be exposed. Consequence: one more component to run, but the app is shielded from ERP changes.
+</details>
+
+## 6. Recall
+Q: What does an ADR record?
+A: The context, options, decision and consequences of one architecture choice.
+
+Q: Name three views to include in an architecture document.
+A: Context diagram, application landscape and deployment diagram (also data flow).
+
+Q: Why include a transition architecture?
+A: It describes the temporary states and interfaces while waves roll out.
+
+Q: How does a weighted scoring matrix work?
+A: Multiply each criterion's weight by the option's score and sum."
+3,TOPIC,"Roadmap, Budget and Risk Plan","Turning the architecture into waves, costs and mitigations",MUST,FALSE,"# Roadmap, Budget and Risk Plan
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+A road trip needs a route (roadmap), a fuel budget and a list of what can go wrong (flat tyre, roadworks). The ERP roadmap links the architecture to calendar months, money and risks.
+
+## 2. How It Works
+**Roadmap structure:** waves with scope, entry and exit criteria, dependencies, and resource needs. Build in buffers for holidays, fiscal year-end and external dependencies (banks, tax portal approvals).
+
+**Budget components:**
+- Licences or subscriptions
+- Hosting and environments
+- Implementation partner and internal effort (backfill)
+- Data migration and cleansing
+- Integrations
+- Training and change
+- Contingency (commonly 10 to 20 percent; a planning heuristic)
+- Annual run cost: support, hosting, licences, upgrades
+
+**Estimation techniques:** bottom-up by workstream and role (days x rate), analogy with similar projects, and three-point estimate:
+
+$$E = \frac{O + 4M + P}{6}$$
+
+where $O$ is optimistic, $M$ most likely and $P$ pessimistic.
+
+**Risk plan:** top ten risks with owner, trigger, mitigation and contingency; reviewed in steering. Dependencies between waves flagged.
+
+**Benefits tracking:** define baseline and target for each business case benefit (close time, stock accuracy, order cycle) and the measurement owner.
+
+```mermaid
+gantt
+    title Meghna ERP waves
+    dateFormat  YYYY-MM-DD
+    section Wave 1
+    Finance, sales, inventory   :w1, 2027-01-01, 270d
+    section Wave 2
+    Manufacturing, exports      :w2, after w1, 150d
+    section Wave 3
+    HR and payroll              :w3, after w2, 120d
+    section Benefits
+    Close time and stock accuracy tracking :b1, after w1, 240d
+```
+
+## 3. Worked Example
+Estimates in person-days with the three-point formula:
+
+| Work package | O | M | P | E = (O + 4M + P)/6 |
+|---|---|---|---|---|
+| Finance design and config | 90 | 120 | 180 | (90 + 480 + 180)/6 = 125 |
+| Inventory and sales | 80 | 110 | 170 | (80 + 440 + 170)/6 = 115 |
+| Integrations (8) | 60 | 100 | 160 | (60 + 400 + 160)/6 = 103.3 |
+| Data migration | 70 | 100 | 190 | (70 + 400 + 190)/6 = 110 |
+| Testing and training | 80 | 110 | 160 | (80 + 440 + 160)/6 = 113.3 |
+
+Total expected effort = 125 + 115 + 103.3 + 110 + 113.3 = 566.6 person-days. With a 15 percent contingency: 566.6 x 1.15 = 651.6, rounded to 652 days. At an assumed blended cost of BDT 25,000 per day, the Wave 1 labour budget is about BDT 16.3 million (652 x 25,000 = 16,300,000), before licences and hosting. The rate is an assumption for the exercise; use real quotes.
+
+## 4. Pitfalls
+- **Single-point estimates.** Use ranges; show uncertainty.
+- **No contingency, or contingency hidden inside tasks.** State it and govern its release.
+- **Forgetting internal effort.** Business staff time is a real cost.
+- **Treating run costs as an afterthought.** Include them in the business case.
+- **Benefits never measured.** Assign owners and review quarterly.
+
+## 5. Try It
+Compute the expected effort for O = 40, M = 60, P = 110 days.
+
+<details><summary>Answer</summary>
+
+E = (40 + 240 + 110)/6 = 65 days.
+</details>
+
+## 6. Recall
+Q: State the three-point estimate formula.
+A: E = (optimistic + 4 x most likely + pessimistic) / 6.
+
+Q: Why track benefits after go-live?
+A: To prove the project delivered the baseline-to-target improvements in the business case.
+
+Q: What is contingency for?
+A: To cover uncertainty in estimates; its use is governed by the steering committee.
+
+Q: What belongs in the annual run cost?
+A: Support, hosting, licences or subscription and upgrades."
+3,TOPIC,Go-Live Readiness Review and Architecture Governance,Final checklist and how the architecture lives after go-live,MUST,FALSE,"# Go-Live Readiness Review and Architecture Governance
+
+**Level: Advanced | Priority: MUST**
+
+## 1. In Simple Words
+Before a pilot flies, they run through a checklist even when everyone feels confident. Readiness review does the same, and it is run by someone who does not own the schedule.
+
+## 2. How It Works
+**Readiness dimensions** with example criteria:
+
+| Dimension | Example criterion |
+|---|---|
+| Process | All critical processes tested end to end; owners signed |
+| System | No open critical or high defects; performance targets met |
+| Data | Reconciliation signed; mock loads under error target |
+| Integration | All interfaces tested with real partners; monitoring live |
+| Security | SoD matrix reviewed; privileged access approved |
+| People | Training completion at target; champions in place |
+| Support | Service desk, tiers, SLAs, hypercare roster ready |
+| Cutover | Two rehearsals passed; rollback tested |
+| Business | Business continuity plan for downtime; steering sign-off |
+| Compliance | Tax, statutory reports and audit trail verified |
+
+**Scoring** each dimension red, amber or green with evidence. A go decision needs no red; amber items have owners and dates.
+
+**Post-go-live architecture governance:**
+- **Architecture board** reviews significant changes and new interfaces.
+- **Technical debt register** for workarounds and temporary interfaces.
+- **Upgrade policy**: regular upgrades with regression suite.
+- **Fitness functions**: automated checks (for example, ""no direct database writes from outside"", ""all interfaces have contracts"").
+- **Continuous improvement backlog** with benefits.
+
+```mermaid
+quadrantChart
+    title Open issues before go-live
+    x-axis Low impact --> High impact
+    y-axis Low likelihood --> High likelihood
+    quadrant-1 Fix before go-live
+    quadrant-2 Monitor closely
+    quadrant-3 Accept
+    quadrant-4 Prepare contingency
+    Bank file format: [0.8, 0.4]
+    Slow month-end report: [0.5, 0.7]
+    Missing Bangla label: [0.2, 0.3]
+    Item duplicates: [0.85, 0.8]
+```
+
+## 3. Worked Example
+Readiness scorecard for Wave 1 at T minus 2 weeks:
+
+| Dimension | Status | Evidence or action |
+|---|---|---|
+| Process | Green | 40 of 40 critical scenarios passed |
+| System | Amber | 2 high defects; fix due in 5 days |
+| Data | Amber | Duplicate rate 1.4 percent vs target 1; run clean-up |
+| Integration | Green | Bank test file accepted |
+| Security | Green | SoD review signed |
+| People | Amber | Training 91 percent vs target 95 |
+| Support | Green | Rota published |
+| Cutover | Green | Rehearsal 2 in 50 of 60 hours |
+
+Decision rule: no red, at most three amber each with an owner and a date before T minus 3 days. Result: conditional go. The steering committee reconvenes at T minus 3 days. Counting: green 5, amber 3, red 0 out of 8 reported dimensions.
+
+## 4. Pitfalls
+- **Readiness review run by the project team alone.** An independent reviewer gives more honest answers.
+- **Green by optimism.** Demand evidence per criterion.
+- **No post-go-live governance.** Architecture erodes as quick fixes accumulate; keep a board.
+- **Ignoring business continuity.** What if the system is down on day 2? Plan manual fallback.
+- **Not recording lessons learned.** Capture them for the next wave.
+
+## 5. Try It
+Make a readiness checklist of five criteria for the export entity (Wave 2).
+
+<details><summary>Answer</summary>
+
+Example: multi-currency rates feed live; export documents (invoice, packing list) tested; LC and bank interfaces tested; FX revaluation run on test data; export staff trained.
+</details>
+
+## 6. Recall
+Q: Who should lead the readiness review?
+A: A person or panel independent of the project schedule, such as the architect or an assurance lead.
+
+Q: What is a fitness function?
+A: An automated check that an architectural rule still holds.
+
+Q: When is a conditional go acceptable?
+A: When there are no red items and each amber has an owner and a date before go-live.
+
+Q: Why keep a technical debt register?
+A: To make workarounds visible and plan their removal."

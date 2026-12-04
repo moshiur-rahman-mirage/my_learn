@@ -21,22 +21,18 @@ import { GoalRing, YearHeatmap, StatusBarShade } from '@/ui/dashboard'
 import { ArticleCover, PlanCover } from '@/ui/PlanCover'
 import { SyncBanner } from '@/ui/SyncBanner'
 import { radius, space, type, useColors } from '@/ui/theme'
+import { AuroraHome } from '@/ui/homes/AuroraHome'
+import { EditorialHome } from '@/ui/homes/EditorialHome'
+import { PlayfulHome } from '@/ui/homes/PlayfulHome'
+import { SageHome } from '@/ui/homes/SageHome'
+import { greeting, openItem, openPlan, openReader } from '@/ui/homes/shared'
+import type { HomeViewProps } from '@/ui/homes/types'
 
-const openItem = (id: number) => router.push({ pathname: '/item/[id]', params: { id: String(id) } })
-const openReader = (id: number) => router.push({ pathname: '/read/[id]', params: { id: String(id) } })
-const openPlan = (plan: Plan) => router.push({ pathname: '/plan/[id]', params: { id: String(plan.id) } })
-
-function greeting(now = new Date()): string {
-  const h = now.getHours()
-  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
-}
-
-/** Home as a library: where you left off, something new to read, your shelf, your activity. */
+/** Loads Home data once, then draws it in the chosen design. */
 export default function HomeScreen() {
   const db = useDb()
-  const c = useColors()
-  const insets = useSafeAreaInsets()
   const goal = usePrefs((s) => s.dailyGoal)
+  const design = usePrefs((s) => s.design)
   const [activityYear, setActivityYear] = useState(() => new Date().getFullYear())
   const syncing = useSync((s) => s.running)
   const runSync = useSync((s) => s.run)
@@ -57,14 +53,40 @@ export default function HomeScreen() {
   }, `home:${goal}`)
 
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
-  const { counts, stats: s, plans, featured, last } = data
-  const cheer = encouragement(s.actionsToday, s.goal, s.totals.currentStreak)
+  const props: HomeViewProps = {
+    counts: data.counts,
+    stats: data.stats,
+    plans: data.plans,
+    featured: data.featured,
+    last: data.last,
+    paired: data.paired,
+    cheer: encouragement(data.stats.actionsToday, data.stats.goal, data.stats.totals.currentStreak).message,
+    activity,
+    activityYear,
+    setActivityYear,
+    activityError,
+    syncing,
+    onRefresh: () => void (data.paired ? runSync(db) : reload()),
+    error,
+  }
+  switch (design) {
+    case 'aurora': return <AuroraHome {...props} />
+    case 'sage': return <SageHome {...props} />
+    case 'playful': return <PlayfulHome {...props} />
+    case 'editorial': return <EditorialHome {...props} />
+    default: return <ClassicHome {...props} />
+  }
+}
 
+/** The original Home as a library: where you left off, something new to read, your shelf, your activity. */
+function ClassicHome({ counts, stats: s, plans, featured, last, paired, cheer, activity, activityYear, setActivityYear, activityError, syncing, onRefresh, error }: HomeViewProps) {
+  const c = useColors()
+  const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView
         contentContainerStyle={{ paddingTop: insets.top + space.md, gap: space.xl, paddingBottom: space.xl * 2 }}
-        refreshControl={<RefreshControl refreshing={syncing} onRefresh={() => void (data.paired ? runSync(db) : reload())} colors={[c.primary]} />}
+        refreshControl={<RefreshControl refreshing={syncing} onRefresh={onRefresh} colors={[c.primary]} />}
       >
         {/* greeting */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg }}>
@@ -83,7 +105,7 @@ export default function HomeScreen() {
         <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
           <SyncBanner />
           <ErrorText message={error} />
-          <TodayStrip streak={s.totals.currentStreak} actions={s.actionsToday} goal={s.goal} minutes={counts.minutesToday} message={cheer.message} />
+          <TodayStrip streak={s.totals.currentStreak} actions={s.actionsToday} goal={s.goal} minutes={counts.minutesToday} message={cheer} />
         </View>
 
         <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
@@ -135,7 +157,7 @@ export default function HomeScreen() {
                 <Text style={{ ...type.bookTitle, color: c.text }}>Your shelf is empty</Text>
                 <Text style={{ ...type.body, color: c.muted }}>Pair with your computer to bring your plans and notes here, or start a new plan.</Text>
                 <View style={{ flexDirection: 'row', gap: space.sm }}>
-                  {!data.paired ? <Button title="Pair" onPress={() => router.push('/pair')} /> : null}
+                  {!paired ? <Button title="Pair" onPress={() => router.push('/pair')} /> : null}
                   <Button title="Browse plans" kind="secondary" onPress={() => router.push('/plans')} />
                 </View>
               </Card>

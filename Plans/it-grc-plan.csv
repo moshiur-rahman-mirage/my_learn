@@ -1,0 +1,2579 @@
+﻿level,type,name,description,priority,completed,content
+1,MODULE,Phase 1 — Governance Foundations,"What IT governance, risk and compliance mean, and the Jamuna Bank Tech running example",,,"# Phase 1: Governance Foundations
+
+IT Governance, Risk and Compliance (GRC) is the discipline that makes sure technology serves the business, its risks are known and bounded, and its rules (laws, regulators, contracts, internal policies) are followed with evidence. You already build and run systems. GRC adds the layer above: who decides, who checks, and how you prove it.
+
+The running example is **Jamuna Bank Tech**, the IT department of a fictional Bangladeshi fintech/bank. It runs a core banking system, a mobile wallet, card switching, an internet-banking portal and a data centre plus a disaster recovery site. About 180 staff, three regulators' worth of attention, and an internal audit team that reports to the board audit committee.
+
+```mermaid
+flowchart LR
+    A[""Governance vs management""] --> B[""GRC and three lines""]
+    B --> C[""Jamuna Bank Tech context""]
+    C --> D[""COBIT""]
+    D --> E[""ITIL 4""]
+    E --> F[""ISO 27001""]
+    F --> G[""Risk and controls""]
+    G --> H[""Change governance""]
+    H --> I[""Capstone""]
+```
+
+**Note on versions:** standards change. Every standard here is marked ""(verify current version)"" where it matters. Treat edition years as a starting point and check the publisher before citing one in an audit."
+2,MODULE,"Governance, risk and compliance basics",Vocabulary and structure shared by every framework later in the plan,MUST,,"# Governance, risk and compliance basics
+
+Frameworks differ in vocabulary but share a skeleton: someone accountable sets direction, someone manages delivery, someone independent checks. These three topics build that skeleton so the later frameworks (COBIT, ITIL, ISO 27001) slot into it instead of feeling like separate worlds.
+
+You will learn the difference between governing and managing, how GRC fits together, the three lines model for assurance, and the regulatory and business setting of Jamuna Bank Tech."
+3,TOPIC,IT governance versus IT management,"Who directs, who runs, and why the distinction matters",MUST,FALSE,"# IT governance versus IT management
+
+## 1. In Simple Words
+
+**Analogy: a ship.** The owners and the board decide the destination, how much fuel money to spend and how much storm risk is acceptable. The captain and crew steer, maintain the engine and handle the day. If the captain also chooses the destination and audits their own log, nobody can tell whether the voyage serves the owners.
+
+| Ship | IT |
+|---|---|
+| Owners and board | Board and executives |
+| Choosing the destination and risk appetite | Governance: evaluate, direct, monitor |
+| Captain and crew | IT management: plan, build, run, monitor |
+| Ship's log | Reports, metrics, evidence |
+
+**IT governance** ensures IT delivers value, within acceptable risk, using resources wisely. **IT management** carries out the activities that achieve it.
+
+## 2. How It Works
+
+A common way to state it (used by COBIT) is that governance has three verbs: **Evaluate** options and needs, **Direct** through priorities and policies, **Monitor** performance and compliance. Management has four areas: **Align/Plan/Organise, Build/Acquire/Implement, Deliver/Service/Support, Monitor/Evaluate/Assess.** Governance sets the ""what and why""; management does the ""how"".
+
+Five themes recur in IT governance writing: strategic alignment, value delivery, risk management, resource management, performance measurement.
+
+| Question | Governance answers | Management answers |
+|---|---|---|
+| Which projects get funded? | Investment criteria and portfolio priorities | Business cases, project plans |
+| How much risk is acceptable? | Risk appetite statement | Controls and treatment plans |
+| Is IT delivering? | Review of KPIs against goals | Producing those KPIs |
+| Who is accountable? | Roles, committees, decision rights | Day-to-day ownership |
+
+Typical governance bodies at a bank: board IT committee (or board risk committee), an IT steering committee of executives, an architecture review board, and a change advisory board lower down. Decision rights matter most: who may approve a new vendor, accept a risk, or waive a policy. Written down, they stop disputes later.
+
+## 3. Worked Example
+
+Jamuna Bank Tech's CIO proposes migrating the core banking system to a new vendor, cost BDT 450 million over three years.
+
+1. **Evaluate:** the IT steering committee reviews options (stay, upgrade, replace), the business case and the migration risk.
+2. **Direct:** the board IT committee approves the budget, sets conditions (no go-live during Eid peak, regulator notification) and names the CIO accountable.
+3. **Monitor:** quarterly, the committee receives milestones, spend versus plan and top risks. The internal auditor reviews the programme independently.
+
+The CIO and the programme director **manage** (plan, vendor contracts, testing). The committee **governs** (approves, steers, checks). Note that the CIO takes part in committees but does not alone approve their own programme budget.
+
+## 4. Pitfalls
+
+- **Treating governance as paperwork.** Policies nobody reads do not govern. Tie each policy to a decision right and a metric.
+- **Mixing roles.** When the same person sets policy, runs it and audits it, no one can trust the result. Separate them.
+- **Governance only at the top.** Directions must cascade into team practices (change process, access reviews), or they stay slides.
+- **Copying a framework wholesale.** Tailor to size and risk; a 180-person department does not need every COBIT objective at full capability.
+- **No metrics.** ""Monitor"" requires measurable goals, so choose a few KPIs per goal.
+
+## 5. Try It
+
+1. List five decisions at your own organisation that are governance decisions and five that are management decisions.
+2. Draw who approves a BDT 5 million vendor contract where you work. Is the approval independent of the requester?
+
+<details><summary>Answer</summary>
+Governance examples: risk appetite, annual IT budget, major vendor selection, policy approval, priority between competing programmes. Management examples: sprint plans, patching schedule, ticket handling, server sizing, test execution. For question 2, a sound chain has requester, budget owner, procurement and an approver above the requester's line; if the requester can approve alone, that is a control gap.
+</details>
+
+## 6. Recall
+
+Q: What are the three governance verbs in COBIT language?
+A: Evaluate, Direct and Monitor.
+
+Q: What is the essential difference between governance and management?
+A: Governance decides direction and checks results; management plans and runs activities to achieve that direction.
+
+Q: Name two reasons to separate governing, managing and auditing roles.
+A: To avoid conflicts of interest and to give independent assurance that results are reliable."
+3,TOPIC,GRC and the three lines model,"How governance, risk and compliance fit together, and who assures what",MUST,FALSE,"# GRC and the three lines model
+
+## 1. In Simple Words
+
+**Analogy: a hospital.** Doctors and nurses treat patients and manage risk at the bedside. A quality and infection-control office sets rules and watches trends. An external inspector checks both independently and reports to the hospital's trustees. Each layer has a different job and a different level of independence.
+
+GRC is three ideas managed together instead of in three silos: **governance** (direction and accountability), **risk** (what could stop us reaching goals) and **compliance** (meeting rules we must or choose to follow).
+
+## 2. How It Works
+
+The **three lines model** (published by the Institute of Internal Auditors; verify current version) describes:
+
+| Line | Who | Role |
+|---|---|---|
+| Governing body | Board, audit committee | Sets direction, owns accountability, oversees |
+| First line | Operational teams, IT delivery and operations | Own and manage risk, run controls |
+| Second line | Risk, compliance, information security officer | Advise, monitor, challenge, set frameworks |
+| Third line | Internal audit | Independent assurance to the governing body |
+| External | Regulator, external auditor, certification body | Independent outside assurance |
+
+Key properties: the first line **owns** risk; the second line **supports and challenges** but is not the owner; the third line stays independent and does not design controls it later audits.
+
+GRC tooling (spreadsheet or platform) usually holds: a risk register, a control library mapped to many frameworks, policy documents, audit findings and action tracking, and evidence. The big benefit is **map once, comply many**: a single control (for example quarterly access review) satisfies an ISO 27001 control, a COBIT objective and a regulator requirement at the same time.
+
+```mermaid
+flowchart TB
+    B[""Board and audit committee""] --> L1[""First line: IT operations and delivery""]
+    B --> L2[""Second line: risk, compliance, InfoSec""]
+    B --> L3[""Third line: internal audit""]
+    L1 --- L2
+    L3 -.->|""independent assurance""| B
+    EXT[""Regulator and external auditor""] -.-> B
+```
+
+## 3. Worked Example
+
+Control: **quarterly review of privileged database accounts** at Jamuna Bank Tech.
+
+- First line: the DBA team lead lists privileged accounts and removes those no longer needed, and keeps the signed review as evidence.
+- Second line: the information security officer samples reviews each quarter, tracks completion in the GRC register and reports the exceptions rate.
+- Third line: internal audit tests the control annually, checking that the review is complete, timely and that removals really happened in the system.
+
+The one control is mapped to ISO 27001 access rights review, COBIT security-management objectives and the central bank's ICT security expectations (verify exact reference with the regulator's current guideline).
+
+## 4. Pitfalls
+
+- **Second line doing the first line's work.** If compliance runs the control, ownership gets lost. Fix: the business owner operates; compliance monitors.
+- **Audit designing controls.** It destroys independence. Fix: audit recommends outcomes, management designs.
+- **Duplicate control sets per framework.** Fix: one control library with mappings.
+- **Compliance as a yearly scramble.** Fix: collect evidence continuously as a by-product of operations.
+- **Confusing compliance with security.** A company can be compliant and still breached. Use compliance as a floor.
+
+## 5. Try It
+
+1. Place these in the correct line: patch deployment, risk-register challenge, annual ITGC audit, board approval of risk appetite.
+2. Choose one control at your workplace and write who is its first-line owner and second-line monitor.
+
+<details><summary>Answer</summary>
+Patch deployment: first line. Risk-register challenge: second line. Annual ITGC audit: third line. Approval of risk appetite: governing body. For question 2, there should be exactly one named operational owner; if you cannot name one, the control has no real owner.
+</details>
+
+## 6. Recall
+
+Q: What does the first line of the three lines model do?
+A: It owns and manages risk and operates the controls.
+
+Q: Why must internal audit stay independent?
+A: So it can give objective assurance to the board without auditing its own design work.
+
+Q: What does ""map once, comply many"" mean?
+A: One well-defined control is mapped to several frameworks so a single piece of evidence satisfies all of them."
+3,TOPIC,Jamuna Bank Tech and its regulatory landscape,"The running example, its assets, obligations and compliance drivers",MUST,FALSE,"# Jamuna Bank Tech and its regulatory landscape
+
+## 1. In Simple Words
+
+**Analogy: a city with several police forces.** A bank's IT department answers to the central bank, the tax authority, card networks, its own auditors and data law, each with different rules and different visits. Knowing who can ask what, and when, is half the job.
+
+This topic sets up the fictional organisation used in every later topic and explains how to build an inventory of obligations.
+
+## 2. How It Works
+
+**Jamuna Bank Tech (JBT)** profile:
+
+| Item | Detail |
+|---|---|
+| Core systems | Core banking (Java, PostgreSQL), mobile wallet, internet banking, card switch, payment gateway |
+| Sites | Primary data centre in Dhaka, DR site elsewhere, cloud for non-critical analytics |
+| People | About 180 IT staff, 12 vendors, a 6-person security team |
+| Governance | Board IT committee, IT steering committee, CAB, internal audit |
+| Crown jewels | Customer data, ledger integrity, payment availability |
+
+**Obligations register.** The first GRC deliverable is a table of every external and internal requirement, who owns it, and how you prove it.
+
+| Source | Type | Example topic | Verify |
+|---|---|---|---|
+| Central bank ICT security guidelines | Regulatory | Access control, DR, audit, outsourcing | Check current Bangladesh Bank guideline and edition |
+| Payment card standard (PCI DSS) | Contractual | Card data protection | Verify current version |
+| ISO 27001 | Voluntary certification | ISMS | Verify current version |
+| Data protection law | Statutory | Personal data handling | Verify status and scope of Bangladesh law |
+| Tax and VAT rules | Statutory | Records retention | Check with legal |
+| Internal policies | Internal | Acceptable use, change policy | Own |
+
+I am not asserting the content of specific Bangladeshi regulations; in practice you obtain the current text from the regulator and have legal counsel confirm applicability.
+
+Steps to build the register: gather sources, break each into discrete requirements, assign an owner, map to controls, define evidence and review frequency, and re-check on regulator updates.
+
+```mermaid
+flowchart LR
+    S[""Sources: law, regulator, contracts""] --> R[""Discrete requirements""]
+    R --> O[""Owner and control""]
+    O --> E[""Evidence and review date""]
+    E --> A[""Audit and reporting""]
+```
+
+## 3. Worked Example
+
+A requirement is read as: ""the bank must be able to restore critical systems within a defined time after a disaster, and test it."" JBT turns it into:
+
+- Requirement ID R-014: critical system recovery capability.
+- Owner: Head of Infrastructure.
+- Control: DR failover test twice a year for core banking, with a recovery time objective of 4 hours (JBT's own target, set by its business impact analysis).
+- Evidence: test plan, timestamps from the run, signed result.
+- Review: after each test and when the regulator updates guidance.
+
+If the last test took 6 hours, the gap is raised as a finding with a remediation date, not hidden.
+
+## 4. Pitfalls
+
+- **Assuming a law applies.** Scope depends on facts; confirm with legal.
+- **Register without owners.** Requirements without a named owner are never done.
+- **Reading the headline only.** Regulators' detail sits in the numbered clauses.
+- **Outdated sources.** Fix with a periodic review date on the register.
+- **Forgetting contracts.** Card network and customer contracts bind you too.
+
+## 5. Try It
+
+1. Pick three obligations for a system you run and write owner, control and evidence for each.
+2. Which obligation in your register has no test evidence yet?
+
+<details><summary>Answer</summary>
+A good entry has a short ID, a plain-language statement, a named person, one repeatable control and an artefact that an outsider can inspect. Any obligation without such an artefact is an audit risk.
+</details>
+
+## 6. Recall
+
+Q: What is an obligations register?
+A: A list of every legal, regulatory, contractual and internal requirement with an owner, a control and evidence.
+
+Q: Why should you obtain regulator text directly?
+A: Summaries and memory go stale; the current official text and its edition are what auditors check.
+
+Q: What turns a requirement into something auditable?
+A: A defined control plus repeatable evidence."
+1,MODULE,Phase 2 — COBIT,"The governance framework for enterprise IT: principles, goals cascade, objectives, capability",,,"# Phase 2: COBIT
+
+COBIT is a framework for the governance and management of enterprise information and technology, published by ISACA. The current generation is COBIT 2019 (verify current version). It does not tell you how to run a help desk or write code; it tells you what to govern, what outcomes to aim at and how mature each process is.
+
+For Jamuna Bank Tech, COBIT is the umbrella: ITIL describes service practices, ISO 27001 describes the security management system, and COBIT connects them to board-level goals.
+
+```mermaid
+flowchart LR
+    A[""Stakeholder needs""] --> B[""Enterprise goals""]
+    B --> C[""Alignment goals""]
+    C --> D[""Governance and management objectives""]
+    D --> E[""Capability and performance""]
+```"
+2,MODULE,COBIT 2019 essentials,"Principles, the goals cascade, objectives and capability levels",MUST,,"# COBIT 2019 essentials
+
+These four topics walk through COBIT in the order you would use it: understand the governance system and principles, translate stakeholder needs through the goals cascade, learn the objective domains, then measure capability and tailor the system."
+3,TOPIC,COBIT governance system and principles,Six principles of a governance system and three principles of a framework,MUST,FALSE,"# COBIT governance system and principles
+
+## 1. In Simple Words
+
+**Analogy: building a house to a brief.** The family's needs (space, budget, safety) come first. An architect translates them into rooms, then builders follow standard practices, and an inspector checks the result. COBIT is the architect's pattern book for IT: start from needs, derive goals, apply practices, check capability.
+
+## 2. How It Works
+
+COBIT 2019 (verify current version) describes a **governance system** built from components, guided by two sets of principles.
+
+**Principles for a governance system:**
+1. Provide stakeholder value.
+2. Holistic approach (components work together).
+3. Dynamic governance system (adapt when factors change).
+4. Governance distinct from management.
+5. Tailored to enterprise needs.
+6. End-to-end governance system (covers the whole enterprise, not just the IT department).
+
+**Principles for a governance framework:** based on a conceptual model, open and flexible, aligned to major standards.
+
+**Components** of the system: processes; organisational structures; principles, policies and frameworks; information; culture, ethics and behaviour; people, skills and competencies; services, infrastructure and applications.
+
+**Design factors** drive tailoring: enterprise strategy, goals, risk profile, IT-related issues, threat landscape, compliance requirements, role of IT, sourcing model, IT implementation methods, technology adoption strategy, enterprise size.
+
+| Design factor | JBT value | Effect |
+|---|---|---|
+| Compliance requirements | High (regulated bank) | Prioritise audit and security objectives |
+| Threat landscape | High (financial fraud) | Strong security and risk objectives |
+| Role of IT | Strategic | Weight value and innovation objectives |
+| Sourcing | Mixed (vendors plus in-house) | Strong supplier management |
+
+Think of components as a seven-legged table: if the culture leg is missing, the best process leg still wobbles.
+
+## 3. Worked Example
+
+JBT's CIO wants to show the board why the governance system must emphasise security and compliance. She scores two design factors on a simple 1 to 5 scale (a practical shortcut, not an official COBIT worksheet):
+
+| Factor | Score |
+|---|---|
+| Compliance | 5 |
+| Threat landscape | 5 |
+| Agility need | 3 |
+| Cost pressure | 4 |
+
+High scores in compliance and threat landscape justify high target capability on security and assurance objectives; the moderate agility score justifies a lighter target on innovation objectives. The board accepts the focus list: security, risk, supplier management, change. The rest are kept at baseline.
+
+## 4. Pitfalls
+
+- **Adopting every objective.** COBIT is a toolkit; tailor with design factors.
+- **Confusing COBIT with a process manual.** It does not give step-by-step procedures; combine with ITIL or ISO practice.
+- **Ignoring non-process components.** Culture and structures often decide success.
+- **Treating the version as fixed.** Check ISACA for the current publication set.
+- **IT-only scope.** COBIT is enterprise-wide; business ownership is required.
+
+## 5. Try It
+
+1. List the seven component types and one example of each in your organisation.
+2. Score your own organisation on four design factors and note which governance objectives that points to.
+
+<details><summary>Answer</summary>
+Example components: process (change management), structure (CAB), policy (access policy), information (risk register), culture (blameless reviews), people (security skills), services and infrastructure (monitoring platform). Scores are a judgement; defend each with one fact.
+</details>
+
+## 6. Recall
+
+Q: What is the difference between COBIT governance and management?
+A: Governance evaluates, directs and monitors; management plans, builds, runs and monitors activities.
+
+Q: What are design factors for?
+A: To tailor the governance system to the enterprise's strategy, risk, compliance and size.
+
+Q: Name three COBIT governance system components.
+A: Processes, organisational structures, and policies (others include information, culture, people, and services and infrastructure)."
+3,TOPIC,Goals cascade and stakeholder needs,"From stakeholder drivers to enterprise goals, alignment goals and objectives",MUST,FALSE,"# Goals cascade and stakeholder needs
+
+## 1. In Simple Words
+
+**Analogy: a restaurant's menu planning.** Customers want tasty, affordable food (needs). The owner turns that into business goals (margin, reputation). The head chef turns those into kitchen goals (consistent quality, less waste), which dictate which stations and routines get attention. Each step narrows the one above it.
+
+## 2. How It Works
+
+The **goals cascade** translates what stakeholders want into what IT must focus on:
+
+1. **Stakeholder drivers and needs** (regulation, competition, technology change).
+2. **Enterprise goals** (for example customer experience, financial transparency, compliance).
+3. **Alignment goals** (IT-related goals such as security of information, delivery of IT services in line with business needs).
+4. **Governance and management objectives** that realise those alignment goals.
+
+COBIT publishes mapping tables between the levels (verify the current tables in the official guide). The mapping marks each pair as primary (P) or secondary (S), so you can select objectives mechanically.
+
+Method:
+- Interview stakeholders; list drivers.
+- Rate enterprise goals by importance.
+- Look up primary mappings to alignment goals and objectives.
+- Sum importance to rank objectives.
+
+```mermaid
+flowchart TB
+    N[""Need: regulator demands resilient payments""] --> E[""Enterprise goal: business continuity and service availability""]
+    E --> A[""Alignment goal: IT service availability and security""]
+    A --> O1[""Objective: managed continuity""]
+    A --> O2[""Objective: managed security""]
+    A --> O3[""Objective: managed availability and capacity""]
+```
+
+Cascade logic is a funnel: many needs become a few enterprise goals, then a manageable list of objectives to improve first.
+
+## 3. Worked Example
+
+JBT drivers: (a) a payments outage last Eid cost BDT 18 million in lost fees and reputation, (b) the regulator has asked for a DR test, (c) the board wants mobile wallet growth.
+
+| Enterprise goal | Importance 1-5 |
+|---|---|
+| Service availability | 5 |
+| Regulatory compliance | 5 |
+| Growth and innovation | 4 |
+| Cost optimisation | 2 |
+
+Apply a simple weighting (our own scoring; COBIT does not mandate this arithmetic): each objective gets the sum of importance for goals where it is primary.
+
+| Objective | Goals mapped | Score |
+|---|---|---|
+| Managed continuity | Availability (5) + Compliance (5) | 10 |
+| Managed security | Compliance (5) + Availability (5) | 10 |
+| Managed innovation | Growth (4) | 4 |
+| Managed cost | Cost (2) | 2 |
+
+Priority list: continuity and security first. This gives the board a reasoned answer to ""why these first?"".
+
+## 4. Pitfalls
+
+- **Skipping stakeholder interviews.** Without them the cascade is the IT team's opinion.
+- **Treating mapping as maths truth.** It is a structured starting point; apply judgement.
+- **Too many priorities.** Pick five to eight objectives.
+- **Not revisiting.** Re-run yearly or after a major event.
+- **Mixed up levels.** Enterprise goals are business outcomes, not IT activities.
+
+## 5. Try It
+
+1. Take one business driver at your organisation and trace it down to two IT objectives.
+2. Defend why one enterprise goal ranks lower than another.
+
+<details><summary>Answer</summary>
+A trace such as ""fraud losses rising, then enterprise goal of risk management, then alignment goal of information security, then security and risk objectives"" is acceptable. The ranking defence should cite a number, a regulator letter or a board decision.
+</details>
+
+## 6. Recall
+
+Q: What are the levels of the COBIT goals cascade?
+A: Stakeholder needs, enterprise goals, alignment goals, then governance and management objectives.
+
+Q: Why use a goals cascade?
+A: To link IT priorities to business needs transparently and to select objectives on evidence.
+
+Q: Is the mapping score in the worked example official COBIT arithmetic?
+A: No, it is a simple illustrative weighting; the official mapping tables should be used and adjusted by judgement."
+3,TOPIC,Governance and management objectives,"The five domains EDM, APO, BAI, DSS and MEA",MUST,FALSE,"# Governance and management objectives
+
+## 1. In Simple Words
+
+**Analogy: a company org chart for processes.** Instead of departments, COBIT lists the jobs IT must do well, grouped into families: the board's oversight, planning, building, running and checking.
+
+## 2. How It Works
+
+COBIT 2019 groups 40 objectives into five domains (verify current version for exact list and codes):
+
+| Domain | Type | Focus | Example objectives |
+|---|---|---|---|
+| EDM: Evaluate, Direct, Monitor | Governance | Board-level oversight | Benefits delivery, risk optimisation, resource optimisation |
+| APO: Align, Plan, Organise | Management | Strategy, architecture, budget, vendors, risk, security | Managed strategy, managed risk, managed security, managed vendors |
+| BAI: Build, Acquire, Implement | Management | Projects, requirements, changes, knowledge | Managed programmes, managed change, managed configuration |
+| DSS: Deliver, Service, Support | Management | Operations, incidents, continuity | Managed operations, incidents, continuity, security services |
+| MEA: Monitor, Evaluate, Assess | Management | Performance, internal control, compliance | Managed performance, managed assurance |
+
+Each objective is described through components: a purpose, practices with activities, related metrics, inputs and outputs, roles (RACI), policies, skills, culture and linked guidance. Practices are numbered (for example a code pattern of domain, objective number, practice number) so audits can cite them.
+
+Relation to other frameworks: ITIL 4 practices map mostly into DSS and BAI, ISO 27001 maps into APO security and DSS security services, and COSO-style internal controls map into MEA.
+
+| JBT problem | Domain | Objective type |
+|---|---|---|
+| Board lacks IT risk reports | EDM | Risk optimisation |
+| No vendor risk process | APO | Managed vendors |
+| Releases break production | BAI | Managed change |
+| Slow incident recovery | DSS | Managed incidents |
+| No audit of controls | MEA | Managed assurance |
+
+## 3. Worked Example
+
+JBT chooses its first 6 objectives from the cascade: security, continuity, change, incidents, vendors, assurance. A one-page register:
+
+| Objective | Domain | Owner | Why now |
+|---|---|---|---|
+| Managed security | APO | CISO | Regulator and fraud |
+| Managed continuity | DSS | Head of Infrastructure | Eid outage, DR test |
+| Managed change | BAI | Release manager | 14 failed changes last year |
+| Managed incidents | DSS | Service desk lead | Recovery too slow |
+| Managed vendors | APO | Procurement lead | 12 critical vendors |
+| Managed assurance | MEA | Head of internal control | Audit findings open |
+
+Each objective gets a named owner and a target capability level, which the next topic explains.
+
+## 4. Pitfalls
+
+- **Memorising codes.** Understand the family logic first; look up codes in the guide.
+- **Treating EDM as management.** EDM is the board's loop.
+- **No owner per objective.** Assign an accountable executive.
+- **Copying sample practices verbatim.** Convert them into your procedures.
+- **Using an old edition.** Confirm the current publication.
+
+## 5. Try It
+
+1. Place five problems from your own IT department into domains.
+2. For one, write purpose, two activities and one metric.
+
+<details><summary>Answer</summary>
+For example ""no tested restore"" belongs to DSS continuity; activities: define recovery objectives and run quarterly restore tests; metric: percentage of critical systems restored within target during test.
+</details>
+
+## 6. Recall
+
+Q: Name the five COBIT 2019 domains.
+A: EDM, APO, BAI, DSS and MEA.
+
+Q: Which domain is governance and which are management?
+A: EDM is governance; APO, BAI, DSS and MEA are management.
+
+Q: Where would incident handling sit?
+A: In DSS, Deliver Service and Support."
+3,TOPIC,"Capability, performance and tailoring",Measuring process capability and setting target levels,SHOULD,FALSE,"# Capability, performance and tailoring
+
+## 1. In Simple Words
+
+**Analogy: belts in martial arts.** A white belt can do the moves sometimes; a black belt does them reliably, measurably and teaches others. You do not need every process at black belt; a bakery needs a master baker, not a master accountant. Capability levels say how well-established a process is, and tailoring says how good it needs to be.
+
+## 2. How It Works
+
+COBIT 2019 uses a capability scale from 0 to 5 for processes (verify current model: it is aligned to the ISO/IEC 33000 assessment family):
+
+| Level | Meaning |
+|---|---|
+| 0 | Incomplete: process not implemented or fails its purpose |
+| 1 | Performed: purpose achieved, informally |
+| 2 | Managed: planned, monitored, work products controlled |
+| 3 | Defined: standard process in use across the organisation |
+| 4 | Predictable: measured and operates within limits |
+| 5 | Optimising: continuously improved using data |
+
+**Performance management** is a separate view, assessing outcomes with metrics (for example the percentage of changes that succeed).
+
+Assessment steps: pick objectives, gather evidence (documents, interviews, tickets), rate each practice, aggregate to a level, compare to target, produce an improvement plan.
+
+**Tailoring**: use design factors and focus areas (for example information security, DevOps, small and medium enterprise) to set targets. Higher risk objectives get higher targets.
+
+```mermaid
+flowchart LR
+    A[""Select objectives""] --> B[""Assess current level""]
+    B --> C[""Set target level""]
+    C --> D[""Gap analysis""]
+    D --> E[""Improvement roadmap""]
+    E --> B
+```
+
+## 3. Worked Example
+
+JBT assessment results:
+
+| Objective | Current | Target | Gap |
+|---|---|---|---|
+| Managed security | 2 | 4 | 2 |
+| Managed continuity | 1 | 3 | 2 |
+| Managed change | 2 | 3 | 1 |
+| Managed incidents | 2 | 3 | 1 |
+| Managed vendors | 1 | 3 | 2 |
+
+Gap total = 2+2+1+1+2 = 8 level-steps. Roadmap: Q1 continuity (write the DR plan, run first test), Q2 vendors (inventory, tiering), Q3 security (metrics to reach level 4 need measured limits), Q4 change and incidents. The board sees movement as a heat map each quarter.
+
+## 4. Pitfalls
+
+- **Level inflation.** Rating by intent rather than evidence. Fix: require artefacts per practice.
+- **Chasing level 5 everywhere.** Costly with no return; set targets by risk.
+- **One-time assessment.** Capability decays; reassess yearly.
+- **Confusing capability and performance.** A defined process can still perform badly.
+- **Self-rating bias.** Use a second-line or external reviewer.
+
+## 5. Try It
+
+1. Rate one process you know (for example backup) from 0 to 5 and list evidence for each practice.
+2. Decide a target and justify it by risk.
+
+<details><summary>Answer</summary>
+A backup job that runs but is never restore-tested is level 1 at best. Level 2 needs planned, monitored operation with tracked outputs. A justified target uses business impact: customer ledger backups deserve level 3 or 4.
+</details>
+
+## 6. Recall
+
+Q: What is a COBIT capability level 2 process?
+A: A managed process: planned, monitored and with controlled work products.
+
+Q: Why tailor target levels?
+A: Because the cost of high maturity is only worth it where risk and importance are high.
+
+Q: Capability versus performance?
+A: Capability is how well-established the process is; performance measures its actual outcomes with metrics."
+1,MODULE,Phase 3 — ITIL 4,Service management practices for the daily running of IT services,,,"# Phase 3: ITIL 4
+
+If COBIT says what to govern, ITIL 4 describes how to run services that create value: from request to incident to improvement. ITIL 4 (published by PeopleCert/Axelos; verify current version) is a set of 34 practices inside a Service Value System. You will focus on those that GRC auditors look at most: incidents, problems, change enablement, service levels and continual improvement.
+
+Jamuna Bank Tech uses ITIL language in its service desk, so auditors will ask for evidence such as ticket classification, SLA reports and post-incident reviews.
+
+```mermaid
+flowchart LR
+    A[""Service value system""] --> B[""Service value chain""]
+    B --> C[""Incident and problem""]
+    C --> D[""Service levels""]
+    D --> E[""Change enablement""]
+    E --> F[""Continual improvement""]
+```"
+2,MODULE,The ITIL 4 service value system,"The SVS, guiding principles, value chain and the practices GRC cares about",MUST,,"# The ITIL 4 service value system
+
+The six topics here move from the model (SVS, principles, value chain) to the practices that produce audit evidence. Read them alongside COBIT's DSS domain: many ITIL practices are the working detail behind those objectives."
+3,TOPIC,Service value system and guiding principles,"Opportunity, demand and value, the four dimensions and seven principles",MUST,FALSE,"# Service value system and guiding principles
+
+## 1. In Simple Words
+
+**Analogy: a bakery's whole operation.** Customers want bread (demand). The bakery has principles (fresh, honest weights), a routine from ordering flour to selling loaves, and a habit of improving recipes. ITIL's Service Value System is that whole bakery: it turns demand and opportunity into value for customers.
+
+## 2. How It Works
+
+The **Service Value System (SVS)** has five parts: guiding principles, governance, the service value chain, practices and continual improvement. Input is **opportunity and demand**; output is **value**.
+
+**Four dimensions** to consider for every service: organisations and people; information and technology; partners and suppliers; value streams and processes. (Think of them as four table legs.)
+
+**Seven guiding principles** (verify wording in the current publication):
+
+| Principle | Short meaning |
+|---|---|
+| Focus on value | Everything must connect to value for the customer |
+| Start where you are | Reuse what works before building anew |
+| Progress iteratively with feedback | Small steps, learn, adjust |
+| Collaborate and promote visibility | Break silos, share information |
+| Think and work holistically | Whole system, not one part |
+| Keep it simple and practical | Remove steps that do not add value |
+| Optimise and automate | Simplify first, then automate |
+
+Value is co-created: the provider and consumer both contribute. A **service** is a means of enabling value co-creation by facilitating outcomes the customer wants without them owning specific costs and risks.
+
+Governance within SVS is about direction and oversight, consistent with COBIT's EDM.
+
+## 3. Worked Example
+
+JBT's mobile wallet team wants to add a ""split bill"" feature. Apply principles:
+
+- **Focus on value:** survey says users share cab and meal costs; success measure: 15% of active users use it monthly.
+- **Start where you are:** reuse the existing P2P transfer API and KYC checks.
+- **Iterate:** pilot to 5,000 staff first.
+- **Collaborate:** include fraud, support and legal early.
+- **Simple:** one screen, no new roles.
+- **Automate:** automated test on every transfer rule.
+
+Dimension check: people (support trained), information and technology (API change), partners (SMS vendor volume), processes (dispute handling).
+
+## 4. Pitfalls
+
+- **Treating principles as slogans.** Use them as a checklist at design reviews.
+- **ITIL as process police.** ITIL 4 explicitly favours adaptation. Fix: remove steps with no value.
+- **Ignoring the four dimensions.** Many failures are people or supplier issues.
+- **Forgetting the customer.** Define customer outcomes before technical scope.
+- **Version confusion.** ITIL 3 (v3) terms differ; check you are using ITIL 4.
+
+## 5. Try It
+
+1. Pick a recent change at your workplace and evaluate it against all seven principles.
+2. List the four dimensions for one service you run.
+
+<details><summary>Answer</summary>
+Look for a principle the change violated, such as visibility (nobody told support). For the four dimensions, an honest answer will expose at least one weak dimension, usually partners or people.
+</details>
+
+## 6. Recall
+
+Q: What are the inputs and output of the ITIL 4 SVS?
+A: Opportunity and demand go in; value comes out.
+
+Q: Name the four dimensions of service management.
+A: Organisations and people; information and technology; partners and suppliers; value streams and processes.
+
+Q: Which principle encourages removing steps that add no value?
+A: Keep it simple and practical."
+3,TOPIC,Service value chain and practices,The six activities and how practices plug into them,MUST,FALSE,"# Service value chain and practices
+
+## 1. In Simple Words
+
+**Analogy: a factory conveyor with six stations.** Ideas and requests enter, move through planning, design, building, delivery and support, and leave as a working product. Different workers (practices) operate at several stations, and the line bends when demand changes.
+
+## 2. How It Works
+
+The **service value chain** has six activities: **Plan, Improve, Engage, Design and transition, Obtain/build, Deliver and support.** They are combined into value streams, which are specific paths for specific outcomes (for example ""new customer onboarding"").
+
+| Activity | Purpose | JBT example |
+|---|---|---|
+| Plan | Shared direction and portfolio | Annual roadmap |
+| Improve | Continual improvement at all levels | Post-incident actions |
+| Engage | Understand stakeholders, take demand | Service desk, relationship managers |
+| Design and transition | Design products, move to live | Release of new wallet feature |
+| Obtain/build | Get or create components | Develop API, buy HSM |
+| Deliver and support | Run and fix | Operations, incident response |
+
+ITIL 4 describes 34 **practices** in three groups: general management (for example risk management, information security management, relationship management), service management (for example incident management, change enablement, service desk) and technical management (for example deployment management, infrastructure management). Practices are not processes; each combines the four dimensions.
+
+Value stream mapping: draw steps, wait times and hand-offs, then target the biggest delay. A typical sign of waste is a long wait between ""approved"" and ""deployed"".
+
+```mermaid
+flowchart LR
+    P[""Plan""] --> D[""Design and transition""]
+    E[""Engage""] --> D
+    D --> O[""Obtain and build""]
+    O --> S[""Deliver and support""]
+    S --> I[""Improve""]
+    I --> P
+    E --> S
+```
+
+## 3. Worked Example
+
+Value stream: ""customer reports a failed transfer"" at JBT.
+
+| Step | Activity | Wait time (minutes) |
+|---|---|---|
+| Customer calls | Engage | 5 |
+| Ticket logged and classified | Deliver and support | 10 |
+| Wait for L2 queue | Deliver and support | 55 |
+| Investigate and fix | Deliver and support | 40 |
+| Confirm with customer | Engage | 10 |
+
+Total elapsed = 5+10+55+40+10 = 120 minutes, of which waiting is 55 (46 percent: 55/120 = 0.458). Improvement: add auto-routing for payment tickets, expected to cut the L2 wait to about 15 minutes, giving 80 minutes total. That experiment is logged in Improve.
+
+## 4. Pitfalls
+
+- **Treating the chain as a sequence.** Activities interleave. Fix: model value streams.
+- **Practice equals department.** A practice crosses teams.
+- **Mapping without measuring.** Capture time and quality data.
+- **Skipping Improve.** It is where most audit actions land.
+- **Over-documenting.** One-page stream maps beat binders.
+
+## 5. Try It
+
+1. Map one value stream with wait times and identify the largest wait.
+2. State which practice would reduce it.
+
+<details><summary>Answer</summary>
+Common outcomes: approval queues (change enablement) or manual handoffs (deployment management). Pick the stream's largest wait and attach a measurable target.
+</details>
+
+## 6. Recall
+
+Q: Name the six service value chain activities.
+A: Plan, Improve, Engage, Design and transition, Obtain/build, Deliver and support.
+
+Q: How does a value stream differ from the value chain?
+A: The chain is the generic model; a value stream is a specific path through it for a specific outcome.
+
+Q: Are ITIL practices the same as processes?
+A: No, practices are broader sets of resources covering the four dimensions."
+3,TOPIC,Incident management,"Restoring service quickly with classification, priority and escalation",MUST,FALSE,"# Incident management
+
+## 1. In Simple Words
+
+**Analogy: a fire brigade.** When there is smoke, the brigade does not first investigate who left the stove on; it puts the fire out, then investigates later. Incident management restores normal service as fast as possible; finding root causes is a separate job.
+
+## 2. How It Works
+
+An **incident** is an unplanned interruption or reduction in quality of a service. The practice aims to minimise negative impact.
+
+Lifecycle: detect and log, categorise, prioritise, diagnose, escalate (functional to L2/L3, hierarchical to management), resolve, close with the user's confirmation.
+
+**Priority = impact x urgency.** A typical matrix:
+
+| Impact \ Urgency | High | Medium | Low |
+|---|---|---|---|
+| High | P1 | P2 | P3 |
+| Medium | P2 | P3 | P4 |
+| Low | P3 | P4 | P4 |
+
+Each priority has response and resolution targets in the SLA. Major incidents (P1) have a separate procedure with an incident commander, communications lead, a bridge call and status updates at fixed intervals.
+
+Useful metrics: mean time to detect, to acknowledge, to resolve (MTTR); percentage resolved within SLA; reopen rate; incidents per service.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Logged
+    Logged --> Categorised
+    Categorised --> Prioritised
+    Prioritised --> InProgress
+    InProgress --> Escalated
+    Escalated --> InProgress
+    InProgress --> Resolved
+    Resolved --> Closed
+    Resolved --> InProgress : user rejects
+    Closed --> [*]
+```
+
+GRC angle: auditors sample tickets for completeness (timestamps, owner, priority rationale, approval for workarounds) and for regulatory incident reporting duties where a severe outage must be notified to the regulator (verify the current requirement and timeline).
+
+## 3. Worked Example
+
+JBT, 18:40: card authorisations fail for 30 percent of attempts. Impact is high (many customers), urgency high (revenue loss), so priority P1 under the matrix.
+
+- 18:42 on-call engineer declares major incident; incident commander assigned.
+- 18:50 cause suspected: a certificate on the card-switch gateway expired.
+- 19:05 certificate renewed and deployed through an emergency change.
+- 19:10 success rate normal. Service restored; ticket moves to Resolved.
+
+Elapsed from start to resolve: 30 minutes (18:40 to 19:10). If the P1 resolution target is 60 minutes, the SLA is met. A problem record is opened to find why certificate expiry monitoring missed it.
+
+## 4. Pitfalls
+
+- **Root-cause hunting during the outage.** Restore first, investigate after.
+- **Wrong priority by seniority.** Priority is impact x urgency, not who shouted.
+- **Closing without confirmation.** Fix: require user or monitoring confirmation.
+- **No communications.** Silence creates calls; fix with scheduled updates.
+- **Incident tickets without timestamps.** Auditors cannot test SLAs.
+
+## 5. Try It
+
+1. Classify: (a) one teller's printer is jammed, (b) the internet banking portal is down for everyone.
+2. Compute MTTR for incidents resolved in 30, 45, 90 and 15 minutes.
+
+<details><summary>Answer</summary>
+(a) impact low, urgency low or medium, so P3 or P4. (b) impact high, urgency high, so P1. MTTR = (30+45+90+15)/4 = 45 minutes.
+</details>
+
+## 6. Recall
+
+Q: What is the goal of incident management?
+A: To restore normal service as quickly as possible with minimum business impact.
+
+Q: How is priority derived?
+A: From impact multiplied by urgency, via a priority matrix.
+
+Q: Who coordinates a major incident?
+A: An incident commander, supported by a communications lead and technical leads."
+3,TOPIC,Problem management and known errors,Finding root causes and preventing recurrence,MUST,FALSE,"# Problem management and known errors
+
+## 1. In Simple Words
+
+**Analogy: the doctor and the cough.** Incident management gives you a cough syrup to feel better today. Problem management works out why you keep coughing (mould in the flat) and fixes it so you stop coughing for good.
+
+## 2. How It Works
+
+A **problem** is a cause, or potential cause, of one or more incidents. A **known error** is a problem with a documented root cause and a workaround. The practice has three phases: **problem identification** (trend analysis, major incident reviews), **problem control** (analysis, workaround, known error record) and **error control** (manage permanent fixes through change).
+
+Root cause techniques:
+
+| Technique | Use |
+|---|---|
+| Five whys | Simple chains of cause |
+| Ishikawa (fishbone) | Many contributing factors, grouped by people, process, technology, environment |
+| Timeline reconstruction | Major incidents, matching logs and actions |
+| Pareto analysis | Which cause category produces most incidents |
+
+Pareto idea: about 80 percent of effects often come from about 20 percent of causes (a rule of thumb, not a law). Sort incident categories by count and cumulative percentage.
+
+A **blameless post-incident review** records timeline, impact, causes (technical and organisational), what went well, and actions with owners and dates. The aim is learning, not punishment, since blame hides facts.
+
+The known error database lets L1 staff apply workarounds quickly. GRC angle: auditors look for linkage between incidents, problems and changes, and for overdue problem actions.
+
+## 3. Worked Example
+
+JBT logged 40 incidents last month in a service desk export:
+
+| Category | Count | Cumulative % |
+|---|---|---|
+| Certificate and TLS | 14 | 35% |
+| Database connection pool | 10 | 60% |
+| Batch job overrun | 8 | 80% |
+| Printer and desktop | 5 | 92.5% |
+| Other | 3 | 100% |
+
+Cumulative of first two: (14+10)/40 = 60 percent; with the third: 32/40 = 80 percent. Three categories explain 80 percent of incidents, so problem records open for them. Five whys on certificates: services expired, because no inventory, because teams self-manage certificates, because no owner, because no policy. Permanent fix: central certificate inventory with 30-day expiry alerting, owned by the platform team, raised as a change.
+
+## 4. Pitfalls
+
+- **Problem tickets that never close.** Set review dates and aging reports.
+- **Stopping at the first cause.** Keep asking until you reach something you can change.
+- **Blame culture.** Keep reviews blameless and focused on systems.
+- **No link to changes.** Permanent fixes must go through change enablement.
+- **Workarounds forgotten.** Publish known errors to the service desk.
+
+## 5. Try It
+
+1. Take your last major incident and run five whys.
+2. Build a Pareto table of your last month's tickets.
+
+<details><summary>Answer</summary>
+A good five whys ends at a process or ownership gap, not at ""human error"". The Pareto table should show cumulative percentage and name the top two categories for problem records.
+</details>
+
+## 6. Recall
+
+Q: What distinguishes a problem from an incident?
+A: A problem is an underlying cause of incidents; an incident is an actual service disruption.
+
+Q: What is a known error?
+A: A problem with a documented root cause and a workaround.
+
+Q: Why must post-incident reviews be blameless?
+A: Because fear of blame hides facts, and the aim is to fix system weaknesses."
+3,TOPIC,Service level management and continual improvement,"SLAs, SLOs, OLAs and the improvement register",SHOULD,FALSE,"# Service level management and continual improvement
+
+## 1. In Simple Words
+
+**Analogy: a delivery promise.** A pizza shop promises 30 minutes. The promise (SLA), the kitchen's internal targets (OLA) and the tracking of late pizzas let the shop decide where to improve. If you never write the promise down, you cannot tell whether you kept it.
+
+## 2. How It Works
+
+**Service level management** defines, documents and manages service levels so that agreed targets are met and customers can see it.
+
+| Term | Meaning |
+|---|---|
+| SLA | Agreement with the customer on service targets |
+| SLO | Internal measurable objective supporting the SLA |
+| OLA | Agreement between internal teams |
+| Underpinning contract | Agreement with an external supplier |
+| SLI | The measured indicator (for example success rate) |
+
+Availability formula: $$A = \frac{\text{uptime}}{\text{uptime} + \text{downtime}}$$
+
+A monthly target of 99.9 percent permits roughly 43 minutes of downtime in a 30-day month: $30 \times 24 \times 60 \times 0.001 = 43.2$ minutes. Measure from the customer's view (successful transactions), not from server ping.
+
+Service reviews compare actuals to targets, discuss breaches, and agree actions. Reports should show trend, not just a single month.
+
+**Continual improvement** uses the improvement model: vision, current state, target state, plan, act, check, then repeat. Keep a **continual improvement register** with ID, description, owner, expected benefit, due date and status, so ideas do not vanish.
+
+Link to COBIT: MEA performance objectives consume the SLA data, and DSS service objectives produce it.
+
+## 3. Worked Example
+
+JBT's internet banking SLA: 99.9 percent monthly availability. November has 30 days = 43,200 minutes. Outages: 22 minutes (certificate) and 31 minutes (database failover).
+
+Downtime = 22 + 31 = 53 minutes. Allowed = 43.2 minutes. Availability = (43,200 - 53) / 43,200 = 43,147 / 43,200 = 0.99877, which is 99.877 percent, below 99.9 so the SLA is breached by about 9.8 minutes (53 - 43.2).
+
+Actions entered in the improvement register: certificate monitoring (owner: platform), faster database failover test (owner: DBA lead), and a quarterly SLA review with the business. Credits or penalties follow the contract terms.
+
+## 4. Pitfalls
+
+- **SLA without measurement.** Define the indicator and data source first.
+- **Targets of 100 percent.** Impossible and costly; negotiate realistic levels.
+- **Server-centric metrics.** Customers feel failed transactions, not CPU.
+- **Watermelon reporting.** Green outside, red inside; add customer-experience measures.
+- **Improvement ideas lost.** Keep one register with owners.
+
+## 5. Try It
+
+1. Compute allowed downtime per 30-day month for 99.5, 99.9 and 99.99 percent.
+2. Draft an SLI for ""a customer can complete a transfer"".
+
+<details><summary>Answer</summary>
+43,200 minutes times 0.005 = 216; times 0.001 = 43.2; times 0.0001 = 4.32 minutes. SLI: successful transfers divided by total transfer attempts, excluding customer errors, measured at the API gateway.
+</details>
+
+## 6. Recall
+
+Q: What is the difference between SLA and OLA?
+A: An SLA is with the customer; an OLA is between internal teams that support the service.
+
+Q: How much downtime does 99.9 percent allow in 30 days?
+A: About 43 minutes.
+
+Q: What is a continual improvement register?
+A: A tracked list of improvement ideas with owners, benefits, dates and status."
+3,TOPIC,Change enablement in ITIL 4,"Change types, authority and the balance of speed and control",MUST,FALSE,"# Change enablement in ITIL 4
+
+## 1. In Simple Words
+
+**Analogy: road works.** Painting road markings at night with a standard permit needs no meeting. Closing the main bridge needs a council decision. ITIL 4 gives each kind of change the lightest approval that is still safe.
+
+## 2. How It Works
+
+**Change enablement** maximises successful changes by assessing risk, authorising and scheduling. ITIL 4 uses three change types:
+
+| Type | Description | Authority | Example |
+|---|---|---|---|
+| Standard | Low risk, pre-authorised, repeatable | Procedure itself | Add a user to a role by ticket |
+| Normal | Needs assessment and authorisation | Change authority by risk level | Upgrade a database minor version |
+| Emergency | Urgent fix to restore service or stop major risk | Emergency change authority | Replace expired certificate in an outage |
+
+ITIL 4 stresses **change authority** may be delegated: peer review for low risk, the head of function for medium, a CAB or executive for high. A **change advisory board** advises; it is not a rubber stamp for everything.
+
+Assessment inputs: scope, risk, impact, back-out plan, test evidence, schedule, resources, communication. Risk score can be likelihood x impact (each 1 to 5), giving 1 to 25.
+
+Measures: change success rate, emergency change share, changes causing incidents, lead time for approval.
+
+Link to DevOps: automated pipelines with test and approval gates can make routine deployments standard changes, with the pipeline record as evidence. Later in this plan *Change and release governance* applies this to JBT in depth.
+
+## 3. Worked Example
+
+Risk scoring at JBT: a change to the card-switch routing table. Likelihood of failure 3 (moderate testing), impact 5 (all card payments). Score = 3 x 5 = 15.
+
+Policy band: 1-5 peer approval, 6-12 service owner, 13-25 CAB. Score 15 goes to CAB with a tested rollback plan and a 02:00 window outside the peak. Last year's data: 120 changes, 14 failed, so success rate = 106/120 = 88.3 percent. The CAB sets a target of 95 percent and proposes more standard changes for routine low-risk work to free capacity.
+
+## 4. Pitfalls
+
+- **Everything through CAB.** Slows delivery and causes shadow changes. Fix: standard changes.
+- **Emergency changes as routine.** Track and review them; high shares signal weak planning.
+- **No rollback plan.** Require one for normal changes.
+- **Approval without evidence.** Attach test results.
+- **Changes outside the system.** Detect through configuration drift monitoring.
+
+## 5. Try It
+
+1. Classify five recent changes into standard, normal, emergency.
+2. Calculate your last quarter's success rate.
+
+<details><summary>Answer</summary>
+Success rate = successful changes divided by total changes. Emergency share is worth reporting alongside it; more than a small minority suggests planning problems.
+</details>
+
+## 6. Recall
+
+Q: Name the three ITIL 4 change types.
+A: Standard, normal and emergency.
+
+Q: Is the CAB the only change authority in ITIL 4?
+A: No, authority can be delegated by risk level, with the CAB used for higher risk.
+
+Q: What does a standard change need at runtime?
+A: No fresh approval, since the procedure and risk were pre-authorised."
+1,MODULE,Phase 4 — ISO/IEC 27001,"Building, running and certifying an information security management system",,,"# Phase 4: ISO/IEC 27001
+
+ISO/IEC 27001 is the international standard for an Information Security Management System (ISMS). It is a management-system standard: it asks you to establish context, assess risk, select controls, operate them, audit them and improve. The current edition is ISO/IEC 27001:2022 (verify current version, including amendments); its Annex A aligns with ISO/IEC 27002:2022.
+
+Jamuna Bank Tech wants certification for its payments platform. That gives customers and the regulator an independent signal, and the work overlaps heavily with COBIT's security objectives and the regulator's expectations.
+
+```mermaid
+flowchart LR
+    A[""Context and scope""] --> B[""Leadership and policy""]
+    B --> C[""Risk assessment""]
+    C --> D[""Statement of Applicability""]
+    D --> E[""Operate controls""]
+    E --> F[""Internal audit""]
+    F --> G[""Management review""]
+    G --> H[""Certification audit""]
+```"
+2,MODULE,Building an ISMS,"Clauses 4 to 10, risk treatment, Annex A and certification",MUST,,"# Building an ISMS
+
+Five topics follow the lifecycle: the clause structure and scope, risk assessment and the Statement of Applicability, the Annex A controls, running and auditing the system, and the certification path. The pattern is plan, do, check, act, even though the 2022 text no longer uses those names explicitly."
+3,TOPIC,Clauses 4 to 10 and scoping the ISMS,"Context, leadership, planning, support, operation, evaluation, improvement",MUST,FALSE,"# Clauses 4 to 10 and scoping the ISMS
+
+## 1. In Simple Words
+
+**Analogy: a safety management system for a factory.** You do not simply buy locks. You decide what part of the factory is covered, who is responsible, what the dangers are, what rules apply, how you check, and how you improve after near misses. ISO 27001 is the same for information.
+
+## 2. How It Works
+
+The mandatory clauses (verify numbering in the current edition):
+
+| Clause | Topic | Key requirements |
+|---|---|---|
+| 4 | Context | Understand the organisation, interested parties, define ISMS scope |
+| 5 | Leadership | Top management commitment, information security policy, roles |
+| 6 | Planning | Risk assessment and treatment, objectives, planning of changes |
+| 7 | Support | Resources, competence, awareness, communication, documented information |
+| 8 | Operation | Carry out risk assessment and treatment, operate processes |
+| 9 | Performance evaluation | Monitoring and measurement, internal audit, management review |
+| 10 | Improvement | Nonconformity and corrective action, continual improvement |
+
+Annex A lists controls you consider; clauses 4 to 10 are mandatory for any certification claim. Only a few documents are explicitly required (scope, policy, risk assessment and treatment process and results, Statement of Applicability, objectives, evidence of competence, monitoring results, audit programme and results, management review results, nonconformities and corrective actions).
+
+**Scope** has three parts: what business units, locations, assets and technology are in; what is out; and the interfaces with outsiders. Narrow scope is cheaper but must be honest; excluding the system that actually holds customer data would mislead customers and be challenged by auditors.
+
+Interested parties: customers, regulator, shareholders, employees, vendors, card networks. For each, record their requirements, since those drive objectives.
+
+## 3. Worked Example
+
+JBT scope statement draft:
+
+""The ISMS covers the design, development, operation and support of the JBT payments platform (card switch, mobile wallet and payment gateway), delivered from the Dhaka primary data centre and the DR site, supported by the IT operations, security and development teams. Excluded: retail branch networks, HR payroll systems. Interfaces: card networks, partner banks, cloud analytics provider.""
+
+Interested-parties table excerpt:
+
+| Party | Requirement | Linked objective |
+|---|---|---|
+| Regulator | Secure and resilient payment services | Zero reportable breaches, DR test twice a year |
+| Card networks | PCI DSS compliance | Annual attestation |
+| Customers | Privacy and availability | 99.9 percent monthly availability |
+
+Top management signs the policy and assigns the CISO as ISMS manager; the board IT committee reviews the ISMS twice a year.
+
+## 4. Pitfalls
+
+- **Scope gerrymandering.** Excluding inconvenient systems. Fix: justify exclusions by risk.
+- **Policy as a poster.** Without objectives and review it is empty.
+- **Treating certification as a project that ends.** It is an ongoing system with annual surveillance.
+- **Documentation overload.** Write what you need and use; auditors check effectiveness.
+- **Edition mix-ups.** The 2013 and 2022 texts differ in Annex A; confirm the edition.
+
+## 5. Try It
+
+1. Write a scope statement for a system you run, with one exclusion and its reason.
+2. List five interested parties and one requirement each.
+
+<details><summary>Answer</summary>
+A good scope names systems, sites, teams and interfaces. An exclusion needs a risk-based reason such as ""no customer data and no network path to in-scope systems"".
+</details>
+
+## 6. Recall
+
+Q: Are clauses 4 to 10 optional?
+A: No, they are mandatory for any ISO 27001 conformity claim; Annex A controls are selected based on risk.
+
+Q: What are the three parts of ISMS scope?
+A: What is in, what is out, and the interfaces with other parties.
+
+Q: Who must demonstrate commitment to the ISMS?
+A: Top management."
+3,TOPIC,"Risk assessment, treatment and the Statement of Applicability",Turning risks into selected controls,MUST,FALSE,"# Risk assessment, treatment and the Statement of Applicability
+
+## 1. In Simple Words
+
+**Analogy: packing for a trip.** You list what could go wrong (rain, theft, delay), rate each, choose what to pack (umbrella, lock, spare ticket), and write the packing list down. The Statement of Applicability is that packing list, with a reason for every item and every omission.
+
+## 2. How It Works
+
+Clause 6.1 requires a defined, repeatable risk method that gives comparable results. Steps:
+
+1. Define criteria: risk acceptance level and scale for likelihood and impact.
+2. Identify risks to confidentiality, integrity and availability, with risk owners.
+3. Analyse and evaluate: score and compare to acceptance criteria.
+4. Choose treatment: **modify** (add controls), **retain** (accept), **avoid**, **share** (insure or outsource).
+5. Determine all controls necessary, then compare with Annex A to check none is missed.
+6. Produce the **Statement of Applicability (SoA)**: each Annex A control, whether applicable, whether implemented, and justification.
+7. Write the risk treatment plan; risk owners approve it and accept residual risk.
+
+Asset-based and scenario-based approaches are both acceptable. A simple scoring: $\text{risk} = L \times I$ with L and I each from 1 to 5.
+
+The SoA is a key audit document. Typical columns: control ID, title, applicable (yes/no), justification, implementation status, evidence reference.
+
+Residual risk is what remains after treatment; the owner signs acceptance. This is where governance and risk meet: the owner must have authority matching the risk.
+
+## 3. Worked Example
+
+Risk R-07 at JBT: an administrator's credentials are stolen and used to alter ledger data.
+
+| Item | Value |
+|---|---|
+| Likelihood | 3 |
+| Impact | 5 |
+| Inherent risk | 3 x 5 = 15 |
+| Acceptance threshold | 8 or below |
+| Treatment | Modify: privileged access management, MFA, session recording, monthly review |
+| After treatment | Likelihood 1, impact 5 |
+| Residual risk | 1 x 5 = 5, below the threshold, accepted by the CIO |
+
+SoA rows created:
+
+| Control theme | Applicable | Status | Justification |
+|---|---|---|---|
+| Privileged access rights | Yes | Implemented | Risk R-07 |
+| Secure authentication | Yes | Implemented | Risk R-07 |
+| Physical security of tape vault | No | n/a | Tapes retired, replaced by cloud-immutable backup (documented) |
+
+An exclusion with a rationale is acceptable; a blank is a finding.
+
+## 4. Pitfalls
+
+- **Risk assessment run once.** Re-run on change and at least yearly.
+- **Controls chosen before risks.** Fix: go risk first, then select.
+- **SoA copied from a template.** Auditors check the justifications match reality.
+- **No risk owner.** Assign by asset or process, not the security team.
+- **Accepting residual risk silently.** Require signed acceptance.
+
+## 5. Try It
+
+1. Score three risks for a system you run and pick a treatment option for each.
+2. Draft four SoA rows including one exclusion.
+
+<details><summary>Answer</summary>
+Check that your scores use the same scale and that high-risk items have a modify treatment with a named control. Exclusions must state why the control is not needed.
+</details>
+
+## 6. Recall
+
+Q: What does the SoA contain?
+A: Every Annex A control with applicability, implementation status and justification.
+
+Q: Name the four risk treatment options.
+A: Modify, retain, avoid, share.
+
+Q: Who approves residual risk?
+A: The risk owner, with management authority."
+3,TOPIC,Annex A controls overview,The four themes of ISO 27002 based controls and how to read them,MUST,FALSE,"# Annex A controls overview
+
+## 1. In Simple Words
+
+**Analogy: a house security checklist.** Locks and alarms (technological), house rules and who may enter (organisational), vetting the cleaner (people) and fences and doors (physical). Annex A is the checklist; the SoA says which ones you actually need.
+
+## 2. How It Works
+
+ISO/IEC 27001:2022 (verify current version) has an Annex A of 93 controls in four themes, replacing the 114 controls in 14 domains of the 2013 edition:
+
+| Theme | Count | Examples |
+|---|---|---|
+| Organisational | 37 | Policies, roles, asset inventory, access control, supplier relationships, incident management, continuity, compliance |
+| People | 8 | Screening, terms of employment, awareness, disciplinary process, remote working |
+| Physical | 14 | Secure areas, clear desk, equipment protection, secure disposal |
+| Technological | 34 | Endpoint security, privileged access, logging, backup, cryptography, secure coding, network security, vulnerability management |
+
+Sums: 37 + 8 + 14 + 34 = 93. Several controls added in 2022 are notable for engineers: threat intelligence, ICT readiness for business continuity, physical security monitoring, configuration management, information deletion, data masking, data leakage prevention, monitoring activities, web filtering and secure coding.
+
+Controls carry **attributes** (control type: preventive, detective, corrective; security property: C, I, A; cybersecurity concept: identify, protect, detect, respond, recover; and others), which help filter and report.
+
+How to implement a control: define the requirement, assign owner, write the procedure or technical setting, collect evidence, test effectiveness. Map to existing controls in COBIT and the regulator's guideline.
+
+Control example map:
+
+| Annex A control | JBT implementation | Evidence |
+|---|---|---|
+| Access control | Role-based access with quarterly review | Review sign-offs |
+| Logging | Central log platform, 12-month retention (policy choice) | Retention config, sample queries |
+| Backup | Daily immutable backup, quarterly restore test | Restore test reports |
+| Secure coding | SAST in pipeline, peer review | Pipeline records |
+
+## 3. Worked Example
+
+JBT counts its SoA: of 93 controls, 88 applicable and 5 excluded (physical tape handling, two controls about legacy remote offices that no longer exist, and two others with documented reasons). Implementation status:
+
+| Status | Count | Percent of applicable |
+|---|---|---|
+| Implemented | 61 | 69.3 |
+| Partially implemented | 22 | 25.0 |
+| Planned | 5 | 5.7 |
+
+Check: 61 + 22 + 5 = 88; 61/88 = 0.693; 22/88 = 0.25; 5/88 = 0.057. The 22 partial controls go onto a 6-month plan ranked by risk score, which is the certification readiness roadmap.
+
+## 4. Pitfalls
+
+- **Counting controls rather than assessing effectiveness.** A configured tool nobody monitors is not a control.
+- **Using the 2013 structure by accident.** Check the edition on templates.
+- **Annex A as the complete universe.** You may add your own controls.
+- **Over-excluding.** Needs justification.
+- **Ignoring attributes.** They help reporting to the board and mapping to other frameworks.
+
+## 5. Try It
+
+1. Pick five controls from the technological theme and write the evidence you would show an auditor.
+2. Verify that 37+8+14+34 equals 93.
+
+<details><summary>Answer</summary>
+The sum is 93. Evidence should be objective and dated: configuration exports, tickets, logs, reports or signed reviews, not a statement that ""we do this"".
+</details>
+
+## 6. Recall
+
+Q: How many Annex A controls are in ISO 27001:2022 and in which themes?
+A: 93 controls in four themes: organisational, people, physical and technological.
+
+Q: Which edition has 114 controls?
+A: The 2013 edition.
+
+Q: What makes a control auditable?
+A: An owner, a defined procedure or setting, and evidence of operation."
+3,TOPIC,"Operating, auditing and improving the ISMS","Monitoring, internal audit, management review and corrective action",MUST,FALSE,"# Operating, auditing and improving the ISMS
+
+## 1. In Simple Words
+
+**Analogy: a car's service routine.** You do not inspect the car once and ignore it. You watch the dashboard (monitoring), take it for a scheduled check by a mechanic (internal audit), the owner decides on repairs and budget (management review) and fixes faults properly (corrective action).
+
+## 2. How It Works
+
+**Monitoring and measurement (9.1):** decide what to measure, how, when, who analyses. Examples: percentage of staff passing awareness training, mean time to patch critical vulnerabilities, number of access review exceptions, incident counts by type.
+
+**Internal audit (9.2):** planned intervals, defined criteria and scope, objective and impartial auditors, results reported to management. The auditor must not audit their own work.
+
+**Management review (9.3):** top management reviews inputs such as status of previous actions, changes in context, feedback, monitoring results, audit results, risks and opportunities; outputs are decisions on improvement and resource needs.
+
+**Nonconformity and corrective action (10.2):** react, evaluate need for action to eliminate causes, implement, review effectiveness, update the ISMS if needed. Retain documented evidence.
+
+Audit finding grades commonly used by certification bodies: **major nonconformity** (a requirement absent or fails systematically, blocks certification), **minor nonconformity** (isolated lapse) and **observation or opportunity for improvement**.
+
+```mermaid
+flowchart LR
+    M[""Monitor and measure""] --> A[""Internal audit""]
+    A --> R[""Management review""]
+    R --> C[""Corrective actions""]
+    C --> M
+```
+
+## 3. Worked Example
+
+JBT internal audit sample: 25 leavers in the last quarter, tested for account removal within 24 hours of the last day.
+
+| Result | Count |
+|---|---|
+| Removed within 24 hours | 21 |
+| Removed in 24 to 72 hours | 3 |
+| Not removed (found 40 days later) | 1 |
+
+Compliance rate = 21/25 = 84 percent. The one unremoved account is serious: a possible major nonconformity if systemic, but a single case with an otherwise working process is graded minor. Corrective action: root cause was a contractor not on the HR feed; fix is to feed contractor data from procurement records, plus a weekly orphan-account report. Effectiveness check next quarter: target 100 percent within 24 hours with an exception report. The finding, cause, action, owner and closure evidence are all kept.
+
+## 4. Pitfalls
+
+- **Audit tick-box.** Test operating effectiveness with samples, not only documents.
+- **Management review as a formality.** Record decisions and resources.
+- **Fixing the symptom.** Close the cause or the finding returns.
+- **Auditor independence breached.** Use another team or an external provider.
+- **Measures nobody reads.** Fewer metrics, each with a decision attached.
+
+## 5. Try It
+
+1. Define three ISMS metrics with target, source and owner.
+2. Write the sampling plan for testing access removal.
+
+<details><summary>Answer</summary>
+A sampling plan states population, sample size, selection method, test attribute and pass criteria. For small populations test all; for large ones use a documented method.
+</details>
+
+## 6. Recall
+
+Q: What must a management review decide?
+A: Improvement opportunities and any need for ISMS changes and resources.
+
+Q: Difference between a major and a minor nonconformity?
+A: A major means a requirement is absent or systematically failing; a minor is an isolated lapse.
+
+Q: Why must corrective actions address the cause?
+A: To prevent recurrence, not just fix the single instance."
+3,TOPIC,Certification path and surveillance,"Stage 1 and 2 audits, certificate cycle and keeping it alive",SHOULD,FALSE,"# Certification path and surveillance
+
+## 1. In Simple Words
+
+**Analogy: a driving test followed by yearly inspections.** A first look at paperwork and readiness, then a practical test. Pass and you get the licence, but inspectors return each year, and every few years you retake the full test.
+
+## 2. How It Works
+
+Certification is granted by an accredited certification body (check accreditation status of the body; verify with the accreditation authority). The usual cycle:
+
+| Step | What happens |
+|---|---|
+| Gap assessment (optional) | Internal or consultant review against the standard |
+| Stage 1 audit | Document and readiness review: scope, policy, risk method, SoA |
+| Stage 2 audit | On-site or remote evidence of operation across the scope |
+| Certificate issued | Valid for three years |
+| Surveillance audits | Typically annually in the three-year cycle |
+| Recertification audit | Full audit before expiry |
+
+Prerequisites before Stage 2: at least one full internal audit and one management review completed, risks assessed, controls operating long enough to show records (often a few months). Findings are graded; majors must be closed before the certificate is issued.
+
+Costs: auditor days depend on scope and headcount, plus internal effort. Do not assume a figure; request quotes.
+
+Relation to other schemes: certification is not the same as regulatory compliance; the regulator may ask for different evidence. ISO 27001 is not a technical test either; penetration testing and PCI DSS assessments remain separate.
+
+```mermaid
+gantt
+    title JBT certification roadmap (months)
+    dateFormat  YYYY-MM-DD
+    axisFormat  %b
+    section Prepare
+    Scope and risk assessment   :a1, 2027-01-01, 60d
+    Control implementation      :a2, after a1, 90d
+    section Check
+    Internal audit              :a3, after a2, 20d
+    Management review           :a4, after a3, 10d
+    section Certify
+    Stage 1                     :a5, after a4, 15d
+    Stage 2                     :a6, after a5, 30d
+```
+
+## 3. Worked Example
+
+JBT readiness gate before booking Stage 2:
+
+| Check | Status |
+|---|---|
+| Scope, policy approved | Done |
+| Risk assessment complete, SoA signed | Done |
+| 3 months of control records | Done |
+| Internal audit completed, findings closed | 2 of 3 closed |
+| Management review minuted | Done |
+
+One open finding blocks the gate; the team closes it (an overdue vendor review) and rebooks. Auditors in Stage 2 sample access reviews, change tickets, backups and training records; one minor nonconformity is raised about a missing supplier assessment; the corrective plan is accepted and the certificate issues for three years, with surveillance each year.
+
+## 4. Pitfalls
+
+- **Booking too early.** Without operating records Stage 2 fails.
+- **Cramming before the audit.** Auditors see fresh paperwork; run it continuously.
+- **Choosing an unaccredited body.** The certificate may not be recognised.
+- **Assuming certification equals compliance.** Keep tracking regulations separately.
+- **Letting it lapse.** Surveillance audits matter.
+
+## 5. Try It
+
+1. Draw your own readiness gate with five go/no-go checks.
+2. Decide what evidence you would give for the leaver-process control.
+
+<details><summary>Answer</summary>
+Evidence for leavers: HR leaver list, ticket for account removal, directory log showing the disable time, and the periodic orphan-account report.
+</details>
+
+## 6. Recall
+
+Q: How long is an ISO 27001 certificate valid?
+A: Three years, with surveillance audits in between.
+
+Q: What is the difference between Stage 1 and Stage 2?
+A: Stage 1 reviews documentation and readiness; Stage 2 audits evidence of operation.
+
+Q: What must precede Stage 2?
+A: At least an internal audit and a management review, plus a period of operating records."
+1,MODULE,"Phase 5 — IT Risk, Internal Controls and Audit","Managing risk, designing and testing controls, and facing auditors",,,"# Phase 5: IT Risk, Internal Controls and Audit
+
+Frameworks tell you what good looks like; risk management tells you where to spend limited effort; controls turn decisions into repeatable safeguards; audit tests whether they work. This phase is the core of daily GRC work for a technical lead: build a risk register people actually use, design controls an auditor can test, and respond to findings without drama.
+
+Jamuna Bank Tech runs a quarterly risk committee, an annual ITGC (IT general controls) audit by internal audit, and an external audit of financial reporting systems. You will build the artefacts those meetings need.
+
+```mermaid
+flowchart LR
+    A[""Risk fundamentals""] --> B[""Risk register and quantification""]
+    B --> C[""Treatment and KRIs""]
+    C --> D[""Controls and ITGC""]
+    D --> E[""Audit process""]
+    E --> F[""Third party and continuity""]
+```"
+2,MODULE,IT risk management,"Concepts, scoring, quantification, treatment and indicators",MUST,,"# IT risk management
+
+Three topics: the vocabulary and process of risk management (ISO 31000 style), a register with qualitative and quantitative scoring, and treatment with key risk indicators that keep the register alive between reviews."
+3,TOPIC,Risk concepts and the risk process,"Threat, vulnerability, asset, likelihood, impact, appetite",MUST,FALSE,"# Risk concepts and the risk process
+
+## 1. In Simple Words
+
+**Analogy: crossing a river.** The river is the threat. A rotten plank is the vulnerability. The thing you carry (your laptop, your child) is the asset. Risk is the chance you fall in times how badly it hurts. Appetite is how wet you are willing to get for a shortcut.
+
+## 2. How It Works
+
+Core terms:
+
+| Term | Meaning |
+|---|---|
+| Asset | Anything of value: data, system, service, reputation |
+| Threat | Something that can cause harm (attacker, outage, flood, error) |
+| Vulnerability | Weakness that a threat can exploit |
+| Likelihood | Chance an event occurs in a period |
+| Impact | Consequence if it occurs (money, regulatory, safety, reputation) |
+| Risk | Effect of uncertainty on objectives: likelihood combined with impact |
+| Inherent risk | Before controls |
+| Residual risk | After controls |
+| Risk appetite | Amount of risk the board is willing to pursue for objectives |
+| Risk tolerance | Acceptable variation around appetite for a specific objective |
+
+Process (aligned with ISO 31000, verify current version): establish context, identify, analyse, evaluate, treat, with continuous communication, monitoring and review.
+
+Risk statement format: ""Because of [cause], [event] may occur, leading to [consequence]."" This keeps risks specific; avoid vague entries like ""cyber risk"".
+
+Techniques to identify: workshops, scenario analysis, incident history, audit findings, threat intelligence, vendor reports, architecture reviews.
+
+```mermaid
+flowchart TB
+    C[""Establish context""] --> I[""Identify risks""]
+    I --> A[""Analyse""]
+    A --> E[""Evaluate against appetite""]
+    E --> T[""Treat""]
+    T --> M[""Monitor and review""]
+    M --> I
+```
+
+## 3. Worked Example
+
+Risk statement for JBT: ""Because the mobile wallet API lacks rate limiting on the login endpoint, credential stuffing may succeed against weak customer passwords, leading to account takeover, fraud losses and regulatory reporting.""
+
+| Element | Value |
+|---|---|
+| Asset | Customer wallet accounts |
+| Threat | Automated credential stuffing |
+| Vulnerability | No rate limit, no breach-password check |
+| Likelihood | 4 of 5 (attacks observed monthly) |
+| Impact | 4 of 5 |
+| Inherent | 4 x 4 = 16 |
+| Board appetite | Nothing above 9 without a funded plan |
+
+Because 16 exceeds 9, a treatment plan is mandatory: add rate limiting, device binding and breached-password screening.
+
+## 4. Pitfalls
+
+- **Vague risks.** Use the cause-event-consequence form.
+- **Confusing threat and risk.** ""Hackers"" is a threat; the risk is a specific scenario.
+- **Only technical risks.** Include people, process, vendor and regulatory risks.
+- **No appetite statement.** Scores cannot be judged without it.
+- **Registers copied from a template.** Make them specific to your systems.
+
+## 5. Try It
+
+1. Rewrite ""data loss"" as a proper risk statement for a system you know.
+2. Identify its asset, threat and vulnerability.
+
+<details><summary>Answer</summary>
+Example: ""Because backups are never restore-tested, a storage failure may leave the ledger unrecoverable, leading to prolonged outage and regulatory breach."" Asset: ledger; threat: storage failure; vulnerability: untested restore.
+</details>
+
+## 6. Recall
+
+Q: What is the difference between inherent and residual risk?
+A: Inherent is before controls; residual is what remains after controls.
+
+Q: What is risk appetite?
+A: The amount and type of risk the board is willing to take in pursuit of objectives.
+
+Q: What is the standard risk statement structure?
+A: Because of a cause, an event may occur, leading to a consequence."
+3,TOPIC,"Risk register, scoring and quantification","Qualitative matrices, annualised loss and when to use each",MUST,FALSE,"# Risk register, scoring and quantification
+
+## 1. In Simple Words
+
+**Analogy: weather forecasts.** ""Likely rain"" (qualitative) helps you take an umbrella. ""70 percent chance of 20 mm"" (quantitative) helps a farmer decide on irrigation. Use the simple form for broad triage and the numeric form when a big spending decision needs a number.
+
+## 2. How It Works
+
+**Risk register columns:** ID, statement, category, owner, likelihood, impact, inherent score, existing controls, residual score, treatment, due date, status, KRIs, last review.
+
+**Qualitative matrix** ($L \times I$, 1 to 5 each):
+
+| Score | Rating |
+|---|---|
+| 1 to 4 | Low |
+| 5 to 9 | Medium |
+| 10 to 16 | High |
+| 17 to 25 | Critical |
+
+Define each level concretely, for example impact 5 = loss above BDT 100 million, or national regulatory action, or outage over 24 hours.
+
+**Quantitative basics:**
+
+- Single loss expectancy: $SLE = AV \times EF$ (asset value times exposure factor).
+- Annualised rate of occurrence (ARO): expected events per year.
+- Annualised loss expectancy: $ALE = SLE \times ARO$.
+- Control worth: $\text{ALE before} - \text{ALE after} - \text{annual control cost}$.
+
+Quantitative work needs good data; otherwise it creates false precision. FAIR (Factor Analysis of Information Risk) is a method for structured quantification with ranges and simulation (verify current Open Group standard). When data is weak, use ranges (low, likely, high) instead of single numbers.
+
+| Use qualitative | Use quantitative |
+|---|---|
+| Many risks to triage | Justifying a large investment |
+| Little data | Good incident or loss data |
+| Board heat map | Insurance or capital decisions |
+
+## 3. Worked Example
+
+JBT considers a DDoS protection service for internet banking.
+
+- Revenue and goodwill loss per full-day outage: BDT 12 million (asset value for this scenario). Exposure factor 0.5 (half-day effective loss) gives SLE = 12,000,000 x 0.5 = BDT 6,000,000.
+- Expected frequency before: 2 events a year, so ALE = 6,000,000 x 2 = BDT 12,000,000.
+- After the service: events still arrive but 80 percent are absorbed, ARO becomes 0.4, ALE = 6,000,000 x 0.4 = BDT 2,400,000.
+- Service costs BDT 3,500,000 a year.
+
+Net benefit = 12,000,000 - 2,400,000 - 3,500,000 = BDT 6,100,000 a year, so the control is justified on these assumptions. Test the sensitivity: if ARO were only 0.8 before, ALE before = 4,800,000; after (0.16) = 960,000; benefit = 4,800,000 - 960,000 - 3,500,000 = 340,000, still positive but thin. Present both.
+
+## 4. Pitfalls
+
+- **False precision.** Show ranges and assumptions.
+- **Heat-map arithmetic.** Multiplying ordinal scales is only a ranking aid; do not add or average scores.
+- **Single-owner registers.** Spread ownership across business and IT.
+- **Never closing risks.** Archive closed risks with reasoning.
+- **Ignoring correlation.** Many risks share one cause (for example a single data centre).
+
+## 5. Try It
+
+1. Compute ALE for a risk with SLE BDT 2 million and ARO 0.25.
+2. Decide whether a control costing BDT 400,000 a year that halves that ALE is worth it.
+
+<details><summary>Answer</summary>
+ALE = 2,000,000 x 0.25 = 500,000. Halving saves 250,000, which is less than the 400,000 cost, so on numbers alone it is not justified, though compliance or non-financial impact might override.
+</details>
+
+## 6. Recall
+
+Q: What is ALE?
+A: Annualised loss expectancy, equal to single loss expectancy times annual rate of occurrence.
+
+Q: Why is multiplying ordinal scores weak?
+A: Ordinal categories have no true numeric distance, so scores only rank risks.
+
+Q: When is quantification useful?
+A: When data is available and a significant investment decision needs a number."
+3,TOPIC,"Risk treatment, KRIs and reporting","Treatment plans, key risk indicators and board reports",SHOULD,FALSE,"# Risk treatment, KRIs and reporting
+
+## 1. In Simple Words
+
+**Analogy: a car dashboard.** The fuel gauge, temperature light and speedometer are not the risks themselves; they are early signals. Key risk indicators (KRIs) warn you that a risk is rising before you break down at the side of the road.
+
+## 2. How It Works
+
+**Treatment options:** mitigate (add controls), accept (within appetite, with sign-off), avoid (stop the activity), transfer (insurance, contract, outsourcing; note you cannot transfer accountability). A **treatment plan** needs action, owner, budget, date and the expected residual score.
+
+**KRI** properties: measurable, predictive, tied to a specific risk, with thresholds (green, amber, red) and a response when breached.
+
+| Risk | KRI | Green | Amber | Red |
+|---|---|---|---|---|
+| Unpatched systems | Critical vulnerabilities older than 30 days | 0 | 1 to 5 | above 5 |
+| Insider fraud | Privileged accounts without review | 0 | 1 to 3 | above 3 |
+| Capacity | Peak DB CPU | below 60 percent | 60 to 80 | above 80 |
+| Vendor failure | Critical vendors without recent assessment | 0 | 1 to 2 | above 2 |
+
+**Reporting:** to the risk committee, show top risks, movements since last quarter, KRIs in amber and red, overdue actions, and decisions needed. A board pack should fit on one page of the key facts.
+
+Distinguish KRI from KPI (performance toward a goal) and KCI (key control indicator, which says whether a control is operating).
+
+## 3. Worked Example
+
+Quarterly JBT risk report extract:
+
+| Risk ID | Rating last quarter | Rating now | Trend | Action status |
+|---|---|---|---|---|
+| R-07 admin credential theft | 15 | 10 | down | PAM rollout 70 percent |
+| R-12 vendor concentration | 12 | 12 | flat | Assessment overdue 30 days |
+| R-19 data centre single power feed | 10 | 20 | up | Needs funding decision |
+
+R-19 moved because a fault occurred on the grid feed twice in the quarter: likelihood moved from 2 to 4 with impact 5, so 4 x 5 = 20, critical, above appetite. Decision requested: approve BDT 28 million for a second feed and generator upgrade, or formally accept the risk until the next budget cycle. The committee approves the funding and sets a completion date; the risk owner is the Head of Infrastructure.
+
+## 4. Pitfalls
+
+- **KRIs with no thresholds.** A number without a trigger changes nothing.
+- **Too many KRIs.** Pick a few per key risk.
+- **Accepting risks by default.** Acceptance needs an owner and review date.
+- **Treating transfer as done.** Insurance does not cover reputation or all regulatory fines.
+- **Reports with no decisions.** Always show what you need from the committee.
+
+## 5. Try It
+
+1. Define a KRI with thresholds for patching.
+2. Write the one-line decision request for a risk over appetite.
+
+<details><summary>Answer</summary>
+Example KRI: percentage of critical vulnerabilities remediated within 14 days; green above 95, amber 85 to 95, red below 85. Decision request: ""Approve BDT X to reduce risk R-n from 20 to 8 by [date], or accept until [date].""
+</details>
+
+## 6. Recall
+
+Q: What are the four classic risk treatment options?
+A: Mitigate, accept, avoid, transfer.
+
+Q: What makes a good KRI?
+A: It is measurable, predictive, linked to a risk and has thresholds with a defined response.
+
+Q: Can you transfer accountability to an insurer?
+A: No, you may transfer financial impact but not accountability."
+2,MODULE,Internal controls and audit,"Control design, ITGCs, audit process and handling findings",MUST,,"# Internal controls and audit
+
+Controls are the working parts of governance. Audit is how the organisation checks they work. These topics cover how to design controls an auditor can test, which controls matter most in IT (access, change, operations), how an audit runs, and how to handle third-party and continuity risk, two areas regulators press hard."
+3,TOPIC,Internal control concepts and COSO,"Control types, objectives, design versus operating effectiveness",MUST,FALSE,"# Internal control concepts and COSO
+
+## 1. In Simple Words
+
+**Analogy: the bank vault procedure.** The vault has a lock (preventive), cameras (detective) and a procedure to change the combination after a breach (corrective). Two managers hold separate keys. Each element is a control; the vault is safe only if all of them are used consistently.
+
+## 2. How It Works
+
+An **internal control** is a process or mechanism that provides reasonable assurance about achieving objectives in operations, reporting and compliance.
+
+**COSO Internal Control Integrated Framework** (verify current edition) has five components: control environment, risk assessment, control activities, information and communication, monitoring. It lists 17 principles under them. Financial auditors use it to assess internal control over financial reporting; COBIT and ISO map to it.
+
+**Control types:**
+
+| By timing | Example |
+|---|---|
+| Preventive | MFA, approval before payment release |
+| Detective | Log review, reconciliations, alerts |
+| Corrective | Restore from backup, patching after a scan |
+
+| By nature | Example |
+|---|---|
+| Manual | Reviewer signs access report |
+| Automated | System enforces maker-checker |
+| IT-dependent manual | Reviewer uses a system report whose completeness must be tested |
+
+**Control attributes:** objective, risk addressed, owner, frequency, procedure, evidence, population. **Design effectiveness** asks whether the control, if operated as described, would address the risk. **Operating effectiveness** asks whether it actually operated consistently over the period. Auditors test both.
+
+Segregation of duties: no single person controls a whole critical transaction (initiate, approve, record, reconcile).
+
+## 3. Worked Example
+
+JBT control for interbank transfers above BDT 5 million: ""A second authorised officer approves before release (maker-checker); the system blocks self-approval.""
+
+| Attribute | Value |
+|---|---|
+| Risk | Fraudulent or erroneous large transfers |
+| Type | Preventive, automated |
+| Owner | Head of Payments Operations |
+| Frequency | Every transaction |
+| Evidence | System configuration, log of approvals, exception report |
+
+Design test: inspect configuration; confirm self-approval is blocked. Operating test: sample 40 transfers over the year; check that each has a different maker and checker and that the amount was above the threshold when approved. If 39 of 40 pass and one lacks a second approver because of a break-glass override, the auditor investigates the override control rather than failing the whole design.
+
+## 4. Pitfalls
+
+- **Controls described by intent.** Write exact steps and evidence.
+- **Confusing design and operation.** A perfect design can still not be operating.
+- **Too many controls.** Cost and noise; focus on key controls tied to significant risks.
+- **Overrides without monitoring.** Break-glass access needs after-the-fact review.
+- **Unowned manual controls.** They fade; assign owners and calendar them.
+
+## 5. Try It
+
+1. Write a control description for a quarterly access review with attributes.
+2. Classify it as preventive, detective or corrective.
+
+<details><summary>Answer</summary>
+Access review is detective (it finds inappropriate access after it exists); its corrective part is the removal. Evidence: the signed report and the tickets that removed the accounts.
+</details>
+
+## 6. Recall
+
+Q: Name the three timing types of control.
+A: Preventive, detective and corrective.
+
+Q: What is the difference between design and operating effectiveness?
+A: Design asks whether the control would work if followed; operating asks whether it was actually followed consistently.
+
+Q: What does segregation of duties prevent?
+A: One person controlling an entire critical transaction from start to finish."
+3,TOPIC,IT general controls,"Access, change, operations and the application controls they support",MUST,FALSE,"# IT general controls
+
+## 1. In Simple Words
+
+**Analogy: the foundations and wiring of a building.** Individual business rules (application controls) are like fittings in a room. IT general controls are the foundations, wiring and locks that make those fittings trustworthy. If the wiring is faulty, nothing downstream can be relied on.
+
+## 2. How It Works
+
+**ITGCs** apply across systems and underpin application controls and automated reports. Four classic areas:
+
+| Area | Typical controls | Typical evidence |
+|---|---|---|
+| Access to programs and data | Joiner-mover-leaver process, unique IDs, MFA, privileged access control, periodic review, password policy | Approval tickets, review sign-offs, directory logs |
+| Program change | Authorisation, testing, segregation of developer and release, emergency change review | Change tickets, test results, deployment logs |
+| Program development and acquisition | Requirements, UAT, data conversion checks | Project artefacts |
+| Computer operations | Job scheduling, backup and restore, incident handling, monitoring | Job logs, restore tests, incident tickets |
+
+**Application controls** are inside the application: input validation, calculation checks, workflow approvals, interface reconciliation, audit trails. Reliance on them requires effective ITGCs; if ITGCs fail, auditors cannot rely on automated controls and perform much more manual testing.
+
+Auditors typically test with:
+
+1. **Inquiry** (ask), 2. **Observation**, 3. **Inspection** of documents, 4. **Re-performance**.
+
+Typical sample sizes grow with frequency, for example about 25 for daily controls and fewer for monthly or quarterly ones; these depend on the audit firm's methodology (verify with your auditor rather than assuming).
+
+Database and infrastructure layers are in scope too: privileged database access, direct data changes, and operating system access can bypass the application, so they are watched closely.
+
+## 3. Worked Example
+
+JBT core banking ITGC test of ""direct database changes need approval"". Population: 64 production data fixes in the year, extracted from DBA session logs. Sample 25.
+
+| Attribute | Pass | Fail |
+|---|---|---|
+| Ticket exists | 25 | 0 |
+| Approval before execution | 22 | 3 |
+| Executed by authorised DBA | 25 | 0 |
+| Peer review of script | 20 | 5 |
+
+Deviation rate for approval = 3/25 = 12 percent; for peer review 5/25 = 20 percent. Both exceed an expected tolerance (auditors often set near zero for key controls). Result: control deficiency, reported to management with the cause (urgent fixes at night approved verbally). Corrective plan: retrospective approval within 24 hours as a system-enforced step, a daily report of unapproved direct changes, and retest next quarter.
+
+## 4. Pitfalls
+
+- **Relying on application controls with failing ITGCs.** Fix ITGCs first.
+- **Logs that DBAs can edit.** Ship logs to an independent store.
+- **Shared admin accounts.** Use named accounts and PAM.
+- **Developers deploying to production.** Separate release rights or use pipeline gates with evidence.
+- **Evidence assembled by hand at audit time.** Automate collection.
+
+## 5. Try It
+
+1. List the four ITGC areas and one control and evidence for each in your system.
+2. Compute the deviation rate if 2 of 40 samples fail.
+
+<details><summary>Answer</summary>
+2/40 = 5 percent. Whether that is acceptable depends on the control's tolerance; for a key preventive control the expected tolerance is often zero deviations.
+</details>
+
+## 6. Recall
+
+Q: Why do auditors test ITGCs first?
+A: Because application controls and reports can only be relied on if the general controls beneath them operate effectively.
+
+Q: Name the four audit test techniques.
+A: Inquiry, observation, inspection and re-performance.
+
+Q: What is a risk of direct database changes?
+A: They can bypass application controls, so they need approval, logging and review."
+3,TOPIC,"The audit process, findings and evidence","Planning, fieldwork, reporting and responding to findings",MUST,FALSE,"# The audit process, findings and evidence
+
+## 1. In Simple Words
+
+**Analogy: a vehicle roadworthiness inspection.** The inspector reads your papers, looks at the car, tests brakes, then writes defects. You do not argue the brakes work because the car feels fine; you show the test result and fix the defects.
+
+## 2. How It Works
+
+Stages of an internal or external audit:
+
+| Stage | What happens |
+|---|---|
+| Planning | Scope, risks, criteria, schedule, evidence request list |
+| Fieldwork | Walkthroughs, sampling, testing, interviews |
+| Findings | Draft findings agreed for factual accuracy |
+| Reporting | Rating, root cause, recommendation, management response |
+| Follow-up | Track remediation until closed and validated |
+
+A well-formed **finding** has five parts (the ""five Cs""): **Condition** (what is), **Criteria** (what should be), **Cause**, **Consequence**, **Corrective action**.
+
+Ratings vary by organisation: high, medium, low, or significant deficiency and material weakness in a financial reporting context.
+
+**Evidence quality:** sufficient (enough), reliable (from independent or system sources), relevant (supports the test), timely. A screenshot of a configuration is weaker than a system-generated export with date and user; evidence produced by the auditee must be checked for completeness.
+
+How to prepare: keep a control and evidence library, name an audit coordinator, give auditors read-only access to tools rather than screenshots when policy allows, answer each request once and track it, and agree the facts of a draft quickly.
+
+```mermaid
+sequenceDiagram
+    participant A as Auditor
+    participant C as Coordinator
+    participant O as Control owner
+    A->>C: Evidence request list
+    C->>O: Assign requests with due date
+    O->>C: System-generated evidence
+    C->>A: Evidence pack
+    A->>C: Draft finding
+    C->>O: Validate facts
+    O->>C: Management response and action plan
+```
+
+## 3. Worked Example
+
+Finding drafted at JBT:
+
+- **Condition:** 14 of 60 sampled leavers retained VPN access for 5 to 40 days.
+- **Criteria:** access policy requires removal within 1 business day.
+- **Cause:** VPN directory not connected to the HR leaver feed.
+- **Consequence:** unauthorised access to the internal network by former staff.
+- **Corrective action:** integrate VPN groups with the identity platform; weekly orphan-account report.
+
+Deviation = 14/60 = 23.3 percent, rated High. Management response: owner Head of Security, due in 90 days; interim: manual daily check. Follow-up: internal audit retests a new sample of 25 after the due date; closure only on passing evidence, not on a promise.
+
+## 4. Pitfalls
+
+- **Defensiveness.** Argue facts, not the existence of the finding.
+- **Late evidence.** Delays turn into extra findings or scope.
+- **Verbal commitments.** Put action, owner, date in writing.
+- **Closing on completion of an action, not effectiveness.** Validate with retest.
+- **Different answers to different auditors.** Keep one source of truth.
+
+## 5. Try It
+
+1. Rewrite a vague audit finding into the five-part form.
+2. List what evidence you would give for ""all production changes are approved"".
+
+<details><summary>Answer</summary>
+Evidence: complete list of production deployments from the pipeline, matched to change tickets with approvals dated before deployment; unmatched items listed and explained.
+</details>
+
+## 6. Recall
+
+Q: What are the five parts of an audit finding?
+A: Condition, criteria, cause, consequence and corrective action.
+
+Q: Which evidence is stronger, a screenshot or a system export with date and user?
+A: The system-generated export, because it is more reliable and complete.
+
+Q: When should a finding be closed?
+A: After remediation is validated by retesting, not merely after an action is declared complete."
+3,TOPIC,Third-party risk and business continuity,"Vendor tiering, due diligence, BIA and recovery objectives",MUST,FALSE,"# Third-party risk and business continuity
+
+## 1. In Simple Words
+
+**Analogy: a building with a single bridge.** Your shop depends on suppliers delivering goods and on the bridge staying open. You check suppliers' reliability (third-party risk) and plan an alternate route and stock (continuity). Regulators care because your customers cannot see these dependencies.
+
+## 2. How It Works
+
+**Third-party risk management (TPRM) lifecycle:** identify and tier vendors, due diligence, contract clauses, ongoing monitoring, exit planning.
+
+| Tier | Criteria | Diligence |
+|---|---|---|
+| 1 Critical | Handles customer data or supports critical services | Full assessment, audit rights, annual review, exit plan |
+| 2 Important | Moderate impact | Questionnaire, evidence, 2-year review |
+| 3 Low | Little data or impact | Basic checks |
+
+Contract clauses: security obligations, breach notification time, audit and inspection rights, data location and return or deletion, subcontracting, SLAs with credits, business continuity, exit assistance. Where outsourcing is regulated, the regulator may require notification or approval (verify the current rules with the regulator).
+
+Cloud: shared responsibility. The provider secures the underlying infrastructure; you secure configuration, identities and data. Collect independent assurance reports (for example SOC 2 or ISO 27001 certificates) and check scope and dates.
+
+**Business continuity (BCM):** Business impact analysis (BIA) finds critical processes and their dependencies. Key terms: **RTO** (recovery time objective: how fast), **RPO** (recovery point objective: how much data loss), **MTPD** (maximum tolerable period of disruption). ISO 22301 is the continuity standard (verify current version). Test plans: tabletop, component failover, full DR exercise.
+
+## 3. Worked Example
+
+JBT BIA excerpt:
+
+| Process | MTPD | RTO | RPO | Design |
+|---|---|---|---|---|
+| Card authorisation | 4 h | 1 h | 5 min | Active-active across sites |
+| Internet banking | 8 h | 4 h | 15 min | Warm standby, async replication |
+| Monthly statement | 72 h | 24 h | 24 h | Restore from backup |
+
+Replication lag measured in the last DR test: 9 minutes, which exceeds the 5-minute RPO for card authorisation (9 > 5), so the gap is recorded as a finding with action to move to synchronous replication or accept a revised RPO via the risk owner. Vendor example: the SMS provider is tier 1 because it delivers one-time passwords; the contract has a 24-hour breach notice and an exit clause; a secondary provider is configured for failover, tested twice a year.
+
+## 4. Pitfalls
+
+- **Treating the vendor as responsible for everything.** Accountability stays with you.
+- **Questionnaires with no evidence.** Ask for reports and test claims.
+- **BCP never tested.** An untested plan is a hypothesis.
+- **RTO and RPO set by IT alone.** The business must own them via BIA.
+- **Hidden fourth parties.** Ask about subcontractors.
+
+## 5. Try It
+
+1. Tier five vendors you use and state the diligence for each.
+2. State RTO and RPO for a system and say what design meets them.
+
+<details><summary>Answer</summary>
+An RPO of near zero requires synchronous replication or equivalent; an RPO of hours can use periodic backups. RTO under one hour usually needs hot standby and automated failover.
+</details>
+
+## 6. Recall
+
+Q: What do RTO and RPO measure?
+A: RTO is the target time to restore service; RPO is the maximum acceptable data loss measured in time.
+
+Q: Why tier vendors?
+A: To spend diligence effort in proportion to the risk each vendor poses.
+
+Q: Does outsourcing transfer accountability?
+A: No, the organisation remains accountable to customers and regulators."
+1,MODULE,Phase 6 — Change and Release Governance,Controlling how change reaches production without stopping delivery,,,"# Phase 6: Change and Release Governance
+
+Most outages and many audit findings come from change. A governance model for change must do two things that seem opposed: keep production safe and let teams ship often. The answer in modern practice is risk-based approval, automated evidence and strong separation of duties, not a weekly meeting that approves everything.
+
+You will design the change policy, release controls for pipelines, the configuration data that makes impact assessment possible, and the measures that show whether the model works. Jamuna Bank Tech has two worlds: a monthly-release core banking system and weekly-release mobile apps, so the policy must flex.
+
+```mermaid
+flowchart LR
+    A[""Change policy and risk scoring""] --> B[""CAB and delegated authority""]
+    B --> C[""Release and pipeline controls""]
+    C --> D[""Configuration management""]
+    D --> E[""Emergency and break-glass""]
+    E --> F[""Measuring change health""]
+```"
+2,MODULE,Designing change and release governance,"Policy, approval tiers, pipeline controls, configuration data and metrics",MUST,,"# Designing change and release governance
+
+Five topics: the policy and risk-based approval model, release controls in CI/CD with segregation of duties, configuration management and the CMDB, emergency and break-glass access, and metrics that prove it works."
+3,TOPIC,Change policy and risk-based approval,"Tiers, CAB design and scoring that sends the right changes to the right people",MUST,FALSE,"# Change policy and risk-based approval
+
+## 1. In Simple Words
+
+**Analogy: airport security lanes.** Frequent travellers with pre-checked status go through a fast lane; most passengers use the normal lane; anyone flagged gets a full inspection. Same airport, three levels of scrutiny, based on risk. A change policy does the same for changes.
+
+## 2. How It Works
+
+A **change policy** states: what a change is, which systems are covered, tiers of approval, roles, minimum evidence, blackout windows and exceptions. Approval tiers follow a risk score.
+
+**Risk score inputs:** system criticality, scope (users and data touched), complexity, novelty (done before?), test coverage and evidence, rollback ability, timing (peak or not). Convert to a band, for example:
+
+| Band | Score | Authority | Evidence |
+|---|---|---|---|
+| Standard | pre-approved | Procedure owner | Automated checks |
+| Low | 1 to 6 | Peer plus team lead | Test results, rollback note |
+| Medium | 7 to 14 | Service owner | Test plan, impact analysis, comms |
+| High | 15 to 25 | CAB | Full pack, rollback test, business sign-off |
+
+**CAB design:** weekly slot, short agenda focused on high-risk and failed changes, representatives from operations, security, application owners, business and the release manager; chair rotates; decisions and rationale are minuted. The CAB reviews trends and approves new standard change templates; it should not read every ticket.
+
+**Standard change criteria:** repeatable, low risk, documented procedure, tested, automated where possible, with a periodic review of failure rate. If a standard change fails twice in a quarter, it reverts to normal approval until fixed.
+
+Segregation: the requester cannot be the approver; the implementer is not the sole verifier for high-risk changes.
+
+## 3. Worked Example
+
+JBT changes in a month (sample 60):
+
+| Band | Count | Failures |
+|---|---|---|
+| Standard | 30 | 1 |
+| Low | 15 | 1 |
+| Medium | 10 | 2 |
+| High | 5 | 1 |
+
+Total failures = 1+1+2+1 = 5, success rate = 55/60 = 91.7 percent. Failure rates by band: 1/30 = 3.3, 1/15 = 6.7, 2/10 = 20, 1/5 = 20 percent. The medium band is failing at the same rate as high; the CAB finds medium changes skip rollback testing and updates the policy to require rollback proof at medium. Next quarter, 10 of the 15 low changes become standard templates, cutting CAB and approver load.
+
+```mermaid
+pie title Changes by band (sample 60)
+    ""Standard"" : 30
+    ""Low"" : 15
+    ""Medium"" : 10
+    ""High"" : 5
+```
+
+## 4. Pitfalls
+
+- **One-size approval.** Delays everything and breeds workarounds. Fix: bands.
+- **CAB as theatre.** Without data on failures it is a rubber stamp.
+- **Scores without calibration.** Review band outcomes quarterly.
+- **No post-implementation review.** Failed and emergency changes need one.
+- **Policy without enforcement.** Block unlogged deployments in the pipeline.
+
+## 5. Try It
+
+1. Create a 5-factor risk scoring sheet for your environment.
+2. Compute the success rate for your last 20 changes.
+
+<details><summary>Answer</summary>
+Success rate = successful divided by total, reported by band. If higher bands fail more often, that is expected; if lower bands fail as often, your scoring is not discriminating.
+</details>
+
+## 6. Recall
+
+Q: What is the purpose of risk-based change approval?
+A: To give each change only as much scrutiny as its risk warrants, keeping safety and speed.
+
+Q: What should the CAB focus on?
+A: High-risk and failed changes, trends and approval of new standard change templates.
+
+Q: What happens if a standard change keeps failing?
+A: It loses pre-approval and returns to normal assessment until fixed."
+3,TOPIC,Release governance and pipeline controls,"Segregation of duties, gates and audit evidence in CI/CD",MUST,FALSE,"# Release governance and pipeline controls
+
+## 1. In Simple Words
+
+**Analogy: a factory quality line.** Each station checks the product and stamps it; the last station will not ship unless every stamp is present. A pipeline is that line, and its stamps are your audit evidence.
+
+## 2. How It Works
+
+Auditors accept modern pipelines as controls if they can show: authorisation of the change, tested code, segregation of duties and a complete record.
+
+**Controls to build into the pipeline:**
+
+| Control | Mechanism | Evidence |
+|---|---|---|
+| Change authorisation | Pipeline requires a linked approved ticket ID | Ticket reference on every deployment |
+| Code review | Branch protection: at least one reviewer who is not the author | Merge request history |
+| Automated tests and scans | Unit, integration, SAST, dependency scan, secrets scan must pass | Pipeline logs and reports |
+| Segregation of duties | Developers cannot approve their own production deployment | Role-based approvals |
+| Artifact integrity | Build once, sign, promote the same artefact | Hashes and signatures |
+| Environment promotion | Dev, test, staging, then production, with gates | Promotion records |
+| Immutable logs | Pipeline logs shipped to a store developers cannot edit | Log retention |
+
+**Release types:** big-bang (monthly core release), rolling, blue-green and canary. Governance depends on blast radius: canary with automated rollback can be low risk; a data migration is high risk whatever the tooling.
+
+**Release readiness checklist:** scope agreed, tests passed, security sign-off, performance check, rollback plan, communications, support briefed, regulator or partner notification where required, go/no-go decision recorded.
+
+**Feature flags** separate deployment from release; flag changes in production must also be logged and governed since they alter behaviour without a deployment.
+
+DevOps and control align: small frequent changes are easier to test and revert than big releases, so lead time and failure rate usually improve together.
+
+## 3. Worked Example
+
+JBT mobile wallet pipeline stages:
+
+```yaml
+stages: [build, test, scan, stage, approve, prod]
+rules:
+  prod:
+    require_ticket: true          # approved change ID in commit trailer
+    require_approvals: 1          # approver must differ from author
+    require_checks: [unit, integration, sast, dependency, secrets]
+    deploy_strategy: canary_10_percent_then_100
+    auto_rollback_on: error_rate_above_2_percent
+```
+
+(Illustrative pipeline policy, not tied to a specific tool.) Evidence pack for an audit sample: ticket CHG-2041 approved, merge request reviewed by Rahim (author: Nusrat), test report ID, scan report ID, deployment record with timestamp and canary result. Auditor asks for 25 random production deployments; the team exports them by query in minutes and all 25 match approved tickets. Without a pipeline gate, that same request took two weeks of screenshots.
+
+## 4. Pitfalls
+
+- **Pipeline admins can bypass gates.** Restrict and log admin actions.
+- **Same person authors and approves.** Enforce through tooling.
+- **Build per environment.** You must deploy the tested artefact.
+- **Secrets in pipelines.** Use a vault with audit logs.
+- **Evidence scattered.** Centralise queries.
+
+## 5. Try It
+
+1. List five pipeline controls for your project with their evidence.
+2. Explain how to catch a direct production deployment outside the pipeline.
+
+<details><summary>Answer</summary>
+Detect by comparing production deployment records or artefact hashes against pipeline records; any production artefact without a pipeline run is an exception to investigate.
+</details>
+
+## 6. Recall
+
+Q: Why build once and promote the same artefact?
+A: So what was tested is exactly what is deployed.
+
+Q: How do pipelines support segregation of duties?
+A: By enforcing that author and approver differ and by restricting who can trigger production deployment.
+
+Q: What do feature flags need from governance?
+A: Logging and approval of flag changes, since they alter production behaviour without a deployment."
+3,TOPIC,Configuration management and the CMDB,Knowing what you have so you can assess impact,SHOULD,FALSE,"# Configuration management and the CMDB
+
+## 1. In Simple Words
+
+**Analogy: a city map with pipes and cables.** Before digging a road you check the map for gas pipes. Without it, you cut something important. The configuration management database (CMDB) is the map of your IT estate and how pieces depend on each other.
+
+## 2. How It Works
+
+A **configuration item (CI)** is any component that needs managing: server, database, application, certificate, licence, network device, cloud account, contract. The **CMDB** stores CIs, attributes and **relationships** (runs on, depends on, connects to).
+
+Why governance cares: change impact analysis, incident diagnosis, ISO 27001 asset inventory, DR planning, licence compliance, vulnerability prioritisation.
+
+**Data quality is the hard part.** Approaches: automated discovery (agents, cloud APIs, network scans), integration from deployment pipelines, and manual entries for what cannot be discovered. Define an owner for each CI class, required attributes and a reconciliation rule when sources conflict.
+
+Baselines: record approved configurations (golden images, hardening standard such as CIS benchmarks; verify current benchmark versions) and detect **drift** (differences between actual and approved).
+
+Infrastructure as code helps: configuration lives in version control, changes are reviewed, drift is detected by re-planning.
+
+Measures: percentage of production CIs with an owner; accuracy from sampling (does the CMDB match reality?); drift items open.
+
+```mermaid
+erDiagram
+    SERVICE ||--o{ APPLICATION : ""delivered by""
+    APPLICATION ||--o{ SERVER : ""runs on""
+    APPLICATION ||--o{ DATABASE : ""uses""
+    SERVER }o--|| DATACENTRE : ""located in""
+    SERVICE }o--o{ VENDOR : ""supported by""
+```
+
+## 3. Worked Example
+
+Change request: patch the PostgreSQL cluster hosting the ledger. Impact query through the CMDB relationships:
+
+| Step | Result |
+|---|---|
+| CI: ledger-db-cluster | Production, tier 1 |
+| Depends on it | Core banking, mobile wallet, statements |
+| Business services affected | Transfers, balance enquiry, statements |
+| Owners to notify | 3 application owners, service desk |
+
+Accuracy audit: JBT samples 40 servers from the data centre floor list and checks the CMDB: 36 found with correct attributes, 4 missing or wrong. Accuracy = 36/40 = 90 percent. Target 98 percent; actions: nightly discovery for virtual machines and a rule that a server cannot receive a network VLAN until it has a CI and owner.
+
+## 4. Pitfalls
+
+- **Big-bang CMDB projects.** Start with critical services and expand.
+- **Manual-only data.** It decays within weeks.
+- **No relationships.** A list of servers cannot do impact analysis.
+- **No owner.** Unowned data is wrong data.
+- **Confusing asset register and CMDB.** Finance assets and technical CIs overlap but differ.
+
+## 5. Try It
+
+1. Draw the CI relationships for one service you operate.
+2. Design an accuracy sampling test.
+
+<details><summary>Answer</summary>
+Sample from reality to the CMDB and from the CMDB to reality, since each direction finds different errors (missing CIs versus ghost CIs).
+</details>
+
+## 6. Recall
+
+Q: What is a CMDB for?
+A: To record configuration items and their relationships to support impact analysis, incident work and audit.
+
+Q: What is configuration drift?
+A: A difference between the actual configuration and the approved baseline.
+
+Q: Why sample in both directions when testing accuracy?
+A: Reality to CMDB finds missing items; CMDB to reality finds stale items."
+3,TOPIC,Emergency changes and privileged break-glass access,Fast fixes that stay controlled,MUST,FALSE,"# Emergency changes and privileged break-glass access
+
+## 1. In Simple Words
+
+**Analogy: the fire exit alarm.** In an emergency you break the glass and get through, but an alarm sounds and someone checks afterwards whether it was a real fire. Emergency access and emergency change work the same way: fast now, reviewed after.
+
+## 2. How It Works
+
+**Emergency change** criteria: restoring a service in a major incident, or stopping an imminent severe security or compliance exposure. It is not a way to meet a deadline.
+
+Flow: declare, approve verbally or electronically by an emergency authority (small group, always reachable), implement with a second person watching where possible, record in the change system within a fixed time (for example 24 hours), then **post-implementation review** within days.
+
+**Break-glass accounts:** high-privilege credentials stored in a vault, not used daily. Use triggers alerts, requires a reason or ticket number, may need dual control (two approvers), session recording where possible, and auto-expiry. After use the credentials are rotated.
+
+| Control | Purpose |
+|---|---|
+| Vault check-out with reason | Traceability |
+| Alert to security team | Real-time detection |
+| Session recording | Evidence of actions |
+| Rotation after use | Limits reuse |
+| Monthly review of all uses | Detect abuse |
+
+KPIs: share of changes that are emergency (a healthy level is low and falling), percentage with a completed retrospective record, break-glass uses without matching incident ticket (should be zero).
+
+GRC link: ISO 27001 privileged access control, COBIT managed change, and auditors' ITGC testing of emergency changes all want the same evidence.
+
+## 3. Worked Example
+
+JBT, 02:15: payments queue stuck after a failed schema migration. The on-call lead requests an emergency change, approved by the duty director by phone. The DBA checks out the break-glass account with ticket INC-9012; the vault alerts security; the session is recorded; the fix runs for 12 minutes. Service restored 02:50.
+
+Next day: change record completed (within the 24-hour rule), credentials rotated, and a review held. Monthly numbers: 96 changes, 7 emergency = 7.3 percent (7/96 = 0.0729). The target is below 5 percent. Review finds 4 of 7 were caused by untested migrations, so the policy now requires a migration rehearsal on production-like data for all schema changes.
+
+## 4. Pitfalls
+
+- **Emergency as a habit.** Track the share and analyse causes.
+- **Shared break-glass password.** Use vault with individual check-out.
+- **No retrospective record.** Enforce deadlines and chase overdue ones.
+- **No alerting on use.** Detection is half the control.
+- **Permanent elevated access ""for convenience"".** Use just-in-time.
+
+## 5. Try It
+
+1. Write the emergency change criteria in three bullets.
+2. Compute your emergency share for a month.
+
+<details><summary>Answer</summary>
+Share = emergency changes divided by all changes. Pair it with root-cause categories so the trend leads to prevention work.
+</details>
+
+## 6. Recall
+
+Q: What must happen after an emergency change?
+A: It must be recorded and reviewed retrospectively, with causes addressed.
+
+Q: How do break-glass controls detect abuse?
+A: Through alerts on use, ticket references, session recording and monthly review.
+
+Q: Why rotate break-glass credentials after use?
+A: Because the credentials were exposed to the session and could be reused."
+3,TOPIC,Measuring change health,Balancing control and delivery metrics,SHOULD,FALSE,"# Measuring change health
+
+## 1. In Simple Words
+
+**Analogy: a car dashboard with both speed and warning lights.** Going fast without warning lights is reckless, and watching only warning lights while parked is pointless. Change governance needs both delivery speed measures and risk and control measures.
+
+## 2. How It Works
+
+Two families of metrics:
+
+| Family | Metrics |
+|---|---|
+| Delivery (DORA style) | Deployment frequency, lead time for changes, change failure rate, time to restore service |
+| Control | Percentage of changes with approved ticket before deployment, emergency share, unauthorised change count, change-caused incidents, overdue post-implementation reviews |
+
+Change failure rate: $\text{CFR} = \dfrac{\text{failed changes}}{\text{total changes}}$.
+
+Detection of **unauthorised change:** compare production change evidence (deployment logs, config drift scans, file integrity monitoring) with approved tickets. Unmatched items are investigated.
+
+Targets by tier avoid one blunt number: a tier 1 system may accept fewer, slower, safer deployments; a tier 3 service may deploy daily.
+
+Show trend and distribution, not only averages: lead time median and 90th percentile. Use control charts or simple monthly trend lines. Beware gaming: if you reward low failure rate alone, teams hide failures; pair with reporting of near misses.
+
+Reporting cadence: monthly operational review; quarterly to the risk committee with exceptions and decisions.
+
+## 3. Worked Example
+
+JBT quarter, mobile wallet versus core banking:
+
+| Measure | Mobile wallet | Core banking |
+|---|---|---|
+| Deployments | 78 | 3 |
+| Failed | 4 | 1 |
+| Change failure rate | 4/78 = 5.1 percent | 1/3 = 33 percent |
+| Median lead time | 2 days | 21 days |
+| Unauthorised changes found | 0 | 2 |
+
+Findings: core banking batches many changes into few releases, so each failure is large; two unauthorised changes were hot fixes applied by a vendor engineer outside the ticket system. Actions: split core releases into smaller increments, and require vendor access only through the vault with a ticket reference. A trend chart is added to the risk committee pack.
+
+## 4. Pitfalls
+
+- **Measuring only speed or only control.** Use both.
+- **Comparing teams unfairly.** Different risk profiles need different baselines.
+- **Small samples.** One failure in three changes is 33 percent but statistically thin; show counts.
+- **Gaming.** Reclassifying failures to improve numbers. Fix: audit samples.
+- **Dashboards no one acts on.** Tie metrics to decisions.
+
+## 5. Try It
+
+1. Compute CFR for 60 changes with 5 failures.
+2. Choose three control metrics for your policy.
+
+<details><summary>Answer</summary>
+5/60 = 8.3 percent. Good control metrics: share with pre-approved ticket, unauthorised change count, emergency share.
+</details>
+
+## 6. Recall
+
+Q: What is change failure rate?
+A: The proportion of changes that fail or require remediation, equal to failed changes divided by total changes.
+
+Q: Name one metric that detects unauthorised change.
+A: Count of production changes found without a matching approved ticket.
+
+Q: Why show counts alongside percentages?
+A: Because a percentage from a tiny sample can mislead."
+1,MODULE,Phase 7 — Capstone: JBT GRC Programme,"Combine governance, ITIL, ISO 27001, risk, controls and change into one working programme",,,"# Phase 7: Capstone, the JBT GRC Programme
+
+You now have the parts: COBIT for direction, ITIL 4 for service practices, ISO 27001 for security, a risk method, controls and audit, and change governance. The capstone assembles them into a programme that the board, regulator and auditors can follow, using one control library, one risk register and one roadmap.
+
+The deliverables are documents and tables you could actually present: an operating model, a control mapping with test plan, and a 12-month roadmap with board report. Treat them as templates for your own organisation.
+
+```mermaid
+flowchart LR
+    A[""Operating model""] --> B[""Control library and mapping""]
+    B --> C[""Audit readiness""]
+    C --> D[""Roadmap and board report""]
+```"
+2,MODULE,Building the programme,"Operating model, unified controls, audit readiness and the roadmap",MUST,,"# Building the programme
+
+Four deliverables: the GRC operating model (roles, committees, cadence), a unified control library mapped to several frameworks, an audit-readiness pack with a test plan, and a 12-month roadmap with a board report. Work through them in order; each one feeds the next."
+3,TOPIC,Capstone: GRC operating model and calendar,"Roles, committees, decision rights and an annual rhythm",MUST,FALSE,"# Capstone: GRC operating model and calendar
+
+## 1. In Simple Words
+
+**Analogy: a school timetable.** Subjects (frameworks) are not taught randomly; each has a slot, a teacher and exams at known times. An operating model is the timetable that makes governance happen predictably.
+
+## 2. How It Works
+
+Design the operating model in five parts:
+
+1. **Roles and RACI:** Board IT committee, CIO, CISO, Head of Risk, Head of Internal Control, service owners, control owners, internal audit.
+2. **Committees and cadence:** monthly operations review, weekly CAB, monthly security forum, quarterly risk committee, semi-annual board IT committee, annual management review for the ISMS.
+3. **Policy hierarchy:** policy (why and what, board-approved), standards (mandatory requirements), procedures (how), guidelines (advice). Each document has an owner and review date.
+4. **Control library:** one list of controls with owners.
+5. **Calendar:** the recurring activities that produce evidence.
+
+Sample RACI excerpt (R responsible, A accountable, C consulted, I informed):
+
+| Activity | CIO | CISO | Head of Risk | Control owner | Internal audit |
+|---|---|---|---|---|---|
+| Approve risk appetite (board approves) | C | C | R | I | I |
+| Operate access review | I | C | I | R/A | I |
+| ISMS management review | A | R | C | C | I |
+| Test ITGCs independently | I | I | I | C | R/A |
+
+Keep exactly one accountable role for each activity.
+
+## 3. Worked Example
+
+JBT annual calendar (excerpt):
+
+| Month | Activity | Output |
+|---|---|---|
+| Jan | Risk appetite review, annual plan | Board-approved appetite |
+| Feb | Obligations register refresh | Updated register |
+| Mar | Quarterly access review, risk committee | Sign-offs, risk report |
+| Apr | DR test 1 | Test report |
+| Jun | Internal audit ITGC fieldwork, board IT committee | Audit report |
+| Jul | ISMS surveillance prep | Evidence pack |
+| Sep | Quarterly access review, risk committee | Reports |
+| Oct | DR test 2, ISMS management review | Reports, minutes |
+| Dec | Vendor tiering review, policy review | Updated tiers and policies |
+
+Counting recurring evidence events: access reviews 4 per year, risk committees 4, DR tests 2, board committees 2, management review 1, audit fieldwork 1, vendor review 1, policy review 1 = 16 scheduled events. Each is a calendar item with an owner, so no review is forgotten.
+
+```mermaid
+gantt
+    title JBT GRC annual rhythm
+    dateFormat  YYYY-MM-DD
+    axisFormat  %b
+    section Governance
+    Risk appetite and plan      :2027-01-05, 20d
+    Board IT committee H1       :2027-06-10, 5d
+    Board IT committee H2       :2027-11-10, 5d
+    section Assurance
+    DR test 1                   :2027-04-10, 5d
+    ITGC audit                  :2027-06-01, 30d
+    DR test 2                   :2027-10-10, 5d
+    Management review           :2027-10-20, 5d
+```
+
+## 4. Pitfalls
+
+- **Too many committees.** Merge where members overlap.
+- **Two accountable owners.** Accountability must be singular.
+- **Calendar without evidence capture.** Each event should create a stored artefact.
+- **Policy sprawl.** Reduce duplicates and set review dates.
+- **Ignoring culture.** Train and reward doing the control, not avoiding it.
+
+## 5. Try It
+
+1. Draft a RACI for five activities at your organisation.
+2. Build a 12-month calendar of recurring control events.
+
+<details><summary>Answer</summary>
+A correct RACI has one A per row. Your calendar should total the number of recurring evidence events and name the owner of each.
+</details>
+
+## 6. Recall
+
+Q: What is the rule for the A in a RACI?
+A: Exactly one accountable person or role per activity.
+
+Q: What are the four tiers of a policy hierarchy?
+A: Policy, standards, procedures and guidelines.
+
+Q: Why keep an annual GRC calendar?
+A: So recurring controls and reviews happen on time and produce evidence."
+3,TOPIC,Capstone: unified control library and framework mapping,"One control, many frameworks, with a test plan",MUST,FALSE,"# Capstone: unified control library and framework mapping
+
+## 1. In Simple Words
+
+**Analogy: one passport for many countries' visas.** You hold a single document and show it at each border. A unified control library lets one control and one piece of evidence satisfy COBIT, ISO 27001, ITIL, the regulator and the auditor.
+
+## 2. How It Works
+
+Build the library as a table with these columns: Control ID, name, description, owner, type, frequency, evidence, test method, and mapping columns for each framework.
+
+Procedure:
+
+1. Collect requirements from each framework and the obligations register.
+2. Group overlapping requirements into one control statement.
+3. Write precise operation and evidence rules.
+4. Map to each framework reference (look up the exact current clause or objective numbers; the mapping below uses topics rather than numbers so you can verify them).
+5. Define test method and frequency; plan the second-line and third-line testing.
+6. Review for gaps: any framework requirement without a control, any control without a requirement (possibly unnecessary).
+
+Coverage formula: $\text{coverage} = \dfrac{\text{requirements with a mapped, tested control}}{\text{total requirements}}$.
+
+Sample mapping:
+
+| Control | ISO 27001 theme | COBIT area | ITIL practice | Regulator or other |
+|---|---|---|---|---|
+| C-01 Joiner-mover-leaver | Access control (organisational) | Managed security (APO) | Service request | Central bank access expectations (verify) |
+| C-02 Quarterly privileged review | Privileged access (technological) | Managed security | Information security management | Audit committee request |
+| C-03 Risk-based change approval | Change management (technological) | Managed change (BAI) | Change enablement | ITGC |
+| C-04 Restore test | Backup (technological) | Managed continuity (DSS) | Service continuity | DR requirement |
+| C-05 Vendor tiering | Supplier relationships (organisational) | Managed vendors (APO) | Supplier management | Outsourcing rules (verify) |
+
+## 3. Worked Example
+
+JBT has 120 requirements gathered across frameworks. After consolidation, 46 controls cover them.
+
+| Measure | Value |
+|---|---|
+| Requirements | 120 |
+| Mapped to a control | 112 |
+| Control tested in the last 12 months | 96 |
+| Coverage (mapped and tested) | 96/120 = 80 percent |
+| Gaps (no control) | 8 |
+| Consolidation ratio | 120/46 = 2.6 requirements per control |
+
+Gap list: the 8 unmapped requirements are ranked by risk; three become new controls (vendor exit plans, data retention enforcement, security awareness for contractors), five are covered by updating existing control descriptions. The 16 mapped-but-untested requirements go to the testing plan for the second line in Q1.
+
+## 4. Pitfalls
+
+- **Mapping by keyword.** Read the requirement intent.
+- **A control per requirement.** Consolidate; duplicates cost owners time.
+- **Stale framework versions.** Record the version of each mapped standard.
+- **No testing column.** A control not tested is only a claim.
+- **Mapping without owners.** Each control needs one.
+
+## 5. Try It
+
+1. Map one control of yours to two frameworks and write the evidence.
+2. Compute coverage for 50 requirements, 44 mapped, 38 tested.
+
+<details><summary>Answer</summary>
+Coverage by the definition above = 38/50 = 76 percent; mapped-only is 44/50 = 88 percent. State which definition you report.
+</details>
+
+## 6. Recall
+
+Q: What is the benefit of a unified control library?
+A: One control and one set of evidence satisfy multiple frameworks, reducing duplicate work.
+
+Q: How is coverage defined here?
+A: Requirements with a mapped, tested control divided by total requirements.
+
+Q: Why record framework versions in the mapping?
+A: Because clause numbers and content change between editions."
+3,TOPIC,Capstone: audit readiness and testing plan,"Evidence packs, walkthroughs and a mock audit",MUST,FALSE,"# Capstone: audit readiness and testing plan
+
+## 1. In Simple Words
+
+**Analogy: packing for an exam.** You do not learn the subject the night before; you keep notes organised all term, know the syllabus, and do a practice paper. Audit readiness is keeping evidence ready all year and doing a mock audit.
+
+## 2. How It Works
+
+Readiness components:
+
+1. **Evidence library:** per control, a folder or query that produces dated, system-generated evidence on demand.
+2. **Walkthrough scripts:** a 10-minute explanation per control with who, what, when, and where evidence lives.
+3. **Test plan:** per control, population source, sample size, attributes tested, pass criteria.
+4. **Mock audit:** second line or an external party tests 10 to 20 percent of key controls using the auditor's method.
+5. **Findings tracker:** every issue with owner, due date, and retest status.
+
+Sampling guide (illustrative; follow your auditor's methodology):
+
+| Control frequency | Typical population | Typical sample |
+|---|---|---|
+| Annual | 1 | 1 |
+| Quarterly | 4 | 2 |
+| Monthly | 12 | 2 to 5 |
+| Weekly | 52 | 5 to 15 |
+| Daily or per transaction | 250 or more | 25 to 60 |
+
+Readiness score per control: design documented (1), owner trained (1), evidence available in 24 hours (1), last test passed (1). Score out of 4.
+
+Dry-run the audit request list: collect last year's request lists and answer them in a tracker with time taken.
+
+```mermaid
+flowchart LR
+    L[""Evidence library""] --> W[""Walkthrough scripts""]
+    W --> T[""Test plan""]
+    T --> M[""Mock audit""]
+    M --> F[""Findings tracker""]
+    F --> L
+```
+
+## 3. Worked Example
+
+JBT scores 46 controls:
+
+| Score | Controls |
+|---|---|
+| 4 of 4 | 28 |
+| 3 of 4 | 11 |
+| 2 of 4 | 5 |
+| 1 or 0 | 2 |
+
+Check: 28+11+5+2 = 46. Average = (28x4 + 11x3 + 5x2 + 2x0.5)/46 where the two weakest average 0.5: (112 + 33 + 10 + 1)/46 = 156/46 = 3.39. Controls with score 2 or lower (7) get a remediation sprint before the audit window; all key controls over 3 required. The mock audit tests 8 key controls and finds 2 evidence gaps (leaver tickets lacking timestamps, DR test lacking sign-off), both fixed before the real audit, shortening fieldwork by an estimated week according to the team's own comparison with last year.
+
+## 4. Pitfalls
+
+- **Evidence created for the audit.** Auditors detect backfilled records.
+- **Walkthrough by a different person than the owner.** Owners must explain their own control.
+- **Ignoring population completeness.** Auditors test whether the list is complete.
+- **Surprise findings from lack of dry-run.** Practice with a friendly tester.
+- **Findings tracked in email.** Use a single tracker.
+
+## 5. Try It
+
+1. Score five of your controls on the four readiness points.
+2. Write a test plan for the quarterly access review.
+
+<details><summary>Answer</summary>
+Test plan: population = all quarterly reviews in the period (4); sample 2; attributes: performed on time, complete scope, reviewer independent, removals actioned; pass criteria: all attributes met.
+</details>
+
+## 6. Recall
+
+Q: What is a walkthrough in audit readiness?
+A: A short explanation by the control owner of how the control operates and where its evidence is.
+
+Q: Why check population completeness?
+A: Because a sample drawn from an incomplete list can hide missing items.
+
+Q: What is the value of a mock audit?
+A: It finds evidence and design gaps before the real auditors do."
+3,TOPIC,Capstone: 12-month roadmap and board report,"Prioritise, schedule, fund and report progress",MUST,FALSE,"# Capstone: 12-month roadmap and board report
+
+## 1. In Simple Words
+
+**Analogy: a renovation plan.** After the survey (assessments) you list repairs, order them by danger and budget, schedule contractors and give the owners a monthly progress sheet. The roadmap turns findings from COBIT, ISO, risk and audit work into a funded sequence.
+
+## 2. How It Works
+
+Inputs: COBIT capability gaps, ISO 27001 SoA partial controls, risk register items above appetite, open audit findings, regulator requirements, change metrics.
+
+Method:
+
+1. **Consolidate** items into initiatives (a single initiative can close several gaps).
+2. **Score** by risk reduction, regulatory deadline, effort, dependencies.
+3. **Sequence** respecting dependencies (inventory before monitoring).
+4. **Budget and owner** per initiative.
+5. **Track** with milestones and benefits (which risk or finding closes).
+
+Prioritisation score example: $\text{priority} = \dfrac{\text{risk reduction} + \text{regulatory weight}}{\text{effort}}$, each on a 1 to 5 scale. It is a ranking aid, so apply judgement.
+
+**Board report** (one to two pages): headline status (red, amber, green) for key areas; top five risks and movement; programme progress; audit findings (open, overdue); incidents and SLA; decisions requested. Plain language, trends, and no jargon walls.
+
+## 3. Worked Example
+
+JBT initiatives:
+
+| Initiative | Risk reduction | Regulatory | Effort | Priority |
+|---|---|---|---|---|
+| Second power feed and generator | 5 | 3 | 5 | (5+3)/5 = 1.6 |
+| Privileged access management | 5 | 4 | 3 | (5+4)/3 = 3.0 |
+| Certificate inventory and alerting | 4 | 2 | 1 | (4+2)/1 = 6.0 |
+| Vendor tiering and assessments | 3 | 4 | 2 | (3+4)/2 = 3.5 |
+| CMDB discovery | 3 | 1 | 3 | (3+1)/3 = 1.3 |
+
+Order: certificates (6.0), vendors (3.5), PAM (3.0), power feed (1.6), CMDB (1.3). Judgement override: the power feed is raised to Q1 start because risk R-19 is above appetite and procurement lead time is long, even though its score is lower; the overridden reason is recorded.
+
+```mermaid
+gantt
+    title JBT 12-month roadmap
+    dateFormat  YYYY-MM-DD
+    axisFormat  %b
+    section Quick wins
+    Certificate inventory      :2027-01-05, 45d
+    Vendor tiering             :2027-02-01, 90d
+    section Foundations
+    Privileged access mgmt     :2027-03-01, 150d
+    Second power feed          :2027-01-15, 240d
+    section Later
+    CMDB discovery             :2027-07-01, 120d
+    ISO 27001 Stage 1 and 2    :2027-10-01, 60d
+```
+
+Board report line: ""Overall status amber. 1 of 5 top risks above appetite (power feed), funded and in progress. 3 audit findings open, 1 overdue by 14 days. Decision requested: approve BDT 28 million for power resilience.""
+
+## 4. Pitfalls
+
+- **Roadmap of 40 initiatives.** Limit to what teams can deliver.
+- **No benefit tracking.** Link each initiative to a risk or finding it closes.
+- **Dates without dependencies.** Build the order carefully.
+- **Board report as data dump.** Lead with decisions.
+- **Formula worship.** Use score to start the discussion, not end it.
+
+## 5. Try It
+
+1. Score five initiatives for your organisation and rank them.
+2. Write a three-sentence board summary.
+
+<details><summary>Answer</summary>
+A good summary states overall status, the one or two exceptions that matter, and the decision requested with its amount and date.
+</details>
+
+## 6. Recall
+
+Q: What goes into a GRC roadmap?
+A: Capability gaps, control gaps, risks above appetite, open audit findings and regulator requirements, consolidated into initiatives.
+
+Q: What should a board report lead with?
+A: Overall status and the decisions the board must take.
+
+Q: Why record overrides of the priority score?
+A: So judgement is transparent and auditable."

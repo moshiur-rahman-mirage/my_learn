@@ -1,6 +1,7 @@
-import { useEffect, useImperativeHandle, useRef, useState, type ComponentType, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentType, type Ref } from 'react'
 import { ActivityIndicator, Linking, PixelRatio, View, useColorScheme } from 'react-native'
 import { Asset } from 'expo-asset'
+import { File } from 'expo-file-system'
 import { WebView as RNWebView } from 'react-native-webview'
 import type { AndroidWebViewProps, WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes'
 import type { NoteFormat } from '@/domain/types'
@@ -42,6 +43,22 @@ function loadViewer(): Promise<string> {
     viewerUri = null
   })
   return viewerUri
+}
+
+let mermaidSource: Promise<string> | null = null
+
+/** Mermaid's script (a separate asset), read only when a note first shows a diagram. */
+function loadMermaid(): Promise<string> {
+  mermaidSource ??= (async () => {
+    const asset = Asset.fromModule(require('../../assets/renderer/mermaid.html'))
+    await asset.downloadAsync()
+    if (!asset.localUri) throw new Error('Diagram engine asset is missing')
+    return new File(asset.localUri).text()
+  })()
+  mermaidSource.catch(() => {
+    mermaidSource = null
+  })
+  return mermaidSource
 }
 
 export function NoteView({
@@ -121,6 +138,10 @@ export function NoteView({
       return
     }
     if (msg.type === 'ready') setReady(true)
+    else if (msg.type === 'needMermaid') {
+      loadMermaid().then((src) => web.current?.injectJavaScript(`${src}
+;true;`)).catch(() => {})
+    }
     else if (msg.type === 'height' && typeof msg.value === 'number') setHeight(Math.max(minHeight, msg.value))
     else if (msg.type === 'progress' && typeof msg.value === 'number') onProgress?.(msg.value)
     else if (msg.type === 'tap') onTap?.()
@@ -132,12 +153,14 @@ export function NoteView({
     }
   }
 
-  if (!uri) return <ActivityIndicator style={{ height: minHeight }} />
+  const source = useMemo(() => (uri ? { uri } : null), [uri])
+
+  if (!uri || !source) return <ActivityIndicator style={{ height: minHeight }} />
   return (
     <View style={mode === 'page' ? { flex: 1 } : { height }}>
       <WebView
         ref={web}
-        source={{ uri }}
+        source={source}
         originWhitelist={['*']}
         allowFileAccess
         javaScriptEnabled

@@ -1,0 +1,2683 @@
+﻿level,type,name,description,priority,completed,content
+1,MODULE,Phase 1 — Analytics Platform Foundations,"OLTP versus analytics, architecture layers, and the Meghna Foods analytics platform",,,"# Phase 1: Analytics Platform Foundations
+
+This plan goes deeper than the BI Analyst plan (dashboards, basic SQL) and the AI Engineering plan (models). It is about the plumbing and the architecture: how data leaves operational systems, gets modelled, stored, tested and served, so that every report in the company agrees.
+
+The running example is the **Meghna Foods analytics platform**. Meghna Foods is a Dhaka food manufacturer with an Odoo-style ERP on PostgreSQL (sales, inventory, manufacturing), a separate warehouse management system, a distributor mobile app and spreadsheets from regional offices. Management wants one trusted view of sales, stock and production, refreshed every morning, with some figures hourly.
+
+```mermaid
+flowchart LR
+    A[""Sources: ERP, WMS, app, files""] --> B[""Ingestion""]
+    B --> C[""Raw layer""]
+    C --> D[""Clean and conformed layer""]
+    D --> E[""Marts: sales, inventory, production""]
+    E --> F[""Semantic layer""]
+    F --> G[""Reports and dashboards""]
+```
+
+**How SQL is verified in this plan:** PostgreSQL was not available in the authoring environment. Queries marked as portable were executed with Python's sqlite3 (SQLite 3.50); PostgreSQL-only features (generate_series, GROUPING SETS, JSONB, partitioning DDL, EXPLAIN output) are labelled and were not executed here. Run them on your own PostgreSQL before relying on them."
+2,MODULE,Architecture and the running example,Why analytics needs its own platform and what Meghna Foods needs from it,MUST,,"# Architecture and the running example
+
+Two topics set the stage: the difference between operational and analytical workloads, which explains every design decision later, and the Meghna Foods source systems and requirements, which every later topic builds on."
+3,TOPIC,OLTP versus OLAP and analytics architecture layers,Why you do not report from the ERP database,MUST,FALSE,"# OLTP versus OLAP and analytics architecture layers
+
+## 1. In Simple Words
+
+**Analogy: a shop counter versus the accountant's back office.** The counter handles many small fast tasks (sell one item, give change) and must never be blocked. The back office reads the day's receipts, groups them and compares weeks. If the accountant stands at the counter reading every receipt, customers queue. Operational databases are the counter; analytical platforms are the back office.
+
+## 2. How It Works
+
+| Property | OLTP (operational) | OLAP (analytical) |
+|---|---|---|
+| Typical query | Insert or update a few rows by key | Scan millions of rows, group and aggregate |
+| Schema | Normalised (3NF) to avoid update anomalies | Denormalised (star) to speed reads |
+| Storage | Row-oriented | Often column-oriented |
+| Users | Applications, thousands concurrently | Analysts, tools, dozens to hundreds |
+| History | Current state mostly | Full history, snapshots |
+| Latency goal | Milliseconds | Seconds to minutes |
+
+Running heavy aggregates on the ERP primary slows order entry and holds locks or consumes I/O. A read replica helps but does not fix the schema, the missing history or the cross-system joins.
+
+**Typical layers** in a modern analytics platform:
+
+| Layer | Purpose | Meghna example |
+|---|---|---|
+| Sources | Operational systems | ERP, WMS, distributor app, regional Excel |
+| Ingestion | Move data out reliably | Batch extracts, change data capture |
+| Raw (bronze) | Unchanged copy, append-only | raw.erp_sale_order_line |
+| Clean (silver) | Typed, deduplicated, conformed keys | clean.sales_line |
+| Marts (gold) | Business-ready models | mart.fact_sales, mart.dim_product |
+| Semantic | Shared metric definitions | ""Net sales BDT"" defined once |
+| Consumption | BI, notebooks, APIs, ML | Dashboards, monthly pack |
+
+Cross-cutting: orchestration (when jobs run), data quality, security, lineage and cost control.
+
+## 3. Worked Example
+
+Query: ""Net sales by region for the last 30 days"". On the ERP, it joins sale orders, lines, customers, partners, taxes and regions: seven tables, some with 40 million rows, and uses an index meant for lookups. Measured trial on a replica (illustrative figures a team might record): 95 seconds and heavy I/O. On a daily-built mart table with one row per day, region and product (about 18,000 rows for a 30-day window), the same question reads one table and finishes in under a second.
+
+Cost check on the mart size: 30 days x 12 regions x 50 products = 18,000 rows maximum, which is tiny, so scanning all of it is cheap. The trade-off is freshness: the mart is as current as its last refresh, so the platform states ""data as of 06:00"" on every report.
+
+```mermaid
+flowchart TB
+    subgraph OLTP
+      ERP[(""ERP PostgreSQL"")]
+    end
+    subgraph Analytics
+      R[""raw""] --> S[""clean""] --> M[""mart""]
+    end
+    ERP -->|""nightly extract or CDC""| R
+    M --> BI[""Reports""]
+```
+
+## 4. Pitfalls
+
+- **Pointing BI tools at the ERP.** Fix: replica at minimum, platform preferably.
+- **Treating the warehouse as a second ERP.** It is read-only for the business.
+- **Skipping the raw layer.** Without it you cannot reprocess after fixing a bug.
+- **Too many layers.** Add layers only when they solve a problem.
+- **No freshness statement.** Users will assume real time.
+
+## 5. Try It
+
+1. List five queries in your company that hurt the operational database and where each would move.
+2. Choose a freshness target for three reports (daily, hourly, near real time) and justify it.
+
+<details><summary>Answer</summary>
+Freshness should follow a decision: a monthly pack can be daily; stock-out alerts for plant managers may need hourly. Real time is expensive, so require a named decision that needs it.
+</details>
+
+## 6. Recall
+
+Q: Why are analytical schemas denormalised?
+A: To reduce joins and speed large reads, accepting duplicated attributes that are loaded by controlled pipelines.
+
+Q: What is the purpose of a raw layer?
+A: An unchanged, append-only copy so data can be reprocessed and audited after logic changes.
+
+Q: Why separate analytics from the ERP database?
+A: To protect transaction performance and to keep history and cross-system joins that the ERP does not provide."
+3,TOPIC,"Meghna Foods sources, requirements and data contracts","Source inventory, business questions and agreements with data owners",MUST,FALSE,"# Meghna Foods sources, requirements and data contracts
+
+## 1. In Simple Words
+
+**Analogy: a restaurant's supplier list.** Before designing the menu you list suppliers, what each delivers, how often and in what condition. A data platform starts the same way: what each source provides, who owns it, how reliable it is and what we promise downstream.
+
+## 2. How It Works
+
+Steps: inventory sources, list business questions, derive the data needs, write contracts, then design.
+
+**Source inventory (Meghna Foods):**
+
+| Source | System | Key tables or files | Volume | Change pattern |
+|---|---|---|---|---|
+| ERP sales | PostgreSQL | sale_order, sale_order_line, partner | 2 million lines a year | Inserts and updates on status |
+| ERP inventory | PostgreSQL | stock_move, stock_quant | 10 million moves a year | Append-heavy |
+| Manufacturing | PostgreSQL | production_order, bom, work_order | 400,000 a year | Status updates |
+| WMS | Vendor API | pallet scans | 5 million a year | Append |
+| Distributor app | MongoDB export | orders, visits | 1 million a year | Updates |
+| Regional targets | Excel | monthly sales target | 12 files a month | Replaced |
+
+**Business questions** (each drives a mart): daily net sales by product, region and channel versus target; stock cover in days by warehouse; production yield and waste by line; distributor fill rate.
+
+**Data contract** (agreement between producer and consumer) states: schema, types, meaning, freshness, completeness expectations, change notice period, owner and contact. Example fields: `sale_order_line.price_unit` is in BDT excluding VAT; `state` values are draft, sale, done, cancel; the table is loaded at 02:00; the owner warns two weeks before schema changes.
+
+Prioritise by value and effort: start with sales (high value, clean data), then inventory, then production.
+
+## 3. Worked Example
+
+Contract excerpt in YAML for the sales line source:
+
+```yaml
+dataset: erp.sale_order_line
+owner: erp-team@meghna.example
+freshness: loaded by 02:30 daily
+primary_key: [id]
+columns:
+  id:           {type: bigint, nullable: false}
+  order_id:     {type: bigint, nullable: false}
+  product_id:   {type: bigint, nullable: false}
+  qty:          {type: numeric(12,3), min: 0}
+  price_unit:   {type: numeric(14,2), unit: BDT, vat_included: false}
+  write_date:   {type: timestamp, meaning: last modification time, used for incremental loads}
+checks:
+  - row_count_change_vs_yesterday_within: 20%
+  - no_null: [order_id, product_id]
+change_notice_days: 14
+```
+
+Capacity estimate: 2 million lines a year is about 5,500 a day, a few MB: even five years is about 10 million rows, trivial for PostgreSQL. This matters for choosing technology: Meghna does not need a big-data cluster; a PostgreSQL warehouse or a single-node columnar engine will do. The decision (documented) avoids over-engineering.
+
+## 4. Pitfalls
+
+- **Starting with technology.** Start with questions and volumes.
+- **Unwritten assumptions** (units, VAT, time zone). Put them in contracts.
+- **Ignoring spreadsheets.** They feed targets; control their template.
+- **No owner per source.** Incidents bounce between teams.
+- **Planning for imaginary scale.** Size from actual numbers.
+
+## 5. Try It
+
+1. Fill a source inventory table for your own company with volumes.
+2. Write a contract for one table with five columns and two checks.
+
+<details><summary>Answer</summary>
+Include units, nullability, freshness and an owner. A check should be automatable, for example ""row count within 20 percent of yesterday"".
+</details>
+
+## 6. Recall
+
+Q: What does a data contract contain?
+A: Schema, meaning and units, freshness, quality expectations, owner and change notice rules.
+
+Q: Why estimate data volume early?
+A: To choose proportionate technology and avoid over-engineering.
+
+Q: What drives the design of a mart?
+A: The business questions it must answer."
+1,MODULE,Phase 2 — Advanced SQL and PostgreSQL,"Window functions, recursion, time series, JSONB, indexing, partitioning",,,"# Phase 2: Advanced SQL and PostgreSQL
+
+You already write joins and group-bys. This phase covers the SQL that data engineers use daily to build marts and check data: window functions, recursive queries, gaps-and-islands, multi-level aggregation, JSONB, query plans and physical design. PostgreSQL is the target; where a query is portable, it was executed with SQLite 3.50 through Python and the output shown is real. PostgreSQL-only statements are marked and were not executed here.
+
+The sample table used in many examples:
+
+```sql
+create table fact_sales(sale_id int, sale_date text, region text, sku text, qty int, amount int);
+-- 9 rows: MILK1L and GHEE500 sold in Dhaka and Ctg on 2027-01-01 to 2027-01-03
+```
+
+```mermaid
+flowchart LR
+    A[""Window functions""] --> B[""CTEs and recursion""]
+    B --> C[""Gaps and islands""]
+    C --> D[""Multi-level aggregates""]
+    D --> E[""JSONB and lateral joins""]
+    E --> F[""Indexes and EXPLAIN""]
+    F --> G[""Partitioning and materialised views""]
+```"
+2,MODULE,Analytical SQL,"Window functions, recursion, islands, grouping sets and semi-structured data",MUST,,"# Analytical SQL
+
+Five topics for query-writing power: windows for running totals and ranking, recursive CTEs for hierarchies such as bills of materials, island detection for continuous periods, multi-level aggregation for report totals, and JSONB with lateral joins for semi-structured sources like the distributor app."
+3,TOPIC,Window functions in depth,"Frames, ranking, lag and lead, shares and top-N per group",MUST,FALSE,"# Window functions in depth
+
+## 1. In Simple Words
+
+**Analogy: reading a ledger with a sliding ruler.** For each row you place a ruler over some neighbouring rows (the frame), look at them, write one number next to the row and move on. No rows are collapsed, unlike GROUP BY.
+
+## 2. How It Works
+
+Syntax: `function(...) OVER (PARTITION BY ... ORDER BY ... frame)`.
+
+- **PARTITION BY** splits rows into groups; **ORDER BY** orders within them.
+- **Frame:** `ROWS BETWEEN 1 PRECEDING AND CURRENT ROW` counts physical rows; `RANGE` counts by value peers; `GROUPS` counts peer groups (PostgreSQL 11+). With an ORDER BY and no frame, the default is `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`, giving running totals where ties share values.
+
+| Family | Functions |
+|---|---|
+| Ranking | row_number, rank (gaps after ties), dense_rank, ntile |
+| Offset | lag, lead, first_value, last_value, nth_value |
+| Aggregate over frame | sum, avg, min, max, count |
+| Distribution | percent_rank, cume_dist |
+
+Evaluation order: FROM, WHERE, GROUP BY, HAVING, then windows, then SELECT output, ORDER BY, LIMIT. So you cannot filter on a window result in WHERE; wrap it in a subquery or CTE. In PostgreSQL 15 and later there is no QUALIFY clause; use a subquery.
+
+`last_value` surprises people: with the default frame it returns the current row's peer, not the partition's last; specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
+
+## 3. Worked Example
+
+Daily running totals and rank per region for milk (portable, executed in SQLite):
+
+```sql
+select sale_date, region, amount,
+       sum(amount) over (partition by region order by sale_date) run_total,
+       rank() over (partition by sale_date order by amount desc) rnk
+from fact_sales where sku='MILK1L' order by region, sale_date;
+```
+
+Output:
+
+```
+2027-01-01 Ctg   4800  4800  2
+2027-01-02 Ctg   7200 12000  2
+2027-01-03 Ctg   5600 17600  2
+2027-01-01 Dhaka 8000  8000  1
+2027-01-02 Dhaka 9600 17600  1
+2027-01-03 Dhaka 6400 24000  1
+```
+
+Day-over-day change on total daily sales, and a 2-day moving average:
+
+```sql
+select sale_date, amount, lag(amount) over (order by sale_date) prev,
+       round(100.0*(amount-lag(amount) over (order by sale_date))/lag(amount) over (order by sale_date),1) pct
+from (select sale_date, sum(amount) amount from fact_sales group by sale_date) order by 1;
+```
+
+Results: totals 22,800, 21,800, 27,000; change -4.4 percent then +23.9 percent; the 2-day average is 22,800, 22,300, 24,400. Top product per region with row_number: Ctg gives MILK1L (17,600), Dhaka gives GHEE500 (25,000), while the share of region sales for Dhaka milk is 49.0 percent.
+
+## 4. Pitfalls
+
+- **Using rank when you need a single row.** Ties produce multiple rank 1 rows; use row_number with a tiebreaker.
+- **Filtering window results in WHERE.** Wrap in a subquery.
+- **Default frame surprises** with last_value. Specify the frame.
+- **Sorting a large partition without index support.** Windows sort; watch memory and spill.
+- **Using RANGE with dates by accident.** Know whether you count rows or values.
+
+## 5. Try It
+
+1. Write the query for each region's best day by amount (milk only).
+2. Compute each SKU's share of the region total.
+
+<details><summary>Answer</summary>
+Use row_number() over (partition by region order by amount desc) in a subquery and keep rn = 1; Dhaka's best milk day is 2027-01-02 with 9,600, and Ctg's is 2027-01-02 with 7,200. Share uses sum(amount) over (partition by region) as the denominator.
+</details>
+
+## 6. Recall
+
+Q: How do window functions differ from GROUP BY?
+A: They compute values across related rows without collapsing the rows.
+
+Q: What is the default frame when ORDER BY is given?
+A: RANGE from unbounded preceding to the current row (including peers).
+
+Q: Why use row_number rather than rank for top-1?
+A: Rank returns ties; row_number gives exactly one row per partition if ordered deterministically."
+3,TOPIC,"CTEs, recursion and bill-of-materials queries",Readable pipelines and hierarchy explosion,MUST,FALSE,"# CTEs, recursion and bill-of-materials queries
+
+## 1. In Simple Words
+
+**Analogy: a recipe within recipes.** Lassi needs milk, sugar and a bottle. The bottle needs plastic resin. To find the raw material per bottle of lassi you keep opening each ingredient's own recipe until you reach raw items. A recursive query does that opening automatically.
+
+## 2. How It Works
+
+A **CTE** (`WITH name AS (...)`) names a subquery for readability and reuse. In PostgreSQL 12 and later, non-recursive CTEs referenced once are inlined by default; use `MATERIALIZED` or `NOT MATERIALIZED` to control it.
+
+A **recursive CTE** has an anchor member and a recursive member joined by `UNION ALL` (or `UNION` to deduplicate):
+
+1. Run the anchor; its rows form the first working set.
+2. Run the recursive member against the previous result; new rows form the next working set.
+3. Stop when no new rows appear.
+
+Guard against cycles: add a depth counter and limit, or track the path (array in PostgreSQL) and exclude rows already visited; PostgreSQL 14 adds `CYCLE` clause syntax (verify in your version).
+
+Typical uses: BOM explosion, organisation trees, category paths, generating date series (`generate_series` in PostgreSQL is simpler), graph reachability.
+
+Quantity propagates down by multiplication: quantity per parent unit times child quantity.
+
+## 3. Worked Example
+
+Meghna BOM: one litre of lassi needs 0.8 kg raw milk, 0.05 kg sugar, one bottle; a bottle needs 0.03 kg resin; sugar needs 1.0 kg of raw sugar cane product per kg (a toy rule). Portable query, executed in SQLite:
+
+```sql
+with recursive x(root, item, qty, depth) as (
+  select parent, child, qty, 1 from bom where parent='LASSI_1L'
+  union all
+  select x.root, b.child, x.qty*b.qty, depth+1
+  from x join bom b on b.parent=x.item)
+select item, round(qty,4) per_unit, depth from x order by depth, item;
+```
+
+Output:
+
+```
+BOTTLE_1L     1.0   1
+MILK_RAW      0.8   1
+SUGAR         0.05  1
+PET_RESIN     0.03  2
+SUGAR_CANE_X  0.05  2
+```
+
+To plan raw material for 10,000 litres, multiply: 8,000 kg milk, 500 kg sugar, 300 kg resin, 500 kg cane product. Join the exploded result to stock levels to find shortages. Note that bottles themselves are an intermediate item and appear at depth 1 as well as their resin at depth 2; sum only leaf items for raw purchasing.
+
+## 4. Pitfalls
+
+- **Infinite recursion on cyclic data.** Add depth limits or cycle checks.
+- **UNION ALL double counting** when the same item appears via two paths. This is correct for BOMs (quantities add), but wrong for reachability; choose deliberately.
+- **Assuming CTEs are always materialised.** Check your version's behaviour.
+- **Deep recursion on huge hierarchies.** Consider materialised paths or closure tables.
+- **Summing parents and children together.** Filter leaf items for purchasing.
+
+## 5. Try It
+
+1. Add a leaf flag to the exploded result (items that are not a parent in bom).
+2. Compute the raw requirement for 2,500 litres.
+
+<details><summary>Answer</summary>
+Leaf items are those with no row where parent = item: MILK_RAW, PET_RESIN and SUGAR_CANE_X. For 2,500 litres: milk 2,000, resin 75, cane product 125.
+</details>
+
+## 6. Recall
+
+Q: What are the two parts of a recursive CTE?
+A: An anchor query and a recursive member, combined with UNION or UNION ALL.
+
+Q: How do you prevent infinite recursion?
+A: Track depth or visited path, or use the CYCLE clause where available.
+
+Q: How does quantity propagate through a BOM?
+A: By multiplying the parent's accumulated quantity by the child's quantity per parent."
+3,TOPIC,"Gaps, islands and sessionisation",Finding continuous runs in event data,SHOULD,FALSE,"# Gaps, islands and sessionisation
+
+## 1. In Simple Words
+
+**Analogy: highlighting streaks on a calendar.** Mark the days a line produced goods. Runs of consecutive coloured days are islands; the white stretches between are gaps. You want each streak's start, end and length.
+
+## 2. How It Works
+
+The classic trick: for consecutive dates, `date - row_number()` is constant within an island. Group by that constant.
+
+Steps:
+1. Remove duplicates per entity and day.
+2. Number rows in order with `row_number() over (partition by entity order by day)`.
+3. Compute `grp = day - row_number` (as days).
+4. Group by entity and grp: min is start, max is end, count is length.
+
+Variations:
+
+| Need | Approach |
+|---|---|
+| Sessions with 30-minute inactivity | `lag` the timestamp, flag a new session when gap exceeds 30 minutes, cumulative sum the flags |
+| Missing dates (gaps) | Join a date spine and look for nulls, or use lead to find next date minus current above 1 |
+| Status periods | Compare status to lag status and number the changes |
+
+In PostgreSQL, subtracting an integer from a date gives a date, and `generate_series` produces date spines; in SQLite, use `julianday`.
+
+## 3. Worked Example
+
+Production days for line L1 and L2 (a plant manager wants unbroken runs). Portable query:
+
+```sql
+select line, min(d) start_d, max(d) end_d, count(*) days from (
+  select line, d,
+         julianday(d) - row_number() over (partition by line order by d) grp
+  from prod_day)
+group by line, grp order by line, start_d;
+```
+
+Data: L1 ran on 1, 2, 3, 6, 7 February 2027; L2 only on 2 February. Output:
+
+```
+L1  2027-02-01  2027-02-03  3
+L1  2027-02-06  2027-02-07  2
+L2  2027-02-02  2027-02-02  1
+```
+
+The gap on 4 and 5 February for L1 (a Thursday and Friday) shows between the islands. Whether it is a stoppage or a day off depends on the plant calendar; Friday is the usual weekly holiday in Bangladesh, so use a calendar table to define working days instead of assuming Saturday and Sunday. Session version for the app logs, in PostgreSQL syntax (not executed here):
+
+```sql
+select user_id, session_no, min(ts), max(ts), count(*) from (
+  select *, sum(new_flag) over (partition by user_id order by ts) session_no from (
+    select *, case when ts - lag(ts) over (partition by user_id order by ts) > interval '30 minutes'
+                   or lag(ts) over (partition by user_id order by ts) is null then 1 else 0 end new_flag
+    from app_events) a) b
+group by user_id, session_no;
+```
+
+## 4. Pitfalls
+
+- **Duplicates per day** break the numbering. Deduplicate first.
+- **Ignoring the working calendar.** Use a calendar dimension.
+- **Wrong ordering.** Ties in ordering produce unstable islands; add a tiebreaker.
+- **Time zones.** Convert timestamps to one zone, Asia/Dhaka, before dating.
+- **Datetime arithmetic across systems.** Check function names per database.
+
+## 5. Try It
+
+1. Find the longest run for L1 and the longest gap.
+2. Adapt the query to weekly islands.
+
+<details><summary>Answer</summary>
+Longest run: 3 days (1 to 3 Feb). Gap: 2 days (4 and 5 Feb). For weekly islands use week numbers or `week_start - 7*row_number` days.
+</details>
+
+## 6. Recall
+
+Q: What is the key identity in the islands trick?
+A: For consecutive values, value minus row_number is constant within an island.
+
+Q: How do you detect a new session?
+A: Compare the timestamp to the previous one; if the gap exceeds the timeout, flag a new session and cumulatively sum flags.
+
+Q: Why deduplicate before numbering?
+A: Duplicates break the one-row-per-day assumption that makes the constant work."
+3,TOPIC,"Multi-level aggregation: ROLLUP, CUBE, GROUPING SETS and FILTER",Totals and subtotals in one query,SHOULD,FALSE,"# Multi-level aggregation: ROLLUP, CUBE, GROUPING SETS and FILTER
+
+## 1. In Simple Words
+
+**Analogy: a sales report with subtotals.** A printed report lists each product, then a subtotal per region and a grand total at the bottom. Instead of writing three queries and stapling them, you ask once for all levels.
+
+## 2. How It Works
+
+PostgreSQL supports (these are PostgreSQL features; SQLite lacks them):
+
+| Clause | Produces |
+|---|---|
+| `GROUP BY ROLLUP (a, b)` | (a,b), (a), () : hierarchical subtotals |
+| `GROUP BY CUBE (a, b)` | (a,b), (a), (b), () : all combinations |
+| `GROUP BY GROUPING SETS ((a,b), (a), ())` | exactly the sets you list |
+
+Subtotal rows show NULL in rolled-up columns; the function `GROUPING(col)` returns 1 when a NULL came from rollup rather than data, which separates real NULLs from subtotal NULLs.
+
+**FILTER** for conditional aggregates: `sum(amount) FILTER (WHERE channel = 'online')` is cleaner than `sum(case when ...)`. Both give the same result; SQLite 3.30 and later also supports FILTER on aggregates.
+
+**Pivot-style** output: use several FILTER aggregates, one per output column.
+
+The equivalent that works anywhere is `UNION ALL` of separate group-bys, shown below and executed in SQLite, so you can check the logic.
+
+## 3. Worked Example
+
+Data: Dhaka MILK 10, Dhaka GHEE 5, Ctg MILK 7. Portable equivalent of ROLLUP (region, sku), executed:
+
+```sql
+select region, sku, sum(amt) from s group by region, sku
+union all select region, null, sum(amt) from s group by region
+union all select null, null, sum(amt) from s order by 1,2;
+```
+
+Output:
+
+```
+None  None   22
+Ctg   None    7
+Ctg   MILK    7
+Dhaka None   15
+Dhaka GHEE    5
+Dhaka MILK   10
+```
+
+PostgreSQL form (not executed here):
+
+```sql
+select coalesce(region,'ALL') region, coalesce(sku,'ALL') sku, sum(amt)
+from s
+group by rollup (region, sku)
+order by region, sku;
+```
+
+Using GROUPING() properly:
+
+```sql
+select region, sku, grouping(region) g_region, grouping(sku) g_sku, sum(amt)
+from s group by rollup (region, sku);
+```
+
+The grand total row has g_region = 1 and g_sku = 1. Check: 15 + 7 = 22 matches. This is how a finance pack gets subtotals in a single scan rather than three.
+
+## 4. Pitfalls
+
+- **COALESCE hiding real NULLs.** Use GROUPING().
+- **CUBE on many columns.** Combinations grow as 2^n.
+- **Assuming portable syntax.** Check each engine.
+- **Double-counting when joining the totals back.** Keep levels labelled.
+- **BI tools doing it again.** Decide whether the database or BI layer computes subtotals.
+
+## 5. Try It
+
+1. Write the GROUPING SETS version of the rollup.
+2. Count rows CUBE would produce for the sample data.
+
+<details><summary>Answer</summary>
+`group by grouping sets ((region, sku), (region), ())`. CUBE adds the (sku) level: MILK 17 and GHEE 5, so 6 rollup rows plus 2 sku-only rows = 8.
+</details>
+
+## 6. Recall
+
+Q: What does ROLLUP (a, b) produce?
+A: Group (a,b), group (a) subtotals and the grand total.
+
+Q: What does GROUPING(col) tell you?
+A: Whether a NULL in that column is a subtotal marker rather than a real NULL.
+
+Q: What is FILTER for?
+A: Applying a condition to a single aggregate function, replacing sum(case when ...)."
+3,TOPIC,"JSONB, lateral joins and semi-structured sources",Handling the distributor app's nested orders,SHOULD,FALSE,"# JSONB, lateral joins and semi-structured sources
+
+## 1. In Simple Words
+
+**Analogy: parcels with boxes inside boxes.** The distributor app sends one parcel per order, with item boxes inside. You can leave parcels unopened (store raw JSON) and open them when needed (extract fields), or unpack into tidy shelves (relational tables) for reporting.
+
+## 2. How It Works
+
+The following are PostgreSQL features (not executed here):
+
+- Types: `json` (text, preserves formatting) and `jsonb` (binary, indexable, normalised). Prefer jsonb.
+- Operators: `->` returns JSON, `->>` returns text, `#>>` path text, `@>` containment, `?` key exists.
+- Functions: `jsonb_array_elements`, `jsonb_each`, `jsonb_to_recordset`, `jsonb_path_query`.
+- Index: GIN index on a jsonb column supports `@>` and `?` queries.
+- **LATERAL join:** a subquery on the right may reference columns of tables on the left, row by row. Use it to unnest arrays and to get ""top N per row"".
+
+Design guidance:
+
+| Keep as JSONB | Extract to columns |
+|---|---|
+| Varied or evolving attributes | Fields used in joins, filters and groups |
+| Raw landing zone | Mart layer |
+
+Always cast extracted values to proper types (`(doc->>'qty')::numeric`) and handle missing keys explicitly. Landing raw JSON preserves fidelity, and the clean layer converts it.
+
+## 3. Worked Example
+
+Raw table `raw.app_orders(id bigint, received_at timestamptz, doc jsonb)` with a document:
+
+```json
+{""order_no"":""DA-1041"",""distributor"":""D-77"",""items"":[{""sku"":""MILK1L"",""qty"":40,""price"":80},{""sku"":""GHEE500"",""qty"":5,""price"":500}]}
+```
+
+Flatten into one row per item (PostgreSQL):
+
+```sql
+select o.id,
+       o.doc->>'order_no'              as order_no,
+       o.doc->>'distributor'           as distributor,
+       i->>'sku'                       as sku,
+       (i->>'qty')::int                as qty,
+       (i->>'price')::numeric(12,2)    as price
+from raw.app_orders o
+cross join lateral jsonb_array_elements(o.doc->'items') as i;
+```
+
+Expected result for the sample: two rows, (DA-1041, D-77, MILK1L, 40, 80.00) and (DA-1041, D-77, GHEE500, 5, 500.00). Order value = 40 x 80 + 5 x 500 = 3,200 + 2,500 = BDT 5,700. Test the logic in Python on the same document to confirm the arithmetic before relying on it in a pipeline. Add `create index on raw.app_orders using gin (doc);` if you filter on document content.
+
+## 4. Pitfalls
+
+- **Leaving everything in JSONB.** Reports become slow and untyped. Extract key fields.
+- **Casting without checks.** Bad values fail the whole query; use a safe cast function or a staging check.
+- **Treating missing keys as zero.** Decide and document.
+- **Schema drift.** Keep the raw copy and test new keys.
+- **GIN on every column.** Index writes cost.
+
+## 5. Try It
+
+1. Write the flatten query for a nested field `doc->'delivery'->>'city'`.
+2. Compute the order value in SQL from the flattened result.
+
+<details><summary>Answer</summary>
+Add `o.doc#>>'{delivery,city}'` to the select list. Order value is `sum((i->>'qty')::int * (i->>'price')::numeric)` grouped by order, giving 5,700 for the sample.
+</details>
+
+## 6. Recall
+
+Q: Why prefer jsonb over json in PostgreSQL?
+A: jsonb is stored in binary form and can be indexed and queried efficiently.
+
+Q: What does a LATERAL join allow?
+A: The right-side subquery can reference columns of the left row, useful for unnesting arrays.
+
+Q: Which fields should leave JSONB for real columns?
+A: Fields used in joins, filters and groupings."
+2,MODULE,PostgreSQL performance and physical design,"Reading plans, indexing, partitioning and precomputation",MUST,,"# PostgreSQL performance and physical design
+
+Fast analytics comes from three things: knowing what the planner does (EXPLAIN), giving it the right access paths (indexes), and shaping the data physically (partitions, precomputed aggregates). These topics are PostgreSQL specific and were not executed in the authoring environment, so test on a copy with realistic row counts."
+3,TOPIC,Reading EXPLAIN and choosing indexes,"Plans, scans, joins and index types",MUST,FALSE,"# Reading EXPLAIN and choosing indexes
+
+## 1. In Simple Words
+
+**Analogy: finding a book in a library.** You can read every shelf (sequential scan), use the catalogue to jump to the right shelf (index scan) or fetch a whole section when you need most of it anyway. The planner picks the cheapest route using statistics about the library.
+
+## 2. How It Works
+
+`EXPLAIN` shows the plan with cost estimates. `EXPLAIN (ANALYZE, BUFFERS)` runs the query and shows actual rows, time and buffer hits. Note: ANALYZE executes the statement, so wrap data-changing statements in a transaction and roll back.
+
+Key plan nodes:
+
+| Node | Meaning |
+|---|---|
+| Seq Scan | Reads the whole table; fine when most rows are needed |
+| Index Scan, Index Only Scan | Uses an index; index-only avoids table visits when the visibility map allows |
+| Bitmap Heap Scan | Combines several index matches, then reads pages in order |
+| Nested Loop, Hash Join, Merge Join | Join strategies for small, large unsorted and sorted inputs |
+| Sort, HashAggregate, GroupAggregate | Ordering and aggregation |
+
+Compare estimated rows to actual rows: large mismatches mean stale or insufficient statistics; run `ANALYZE` and consider extended statistics for correlated columns.
+
+**Index types:**
+
+| Type | Good for |
+|---|---|
+| B-tree (default) | Equality, ranges, sorting |
+| BRIN | Huge append-ordered tables (dates), tiny index |
+| GIN | JSONB, arrays, full-text |
+| GiST | Geometry, ranges, nearest neighbour |
+| Hash | Equality only (rarely better than B-tree) |
+
+Techniques: composite index with equality columns first then range column; **partial index** (`where state = 'sale'`); **covering index** with `INCLUDE` columns; expression index. Remember that each index slows writes and uses storage, and analytics tables loaded in bulk often need few indexes.
+
+## 3. Worked Example
+
+Query on a 20 million row `sale_order_line`:
+
+```sql
+explain (analyze, buffers)
+select sum(price_unit*qty) from sale_order_line
+where order_date >= date '2027-01-01' and order_date < date '2027-02-01';
+```
+
+Without an index: Seq Scan, filter removes about 19.4 million of the 20 million rows. If the table is naturally ordered by date (append-only), a BRIN index is ideal:
+
+```sql
+create index sol_order_date_brin on sale_order_line using brin (order_date);
+```
+
+Expected change (typical behaviour, verify on your data): plan becomes a Bitmap Heap Scan reading only the date range's pages; the BRIN index is a few hundred KB versus a B-tree of hundreds of MB. Estimating selectivity: If the table holds about 20 million rows over 3 years, January is roughly 1 of 36 months, so about 555,000 rows (20,000,000/36). If the planner estimates 555,000 and the actual is 580,000, statistics are healthy.
+
+## 4. Pitfalls
+
+- **Indexing everything.** Costs writes; index for measured queries.
+- **Functions on indexed columns** (`date(order_ts) = ...`) disable the index; use ranges or an expression index.
+- **Trusting cost numbers across queries.** They are relative units.
+- **Stale statistics after bulk loads.** Run ANALYZE.
+- **Reading EXPLAIN without ANALYZE.** Estimates can be far off.
+
+## 5. Try It
+
+1. Rewrite `where date(order_ts) = '2027-01-15'` to use a range.
+2. Choose an index for ""sales by state for the last 7 days"".
+
+<details><summary>Answer</summary>
+Use `order_ts >= '2027-01-15' and order_ts < '2027-01-16'`. For the second, a composite index on (state, order_date) or BRIN on order_date if data is append-ordered; test both.
+</details>
+
+## 6. Recall
+
+Q: What does EXPLAIN ANALYZE add over EXPLAIN?
+A: It executes the query and reports actual rows, timings and buffer usage.
+
+Q: When is BRIN a good choice?
+A: For very large tables where a column's values correlate with physical order, such as append-only dates.
+
+Q: Why can a function on a column prevent index use?
+A: The index stores column values, not function results, so the planner cannot match the predicate."
+3,TOPIC,"Partitioning, materialised views and precomputation",Keeping large tables fast and refreshes cheap,SHOULD,FALSE,"# Partitioning, materialised views and precomputation
+
+## 1. In Simple Words
+
+**Analogy: a filing cabinet with a drawer per month plus a summary sheet.** To find March you open one drawer, not the whole cabinet. For a report asked daily, you keep a pre-written summary sheet and update it, not recount all files each time.
+
+## 2. How It Works
+
+These are PostgreSQL features (not executed here).
+
+**Declarative partitioning** (PostgreSQL 10 and later, refined since): a parent table partitioned by RANGE (dates), LIST (region) or HASH. Benefits: partition pruning (queries touching one month read one partition), cheap retention (drop or detach a partition rather than delete millions of rows), parallel maintenance. Costs: more objects, primary keys must include the partition key, and planning time grows with partition count.
+
+```sql
+create table fact_sales (
+  sale_id bigint, sale_date date not null, region_id int, sku_id int, qty numeric, amount numeric
+) partition by range (sale_date);
+create table fact_sales_2027_01 partition of fact_sales
+  for values from ('2027-01-01') to ('2027-02-01');
+```
+
+Rule of thumb: partition when tables reach tens of millions of rows or when you need fast retention; do not partition small tables.
+
+**Materialised views** store a query result: `create materialized view mv_daily as select ...;` refreshed with `refresh materialized view mv_daily;` (locks readers) or `... concurrently` (needs a unique index, lets readers continue).
+
+| Option | Pro | Con |
+|---|---|---|
+| View | Always current | Recomputed each time |
+| Materialised view | Fast reads | Stale until refresh; full recompute |
+| Summary table maintained by the pipeline | Incremental updates, control | You write the logic |
+
+Incremental summary tables are common in warehouses: update only the days that changed.
+
+## 3. Worked Example
+
+Meghna's `fact_sales` has 36 million rows over 3 years, about 1 million a month. Queries mostly ask for the current and previous month.
+
+- Monthly range partitions: 36 partitions of roughly 1 million rows.
+- A query for January reads 1 of 36 partitions: about 2.8 percent of the data (1/36 = 0.0278).
+- Retention: a 5-year policy; each month a job detaches and archives the partition older than 60 months.
+- A materialised view `mv_sales_daily` (one row per date, region, SKU: about 1,095 days x 12 regions x 50 SKUs = 657,000 rows) answers dashboards. `refresh materialized view concurrently mv_sales_daily` at 06:00 takes seconds to minutes, and a unique index on (sale_date, region_id, sku_id) permits concurrent refresh.
+
+Check: 1,095 x 12 x 50 = 657,000. Dashboards read 657,000 rows instead of 36 million, which is 1.8 percent of the volume (657,000/36,000,000 = 0.018). If refresh grows too slow, move to an incremental summary that reprocesses only the last 7 days.
+
+## 4. Pitfalls
+
+- **Over-partitioning** (daily partitions for small data). Choose coarse grain.
+- **Queries without the partition key** scan all partitions.
+- **Forgetting future partitions.** Automate creation or inserts fail.
+- **Refreshing a materialised view during business use without CONCURRENTLY.**
+- **Treating the materialised view as truth.** Show ""as of"" time.
+
+## 5. Try It
+
+1. Design partitions for 5 years of daily stock snapshots with 200,000 rows a day.
+2. Decide whether a materialised view or incremental table suits an hourly dashboard.
+
+<details><summary>Answer</summary>
+200,000 rows x 365 = 73 million rows a year; monthly partitions (about 6 million rows each) are a reasonable grain. Hourly freshness favours an incremental summary of the latest hours over a full materialised-view refresh.
+</details>
+
+## 6. Recall
+
+Q: What is partition pruning?
+A: The planner skipping partitions that cannot match the query's filter on the partition key.
+
+Q: Why does REFRESH MATERIALIZED VIEW CONCURRENTLY need a unique index?
+A: It diffs old and new results row by row, which requires unique row identity.
+
+Q: When is an incremental summary table better than a materialised view?
+A: When only a small part of the data changes and full recomputation is too slow."
+1,MODULE,Phase 3 — Data Modelling for Analytics,"Dimensional models, fact types, slowly changing dimensions, Data Vault and the Meghna model",,,"# Phase 3: Data Modelling for Analytics
+
+A good model makes the right queries easy and the wrong ones hard. For analytics the workhorse is the **dimensional model** (facts and dimensions), supported by techniques for history (slowly changing dimensions) and alternatives for the integration layer (Data Vault, normalised, one big table). You will model the Meghna Foods sales, inventory and production processes and check queries by running them.
+
+```mermaid
+erDiagram
+    FACT_SALES }o--|| DIM_DATE : ""sold on""
+    FACT_SALES }o--|| DIM_PRODUCT : ""of""
+    FACT_SALES }o--|| DIM_REGION : ""in""
+    FACT_SALES }o--|| DIM_CUSTOMER : ""to""
+```"
+2,MODULE,Dimensional modelling,"Grain, star schemas, fact table types and slowly changing dimensions",MUST,,"# Dimensional modelling
+
+The method (popularised by Ralph Kimball) has four steps: choose the business process, declare the **grain** (what one fact row means), choose the dimensions, choose the facts. Getting the grain wrong is the most expensive mistake, because everything else follows from it."
+3,TOPIC,"Star schemas, grain and keys","Facts, dimensions, surrogate keys and why the grain comes first",MUST,FALSE,"# Star schemas, grain and keys
+
+## 1. In Simple Words
+
+**Analogy: a receipt and its reference cards.** The receipt line says ""2 units, 160 taka"" and points to cards that describe the product, the shop and the date. The receipt line is the fact; the cards are dimensions. A star is the receipt line in the middle with cards around it.
+
+## 2. How It Works
+
+- **Fact table:** measurements of a business event, with foreign keys to dimensions and numeric measures (qty, net_amount). Usually the largest table.
+- **Dimension table:** descriptive context (product name, category, region), wide and small, used to filter, group and label.
+- **Grain:** one sentence describing one row, for example ""one sales order line per product per day per customer"". Declare it first and never mix grains in one table.
+- **Surrogate key:** a meaningless integer key in the warehouse (product_key) instead of the source's business key (SKU). Benefits: stable under source changes, supports history, smaller joins.
+- **Degenerate dimension:** an identifier kept on the fact (order number) with no dimension table.
+- **Conformed dimension:** one shared definition (same product dimension) across facts so numbers from different processes line up.
+- **Snowflake:** normalising dimensions into sub-tables; usually unnecessary in modern engines.
+
+Additivity: **additive** measures sum across all dimensions (qty), **semi-additive** across some (stock balances sum across warehouses but not across time), **non-additive** (ratios, prices) must be recomputed from additive parts.
+
+Design rules: store facts at the lowest practical grain; prefer integer date keys and a date dimension with Dhaka calendar attributes (fiscal month, weekday, holiday flag); never store a computed ratio as the only value.
+
+## 3. Worked Example
+
+Meghna sales star (portable SQL, executed in SQLite):
+
+```sql
+create table dim_product(product_key integer primary key, sku text, name text, category text);
+create table dim_region(region_key integer primary key, region text, division text);
+create table dim_date(date_key int primary key, d text, month text);
+create table fact_sales(date_key int, product_key int, region_key int, qty int, net_amount int);
+```
+
+Question: net sales and quantity by month, category and division.
+
+```sql
+select d.month, p.category, r.division, sum(f.qty) qty, sum(f.net_amount) net
+from fact_sales f join dim_date d using(date_key)
+join dim_product p using(product_key) join dim_region r using(region_key)
+group by 1,2,3 order by 1,2,3;
+```
+
+Result for five sample facts:
+
+```
+2027-01  Dairy     Chattogram   60   4800
+2027-01  Dairy     Dhaka       120  18000
+2027-02  Beverage  Dhaka        50   5000
+2027-02  Dairy     Dhaka        90   7200
+```
+
+Total net = 4,800 + 18,000 + 5,000 + 7,200 = 35,000, which equals the sum of the fact rows (8,000 + 4,800 + 10,000 + 5,000 + 7,200 = 35,000). A reconciliation like this belongs in every pipeline test.
+
+Semi-additive check on stock snapshots: warehouse totals per day are 800 and 770 for the same SKU; summing across days gives 1,570, which is meaningless as stock. Use the latest snapshot or an average (785).
+
+## 4. Pitfalls
+
+- **Mixed grain** (order headers and lines in one fact). Split them.
+- **Natural keys as joins** break when sources change. Use surrogate keys.
+- **Summing semi-additive measures over time.** Use snapshots correctly.
+- **Dimensions with many unrelated attributes.** Group into junk or mini-dimensions.
+- **NULL foreign keys** in facts. Point them to an ""Unknown"" dimension row.
+
+## 5. Try It
+
+1. State the grain for a production fact: one row per what?
+2. Which of price, qty, margin percent, stock on hand is additive?
+
+<details><summary>Answer</summary>
+One production fact row per production order per finished product per day (or per work order step). Qty is additive; price and margin percent are non-additive; stock on hand is semi-additive.
+</details>
+
+## 6. Recall
+
+Q: What is the grain of a fact table?
+A: A precise statement of what one fact row represents.
+
+Q: Why use surrogate keys?
+A: They are stable, small and allow history to be tracked independently of source keys.
+
+Q: What is a semi-additive measure?
+A: One that sums across some dimensions but not others, such as stock balance across warehouses but not across time."
+3,TOPIC,"Fact table types: transaction, snapshot, accumulating",Three shapes for three kinds of questions,MUST,FALSE,"# Fact table types: transaction, snapshot, accumulating
+
+## 1. In Simple Words
+
+**Analogy: a diary, a photo album and a delivery tracking page.** The diary records every event as it happens (transaction). The photo album captures how things looked each day (periodic snapshot). The tracking page has one row per parcel, with each step's time filled in as it progresses (accumulating snapshot).
+
+## 2. How It Works
+
+| Type | One row per | Updates | Good for | Meghna example |
+|---|---|---|---|---|
+| Transaction | Event | Insert only | Detailed analysis, flexible rollups | Sales order line, stock move |
+| Periodic snapshot | Entity per period | Insert each period | Levels over time, trends | Daily stock on hand per warehouse and SKU |
+| Accumulating snapshot | Process instance | Updated as stages complete | Lead times and pipeline stages | Order to delivery: ordered, packed, dispatched, delivered dates |
+| Factless fact | Event or coverage | Insert | Attendance, eligibility, ""what did not happen"" | Distributor visits, promotions in force |
+
+Details:
+
+- **Transaction facts** are sparse: a product that does not sell on a day has no row. Count zero days via a date spine.
+- **Snapshot facts** are dense: a row for every warehouse-SKU-day even if unchanged; 200 SKU x 6 warehouses x 365 days = 438,000 rows a year, small. Alternatively store changes only and fill forward in queries.
+- **Accumulating snapshot** has multiple date keys (ordered_date_key, packed_date_key, delivered_date_key) plus durations (order-to-delivery hours); unfilled stages point to a ""not yet"" date row.
+
+Pick by question: ""what was stock at close on 31 January?"" needs a snapshot; ""which orders took over 3 days to deliver?"" needs an accumulating snapshot; ""what was sold by hour?"" needs transactions.
+
+## 3. Worked Example
+
+Stock snapshot rows (portable, executed):
+
+```sql
+select snap, sum(qty) from inv group by snap order by 1;
+```
+
+For MILK1L: 2027-01-01 gives W1 500 + W2 300 = 800; 2027-01-02 gives W1 450 + W2 320 = 770. Daily total fell by 30 even though W2 rose by 20, because W1 fell by 50: -50 + 20 = -30, matching 770 - 800.
+
+Accumulating snapshot for an order DA-1041 (distributor app):
+
+| Stage | Date | Hours from previous |
+|---|---|---|
+| Ordered | 2027-03-01 09:00 | none |
+| Packed | 2027-03-01 17:00 | 8 |
+| Dispatched | 2027-03-02 06:00 | 13 |
+| Delivered | 2027-03-02 15:00 | 9 |
+
+Order-to-delivery = 8 + 13 + 9 = 30 hours (2027-03-01 09:00 to 2027-03-02 15:00 is 30 hours). Average over all orders and the share beyond a 48-hour promise become fill-rate KPIs. The row is updated three times as stages complete, which is the defining behaviour.
+
+## 4. Pitfalls
+
+- **Only transaction facts for stock.** Rebuilding balances each time is slow and error-prone. Add snapshots.
+- **Snapshotting everything daily.** Large and often unnecessary.
+- **Accumulating snapshot for non-linear processes.** If steps vary wildly use event facts instead.
+- **Missing zero rows.** Use a date spine for ""no sales"" days.
+- **Late-arriving data** misplaces stage dates. Allow updates and record load time.
+
+## 5. Try It
+
+1. Pick the fact type for: cash collected, bank balance, loan approval pipeline.
+2. Compute snapshot rows per year for 120 SKUs in 4 warehouses.
+
+<details><summary>Answer</summary>
+Cash collected: transaction; bank balance: periodic snapshot; loan pipeline: accumulating snapshot. Rows: 120 x 4 x 365 = 175,200.
+</details>
+
+## 6. Recall
+
+Q: What distinguishes an accumulating snapshot fact?
+A: One row per process instance, updated as each stage completes.
+
+Q: Which fact type suits ""stock at month end""?
+A: A periodic snapshot.
+
+Q: What is a factless fact table?
+A: A fact that records events or coverage with no numeric measure, such as attendance or visits."
+3,TOPIC,Slowly changing dimensions,"Type 1, 2 and 3 with a working SCD2 load",MUST,FALSE,"# Slowly changing dimensions
+
+## 1. In Simple Words
+
+**Analogy: an employee's address book entry.** If a customer moves, you can overwrite the address (you lose history), add a new dated row (you keep both), or add a ""previous address"" column (you keep one old value). Each is a different slowly changing dimension type.
+
+## 2. How It Works
+
+| Type | Behaviour | History | Use when |
+|---|---|---|---|
+| 0 | Never changes | Original only | Birth date, original sign-up channel |
+| 1 | Overwrite | None | Corrections, attributes where history is not needed |
+| 2 | Add a new row with validity dates and current flag | Full | Reports must reflect the attribute as it was at the time (customer tier, sales rep) |
+| 3 | Add column for previous value | One step | Simple ""before and after"" |
+| 6 | Hybrid of 1, 2, 3 | Full plus current | Both historical and current view needed |
+
+**SCD2 mechanics:** the dimension has a surrogate key, the business key, tracked attributes, `valid_from`, `valid_to` (high date like 9999-12-31 for current) and `is_current`. Facts store the surrogate key that was current when the fact occurred, so historical facts keep their historical attributes.
+
+Load algorithm: compare staging to current rows on tracked attributes; for changed keys, close the current row (set valid_to, is_current = 0) and insert a new row; for new keys, insert. Detect changes via comparison or a hash of tracked columns. Dates to use: the effective date of the change if known, otherwise the load time; document the choice. Late-arriving changes require inserting a row in the middle of history and re-pointing facts.
+
+## 3. Worked Example
+
+Customer C1 was Silver since 2026-01-01; on 2027-03-01 the ERP says Gold, and a new customer C2 appears as Silver. Portable SQL executed in SQLite:
+
+```sql
+update dim_customer set valid_to='2027-03-01', is_current=0
+ where is_current=1 and exists (select 1 from stg
+   where stg.cid=dim_customer.cid and stg.tier<>dim_customer.tier);
+insert into dim_customer(cid,tier,valid_from,valid_to,is_current)
+ select s.cid, s.tier, '2027-03-01','9999-12-31',1 from stg s
+ where not exists (select 1 from dim_customer d where d.cid=s.cid and d.is_current=1);
+```
+
+Result:
+
+```
+(1, 'C1', 'Silver', '2026-01-01', '2027-03-01', 0)
+(2, 'C1', 'Gold',   '2027-03-01', '9999-12-31', 1)
+(3, 'C2', 'Silver', '2027-03-01', '9999-12-31', 1)
+```
+
+Order for C1 placed on 2027-02-15 keeps surrogate key 1, so a report of sales by tier counts it as Silver; an order on 2027-03-10 uses key 2 and counts as Gold. The order of statements matters: update first (closing rows) so the insert's not-exists test sees C1 has no current row. Both statements run in one transaction so a failure cannot leave C1 with no current row.
+
+## 4. Pitfalls
+
+- **SCD2 on every attribute.** Row explosion; track only attributes where history matters.
+- **Using the current surrogate for old facts.** Look up by event date between valid_from and valid_to.
+- **Overlapping validity ranges.** Add a constraint or test.
+- **Timestamps in different zones.** Use one zone.
+- **No transaction.** Partial loads corrupt history.
+
+## 5. Try It
+
+1. Which SCD type would you use for product category, sales rep territory and customer birth date?
+2. Write the lookup that finds the dimension row valid on an order date.
+
+<details><summary>Answer</summary>
+Product category: type 2 if reports must reflect past classification, else type 1; territory: type 2; birth date: type 0 or 1 for corrections. Lookup: `where cid = ? and order_date >= valid_from and order_date < valid_to`.
+</details>
+
+## 6. Recall
+
+Q: How does SCD type 2 preserve history?
+A: By closing the old row and inserting a new row with validity dates, so facts link to the version valid at the time.
+
+Q: What is type 1?
+A: Overwriting the attribute, keeping no history.
+
+Q: Why run the SCD2 update and insert in one transaction?
+A: To avoid a state where a key has no current row if the load fails midway."
+3,TOPIC,"Data Vault, 3NF and one big table",Choosing a model for the integration and serving layers,SHOULD,FALSE,"# Data Vault, 3NF and one big table
+
+## 1. In Simple Words
+
+**Analogy: a warehouse for incoming goods versus a shop display.** Incoming goods sit on labelled pallets by supplier and delivery date so nothing is lost and anything can be traced (Data Vault). The shop displays goods by theme so customers find things fast (star schema). A giant packed table is a pre-assembled gift box: quick to hand over, hard to rearrange (one big table).
+
+## 2. How It Works
+
+| Approach | Structure | Strength | Weakness |
+|---|---|---|---|
+| 3NF (Inmon style) | Normalised enterprise model | Single integrated truth, low redundancy | Many joins, slow for BI directly |
+| Dimensional (Kimball) | Stars with conformed dimensions | Fast, understandable | Needs careful grain and conformance |
+| Data Vault 2.0 | Hubs (business keys), links (relationships), satellites (descriptive history) | Auditable, handles many changing sources, parallel loading | More tables, needs marts on top |
+| One big table (OBT) | Wide denormalised table | Simple for BI and ML | Duplication, hard to change, storage |
+
+**Data Vault parts:** a **hub** stores unique business keys with load date and source; a **link** stores relationships between hubs; a **satellite** stores attributes with history, versioned by load date and hash difference. Raw vault keeps source data unchanged; the business vault adds rules; marts are built on top as stars.
+
+When to choose: a mid-size company with a few stable sources (Meghna Foods) usually gets the best value from a staged layer plus Kimball marts. Data Vault pays off with many sources, strict audit needs and frequent source change, as in a bank integrating dozens of systems. OBT is a convenient serving format built from a star, not a replacement for modelling.
+
+Practical rule: layer, do not choose one. Raw (as-is), integration (cleaned, keyed), marts (star or OBT).
+
+## 3. Worked Example
+
+Meghna customer data arrives from the ERP and the distributor app, each with its own ID. In Data Vault form:
+
+| Table | Kind | Key columns |
+|---|---|---|
+| hub_customer | Hub | customer_hk (hash of business key), customer_bk, load_dts, record_source |
+| sat_customer_erp | Satellite | customer_hk, load_dts, hash_diff, name, tier, credit_limit |
+| sat_customer_app | Satellite | customer_hk, load_dts, hash_diff, phone, device |
+| link_order_customer | Link | order_hk, customer_hk |
+
+Analysis of cost: for 6 sources, 4 hubs, 5 links and 12 satellites there are 21 tables in the vault layer, against about 8 tables for a pure star over the same domain. Meghna's team of three engineers judges the extra tables not worth it today and records the decision: use staged raw plus conformed layer plus stars, revisit if sources exceed ten or auditors demand full source-level history. A hash key example in Python (SHA-256 of an upper-cased, trimmed business key) keeps the key deterministic across systems.
+
+```python
+import hashlib
+def hk(*parts):
+    return hashlib.sha256(""|"".join(str(p).strip().upper() for p in parts).encode()).hexdigest()
+print(hk(""c-1001"")[:12])
+```
+
+## 4. Pitfalls
+
+- **Adopting Data Vault for fashion.** It adds cost; justify with sources and audit needs.
+- **Querying the vault directly from BI.** Build marts.
+- **OBT as the only model.** Changes force full rebuilds and metrics diverge.
+- **Hash collisions and inconsistent keys.** Standardise casing and delimiters.
+- **Skipping naming standards.** Layers become unreadable.
+
+## 5. Try It
+
+1. Decide which approach fits a company with 3 sources and no audit needs.
+2. Draw hub, link and satellites for product and order.
+
+<details><summary>Answer</summary>
+A small, stable landscape usually fits staging plus star schemas. For product and order: hub_product, hub_order, link_order_product, satellites for product attributes and order attributes.
+</details>
+
+## 6. Recall
+
+Q: What are the three Data Vault table types?
+A: Hubs for business keys, links for relationships and satellites for descriptive history.
+
+Q: When does Data Vault pay off?
+A: With many changing sources and strict audit or traceability needs.
+
+Q: Why build marts on top of a vault?
+A: BI users need simple, fast schemas; the vault is for integration and audit."
+3,TOPIC,Modelling the Meghna Foods marts,"Sales, inventory and production stars with conformed dimensions",MUST,FALSE,"# Modelling the Meghna Foods marts
+
+## 1. In Simple Words
+
+**Analogy: one town map used by three delivery services.** Sales, stock and production each have their own routes but all use the same street names (conformed dimensions). That is why a product or date means the same thing in every report.
+
+## 2. How It Works
+
+Bus matrix (processes against conformed dimensions):
+
+| Process (fact) | Date | Product | Customer | Region or warehouse | Plant line |
+|---|---|---|---|---|---|
+| Sales order line (transaction) | x | x | x | x | |
+| Stock snapshot (periodic) | x | x | | x | |
+| Production output (transaction) | x | x | | | x |
+| Order fulfilment (accumulating) | x | x | x | x | |
+| Targets (aggregate grain) | x (month) | x (category) | | x | |
+
+Steps:
+1. Define each fact's grain and measures.
+2. Build conformed dimensions once: product (SCD2 on category and pack size), customer (SCD2 on tier and territory), date (Dhaka calendar, fiscal months, holiday flags), region and warehouse.
+3. Handle **currency**: store amount in transaction currency and BDT with the exchange rate used and the rate date; Meghna also trades in USD and EUR. Do not compute BDT later from today's rate.
+4. Handle **targets** at a coarser grain: do not join them to the sales fact row by row; aggregate both to month, region and category first (drill-across).
+5. Add data quality checks and a reconciliation to the ERP total.
+
+Naming: `dim_` and `fact_` prefixes, `_key` for surrogate keys, `_bk` for business keys.
+
+## 3. Worked Example
+
+Measures and grain:
+
+| Fact | Grain | Measures |
+|---|---|---|
+| fact_sales | Order line | qty, gross_amount_bdt, discount_bdt, net_amount_bdt, vat_bdt, amount_txn, currency_key, fx_rate |
+| fact_stock_daily | Warehouse, SKU, day | qty_on_hand, qty_reserved, value_bdt |
+| fact_production | Production order, day | qty_planned, qty_good, qty_scrap, machine_hours |
+
+Derived KPIs computed at query time from additive parts: scrap rate = qty_scrap / (qty_good + qty_scrap); stock cover days = qty_on_hand / average daily sales over 30 days.
+
+Numeric check: a line of 100 units of USD-priced juice at USD 1.20, fx rate 110 BDT per USD on the order date: amount_txn = 120.00 USD, net_amount_bdt = 120 x 110 = 13,200. Production example: 9,500 good and 500 scrap gives scrap rate 500/10,000 = 5 percent. Do not average daily scrap rates; sum scrap and total over the period, then divide, so large batches weigh correctly. Drill-across report: sales actual versus target by month and category joins two aggregated result sets on conformed month, category and region, never the raw facts.
+
+```mermaid
+erDiagram
+    DIM_DATE ||--o{ FACT_SALES : """"
+    DIM_PRODUCT ||--o{ FACT_SALES : """"
+    DIM_CUSTOMER ||--o{ FACT_SALES : """"
+    DIM_DATE ||--o{ FACT_STOCK_DAILY : """"
+    DIM_PRODUCT ||--o{ FACT_STOCK_DAILY : """"
+    DIM_WAREHOUSE ||--o{ FACT_STOCK_DAILY : """"
+    DIM_PRODUCT ||--o{ FACT_PRODUCTION : """"
+    DIM_LINE ||--o{ FACT_PRODUCTION : """"
+```
+
+## 4. Pitfalls
+
+- **Separate product dimensions per mart.** Conform them.
+- **Converting currency at report time with today's rate.** Store the rate used.
+- **Joining facts directly** (fan-out). Aggregate first.
+- **Averaging ratios.** Recompute from totals.
+- **Ignoring VAT treatment.** State whether amounts include VAT and apply the rule consistently (verify tax rules with finance).
+
+## 5. Try It
+
+1. Add a purchasing process to the bus matrix.
+2. Compute scrap rate for 38,000 good and 2,000 scrap.
+
+<details><summary>Answer</summary>
+Purchasing fits date, product (material), supplier and warehouse dimensions. Scrap rate = 2,000/40,000 = 5 percent.
+</details>
+
+## 6. Recall
+
+Q: What is a bus matrix?
+A: A grid of business processes against conformed dimensions that plans a consistent warehouse.
+
+Q: Why aggregate before joining two facts?
+A: To avoid fan-out duplication that inflates measures.
+
+Q: Why store the exchange rate with the fact?
+A: So historical BDT amounts remain reproducible and not affected by later rate changes."
+1,MODULE,"Phase 4 — ETL, ELT and Data Pipelines","Moving, transforming and testing data reliably and repeatedly",,,"# Phase 4: ETL, ELT and Data Pipelines
+
+A pipeline is only useful if it is **correct, repeatable and observable**. This phase covers how data moves (batch, incremental, change data capture, streaming), how to make jobs safe to re-run, how to orchestrate and test them, and how to see when something breaks. Python examples were executed with `python -I` against SQLite; orchestration and streaming configurations are illustrative and were not run here.
+
+```mermaid
+flowchart LR
+    S[""Source""] --> E[""Extract""]
+    E --> L[""Load to raw""]
+    L --> T[""Transform in warehouse""]
+    T --> Q[""Quality checks""]
+    Q --> P[""Publish marts""]
+    O[""Orchestrator""] -.-> E
+    O -.-> T
+    O -.-> Q
+```"
+2,MODULE,Ingestion and loading,"ETL versus ELT, incremental loads, CDC and idempotency",MUST,,"# Ingestion and loading
+
+Three topics on getting data in: choosing ETL or ELT and an ingestion pattern, loading only what changed (watermarks and change data capture), and making every job idempotent so retries and backfills are safe."
+3,TOPIC,"ETL, ELT and ingestion patterns",Where transformation happens and how data lands,MUST,FALSE,"# ETL, ELT and ingestion patterns
+
+## 1. In Simple Words
+
+**Analogy: groceries.** ETL is washing, peeling and chopping vegetables at the market before carrying them home (transform before load). ELT is carrying everything home in bags and prepping in your own kitchen (load first, transform in the warehouse). Cheap powerful kitchens (modern warehouses) made ELT popular, but sometimes you still chop at the market, for example to remove personal data before it travels.
+
+## 2. How It Works
+
+| | ETL | ELT |
+|---|---|---|
+| Transform location | Separate engine before the warehouse | Inside the warehouse with SQL |
+| Raw data kept? | Often no | Yes, raw layer |
+| Reprocessing | Rerun the source extract | Rerun SQL over raw |
+| Good for | Masking, heavy parsing, legacy targets | Analytics on scalable warehouses |
+| Typical tools | Custom Python, SSIS, Talend | dbt, SQL, Fivetran or Airbyte style loaders |
+
+**Ingestion patterns:**
+
+| Pattern | How | Use |
+|---|---|---|
+| Full snapshot | Copy entire table each run | Small tables, reference data |
+| Incremental by timestamp | Pull rows changed since last watermark | Tables with reliable `write_date` |
+| Change data capture (CDC) | Read the database log (WAL in PostgreSQL) for inserts, updates, deletes | Large tables, deletes matter, low latency |
+| API pull | Paged HTTP requests with cursors | WMS, SaaS tools |
+| File drop | CSV or Excel to a folder or bucket | Regional targets |
+| Event stream | Messages from a queue | App events, near real time |
+
+Choose by need: if a table has 3,000 rows, full snapshot is the simplest correct answer; if it has 200 million, incremental or CDC is needed.
+
+Landing format: store raw extracts with metadata columns: `_loaded_at`, `_source_file`, `_batch_id`. Keep types loose in raw (text if unsure) and cast in the clean layer so a type surprise does not fail ingestion.
+
+PostgreSQL CDC needs `wal_level = logical` and a replication slot; unmonitored slots retain WAL and can fill the disk.
+
+## 3. Worked Example
+
+Pattern choice for Meghna sources:
+
+| Source table | Rows | Pattern | Reason |
+|---|---|---|---|
+| ERP product, partner | 20,000 | Full snapshot nightly | Small, simple |
+| ERP sale_order_line | 10 million | Incremental on write_date plus nightly reconcile | Reliable timestamp |
+| ERP stock_move | 50 million | CDC | Append-heavy, deletes of drafts matter |
+| WMS pallet scans | 5 million | API pull with cursor | Only API available |
+| Regional targets | 12 files | File drop to raw with file name | Spreadsheet |
+
+Cost of full snapshot for stock_move: 50 million rows x about 100 bytes = 5 GB a night, compared with CDC volume of roughly 30,000 changes a day x 100 bytes = 3 MB. The difference (5,000 MB versus 3 MB) justifies CDC's operational complexity for that table only.
+
+A landing statement in PostgreSQL (not executed here):
+
+```sql
+create table raw.erp_sale_order_line (
+  id bigint, order_id bigint, product_id bigint, qty text, price_unit text, write_date text,
+  _loaded_at timestamptz default now(), _batch_id text
+);
+```
+
+## 4. Pitfalls
+
+- **ETL into a black box with no raw copy.** You cannot replay.
+- **Trusting write_date blindly.** Some updates do not touch it; reconcile regularly.
+- **Ignoring deletes.** Incremental loads miss them. Use CDC or soft-delete flags or a periodic key comparison.
+- **Unbounded replication slots** fill disks. Monitor.
+- **Heavy extracts on peak hours.** Schedule and throttle, or use a replica.
+
+## 5. Try It
+
+1. Choose a pattern for each of five of your own tables.
+2. Estimate nightly load size for a full snapshot of 8 million rows at 150 bytes.
+
+<details><summary>Answer</summary>
+8,000,000 x 150 = 1.2 GB. Acceptable nightly for many setups, but compare with incremental size and the time the source can bear.
+</details>
+
+## 6. Recall
+
+Q: What is the main difference between ETL and ELT?
+A: ETL transforms before loading into the target; ELT loads raw data first and transforms inside the warehouse.
+
+Q: Which ingestion pattern captures deletes naturally?
+A: Change data capture from the database log.
+
+Q: Why keep a raw layer?
+A: To replay and audit transformations without re-extracting from the source."
+3,TOPIC,"Incremental loads, watermarks and CDC",Loading only what changed without losing rows,MUST,FALSE,"# Incremental loads, watermarks and CDC
+
+## 1. In Simple Words
+
+**Analogy: a bookmark in a long diary.** Each day you read only the pages after the bookmark, then move it. If a page was edited after you passed it, you would miss it unless the diary tells you which pages changed. The watermark is the bookmark; the edits are updates your incremental load must catch.
+
+## 2. How It Works
+
+**Watermark pattern:**
+
+1. Read the stored watermark (last processed `write_date`).
+2. Extract rows with `write_date > watermark` (often with a small overlap, such as 5 minutes, to catch late commits).
+3. Upsert into the target by primary key.
+4. Only after success, advance the watermark to the maximum timestamp seen.
+
+Because the upsert is idempotent, an overlap does no harm. Store the watermark in a state table, and update it in the same transaction as the load where possible.
+
+Risks: rows committed late with an earlier timestamp (long transactions), clock skew, updates that do not touch the column, hard deletes. Mitigation: overlap window, periodic full-key reconciliation (compare counts and checksums per day), soft deletes.
+
+**CDC tools** (examples; verify current versions): Debezium reads PostgreSQL's logical replication and publishes events (insert, update, delete, with before and after images) to Kafka; managed services offer similar. The warehouse then applies events to tables, using operation type and sequence.
+
+**Applying events:** keep latest per key: `row_number() over (partition by id order by lsn desc) = 1`, then merge; deletes become tombstones or flags.
+
+Late-arriving data: a sale of January loaded in March must still land in January's partition and trigger rebuild of affected aggregates.
+
+## 3. Worked Example
+
+Executed Python with SQLite. Source rows: id 1 (updated 28 Feb), id 2 (1 Mar 08:00), id 3 (1 Mar 09:30). Target already holds id 1; watermark is 2027-03-01 00:00:00.
+
+```python
+wm = c.execute(""select watermark from etl_state where job='sale_line'"").fetchone()[0]
+rows = c.execute(""select id,qty,write_date from src where write_date > ? order by write_date"", (wm,)).fetchall()
+c.executemany(""""""insert into tgt values (?,?,?)
+                 on conflict(id) do update set qty=excluded.qty, write_date=excluded.write_date"""""", rows)
+if rows:
+    c.execute(""update etl_state set watermark=? where job='sale_line'"", (max(r[2] for r in rows),))
+```
+
+Run output:
+
+```
+extracted 2 rows after 2027-03-01 00:00:00   (ids 2, 3 loaded)
+extracted 0 rows after 2027-03-01 09:30:00   (second run: nothing new)
+```
+
+Then the source updates id 2 to qty 25 at 2027-03-02 07:00. Third run: `extracted 1 rows`, target id 2 becomes qty 25, watermark moves to 2027-03-02 07:00:00; the fourth run extracts 0. Re-running never duplicated rows, which shows idempotency. In production add the overlap (`wm - interval '5 minutes'`) and a nightly check comparing source and target row counts per day.
+
+## 4. Pitfalls
+
+- **Advancing the watermark before the load commits.** A crash then loses rows. Advance after.
+- **Using `>=` without dedupe** or `>` with equal timestamps losing ties. Use overlap plus upsert.
+- **Assuming no deletes.** Add reconciliation.
+- **Timestamps in local time with daylight shifts.** Use UTC (Bangladesh has no DST currently, but sources may differ).
+- **CDC without schema change handling.** Plan for added columns.
+
+## 5. Try It
+
+1. Modify the loop to use a 10-minute overlap and show it still gives the same final table.
+2. Write a daily reconcile query comparing counts by day.
+
+<details><summary>Answer</summary>
+With upsert, extra overlapping rows rewrite identical values. Reconcile: `select date(write_date), count(*) from tbl group by 1` on both sides and diff the results; any mismatch flags the day for reload.
+</details>
+
+## 6. Recall
+
+Q: When should the watermark advance?
+A: Only after the batch has been successfully loaded.
+
+Q: Why use an overlap window?
+A: To catch rows that committed late with earlier timestamps; an idempotent upsert makes repeats harmless.
+
+Q: What can incremental loads on timestamps miss?
+A: Hard deletes and updates that do not change the timestamp."
+3,TOPIC,"Idempotent pipelines, upserts and backfills","Safe to retry, safe to rerun",MUST,FALSE,"# Idempotent pipelines, upserts and backfills
+
+## 1. In Simple Words
+
+**Analogy: pressing the lift button.** Pressing it once or ten times gives the same result: the lift comes. An idempotent job gives the same final state whether it runs once or five times, so retries after a failure cannot double-count.
+
+## 2. How It Works
+
+Techniques:
+
+| Technique | How |
+|---|---|
+| Upsert by key | `INSERT ... ON CONFLICT (key) DO UPDATE` (PostgreSQL 9.5 and later; SQLite 3.24 and later) |
+| Delete and insert by partition | Delete the day or batch, insert it again, in one transaction |
+| Overwrite partition | Replace a whole partition atomically (swap or truncate and load) |
+| MERGE | SQL standard `MERGE` (PostgreSQL 15 and later) |
+| Deterministic outputs | No `now()` or random in transformations that must be reproducible; pass the logical date as a parameter |
+| Batch ids | Record which batch produced which rows to roll back one batch |
+
+**Backfill:** reprocessing historical ranges after fixing logic or loading late data. With idempotent, date-parameterised jobs you can run a range of days, preferably in controlled parallelism. Check that downstream aggregates are rebuilt for the affected range.
+
+**Atomic publish:** build into a staging table, validate, then swap names or insert in one transaction so users never see half-loaded data.
+
+Exactly-once is mostly ""at-least-once delivery plus idempotent writes"".
+
+## 3. Worked Example
+
+Executed upsert in SQLite (same syntax as PostgreSQL):
+
+```sql
+insert into t values (2,25,'b'),(3,30,'b')
+on conflict(id) do update set qty=excluded.qty, upd=excluded.upd;
+```
+
+Starting rows (1,10,a), (2,20,a); after one run: (1,10,a), (2,25,b), (3,30,b). Running the same statement again leaves the same three rows: the idempotency test passes.
+
+Daily partition replace for the mart (PostgreSQL, not executed here):
+
+```sql
+begin;
+delete from mart.fact_sales_daily where sale_date = :run_date;
+insert into mart.fact_sales_daily
+select sale_date, region_id, sku_id, sum(qty), sum(net_amount)
+from clean.sales_line where sale_date = :run_date group by 1,2,3;
+commit;
+```
+
+Backfill of January 2027 means running the job for 31 dates with `run_date` set to each. If each run takes 40 seconds, sequentially 31 x 40 = 1,240 seconds (about 21 minutes); with 4 parallel workers about 5 minutes (1,240/4 = 310 seconds). A check query compares total qty in the mart with the clean layer for the range and must be zero difference.
+
+## 4. Pitfalls
+
+- **Append-only loads without dedupe.** Retries double rows. Use keys or partition replace.
+- **Non-atomic delete and insert.** Wrap in a transaction.
+- **Jobs that depend on ""today"".** Pass the logical date as a parameter.
+- **Backfill overloading the source.** Throttle.
+- **Forgetting dependent tables.** Rebuild downstream.
+
+## 5. Try It
+
+1. Make a pipeline step idempotent: it currently inserts a CSV into a table each night.
+2. Write the reconciliation for a backfill.
+
+<details><summary>Answer</summary>
+Add a batch key or business key and upsert, or delete the day's rows and reinsert in one transaction. Reconciliation: compare count and sum for the range between source and target; the difference should be zero.
+</details>
+
+## 6. Recall
+
+Q: What does idempotent mean for a data job?
+A: Running it multiple times leaves the same final state as running it once.
+
+Q: How do you get effectively exactly-once results?
+A: Combine at-least-once delivery with idempotent writes.
+
+Q: Why pass the run date as a parameter?
+A: So the same job can be reproduced and backfilled for any date."
+2,MODULE,"Orchestration, transformation and quality","Scheduling DAGs, layered SQL transformations, tests and streaming",MUST,,"# Orchestration, transformation and quality
+
+Data pipelines are chains of dependent tasks. These topics show how to schedule and retry them (orchestration), organise transformations as tested SQL models, test data with quality gates, handle streaming where it is needed, and observe the whole system."
+3,TOPIC,Orchestration with DAGs,"Scheduling, dependencies, retries and sensors",MUST,FALSE,"# Orchestration with DAGs
+
+## 1. In Simple Words
+
+**Analogy: a kitchen pass with order tickets.** The head chef knows that sauce must be done before plating, that the oven needs 20 minutes, and what to do if a pan burns (retry or call for help). An orchestrator is the head chef for data jobs: it knows order, timing and failure rules.
+
+## 2. How It Works
+
+A **DAG** (directed acyclic graph) is a set of tasks and dependencies with no cycles. Orchestrators (Apache Airflow, Dagster, Prefect, cron plus scripts for the simplest cases; verify current versions) provide:
+
+| Feature | Purpose |
+|---|---|
+| Schedule | Time-based or event or data-aware triggers |
+| Dependencies | Task B runs only after A succeeds |
+| Retries with backoff | Handle transient failures |
+| Parameters / logical date | Reproducible runs and backfills |
+| Sensors | Wait for a file or upstream table |
+| Alerts and SLAs | Notify on failure or lateness |
+| Concurrency pools | Limit load on sources |
+| Logs and history | Audit and debugging |
+
+Design principles: tasks small and idempotent; no heavy work in the orchestrator itself (it triggers, the database or workers compute); secrets in a vault, not in code; one DAG per domain, not one per table; clear ownership and on-call.
+
+Airflow-style example (illustrative, not executed here):
+
+```python
+from airflow import DAG
+from airflow.operators.bash import BashOperator
+from datetime import datetime, timedelta
+
+with DAG(""meghna_daily"", start_date=datetime(2027, 1, 1), schedule=""0 2 * * *"",
+         catchup=False, default_args={""retries"": 2, ""retry_delay"": timedelta(minutes=5)}) as dag:
+    extract = BashOperator(task_id=""extract_erp"", bash_command=""python extract.py --date {{ ds }}"")
+    load    = BashOperator(task_id=""load_raw"",    bash_command=""python load_raw.py --date {{ ds }}"")
+    build   = BashOperator(task_id=""build_marts"", bash_command=""dbt build --select tag:daily"")
+    test    = BashOperator(task_id=""reconcile"",   bash_command=""python reconcile.py --date {{ ds }}"")
+    extract >> load >> build >> test
+```
+
+## 3. Worked Example
+
+Meghna's nightly DAG at 02:00 Asia/Dhaka (cron expressions run in the scheduler's configured time zone; verify your setup):
+
+```mermaid
+flowchart LR
+    A[""Wait for ERP load flag""] --> B[""Extract ERP sales""]
+    A --> C[""Extract stock moves""]
+    A --> D[""Pull WMS API""]
+    B --> E[""Load raw""]
+    C --> E
+    D --> E
+    E --> F[""Build clean layer""]
+    F --> G[""Quality gate""]
+    G --> H[""Build marts""]
+    H --> I[""Refresh dashboards""]
+```
+
+Timing budget: A waits at most 30 minutes; extracts run in parallel and take the longest (stock moves, 20 minutes); load raw 10; clean 15; quality gate 5; marts 20; refresh 5. Critical path = 30 + 20 + 10 + 15 + 5 + 20 + 5 = 105 minutes, so the finish time is about 03:45 and the dashboards are ready by the 06:00 target with a 2 hour 15 minute buffer. If a retry adds 10 minutes the target still holds; an SLA alert fires if the DAG is not done by 05:30.
+
+## 4. Pitfalls
+
+- **Heavy compute inside the orchestrator.** Push work to the warehouse.
+- **Catch-up surprises.** Set catchup deliberately.
+- **Silent failures.** Alert on failure and on lateness.
+- **Cross-DAG hidden dependencies.** Make them explicit.
+- **Secrets in DAG files.** Use connections and a vault.
+
+## 5. Try It
+
+1. Draw the DAG for your own daily report with timings and compute the critical path.
+2. Decide the retry count and alert rules.
+
+<details><summary>Answer</summary>
+Critical path equals the longest dependent chain, not the sum of all tasks. Retries should cover transient errors (two or three with backoff); alert on final failure and on a missed deadline.
+</details>
+
+## 6. Recall
+
+Q: What is a DAG in orchestration?
+A: A graph of tasks with directed dependencies and no cycles.
+
+Q: Why keep tasks idempotent?
+A: Because the orchestrator will retry and backfill them.
+
+Q: What is the critical path?
+A: The longest chain of dependent tasks, which sets the minimum completion time."
+3,TOPIC,"SQL transformations as models, dbt style","Layered, tested, documented SQL in version control",MUST,FALSE,"# SQL transformations as models, dbt style
+
+## 1. In Simple Words
+
+**Analogy: assembly stations.** Each station takes parts from the previous one, does one job and passes it on, with an inspector at each station. A model is a station: one SQL file producing one table or view from earlier models.
+
+## 2. How It Works
+
+Tools such as **dbt** (verify current version) treat each transformation as a `select` statement in a file. The tool builds a dependency graph from `ref()` calls, runs models in order and creates tables or views. Similar approaches: SQLMesh, plain SQL scripts in a repository with a runner.
+
+Layer convention:
+
+| Layer | Prefix | Purpose |
+|---|---|---|
+| Sources | `source()` | Declare raw tables, freshness checks |
+| Staging | `stg_` | One per source table: rename, cast types, light cleaning |
+| Intermediate | `int_` | Joins and business rules reused by marts |
+| Marts | `dim_`, `fact_` | Final star schema tables |
+
+Materialisation choices: view (always fresh, slower), table (rebuilt each run), **incremental** (only new or changed rows, with a unique key), and snapshot (SCD2 history captured by the tool).
+
+Practices: SQL in Git with code review; tests declared next to models (unique, not_null, relationships, accepted_values, custom); documentation and lineage generated from the graph; separate dev, test and production schemas; CI that builds changed models on a small dataset.
+
+An incremental model example (dbt-style Jinja, illustrative):
+
+```sql
+{{ config(materialized='incremental', unique_key='line_id') }}
+select line_id, order_id, product_id, qty, net_amount_bdt, write_date
+from {{ ref('stg_erp_sale_order_line') }}
+{% if is_incremental() %}
+where write_date > (select max(write_date) - interval '10 minutes' from {{ this }})
+{% endif %}
+```
+
+## 3. Worked Example
+
+Meghna staging model (PostgreSQL syntax; the casting logic is the same elsewhere):
+
+```sql
+-- models/staging/stg_erp_sale_order_line.sql
+select
+    id::bigint                          as line_id,
+    order_id::bigint                    as order_id,
+    product_id::bigint                  as product_id,
+    nullif(qty, '')::numeric(12,3)      as qty,
+    nullif(price_unit, '')::numeric(14,2) as price_unit,
+    write_date::timestamp               as write_date
+from {{ source('erp', 'sale_order_line') }}
+where id is not null
+```
+
+Tests in YAML:
+
+```yaml
+models:
+  - name: stg_erp_sale_order_line
+    columns:
+      - name: line_id
+        tests: [unique, not_null]
+      - name: product_id
+        tests:
+          - not_null
+          - relationships: {to: ref('stg_erp_product'), field: product_id}
+```
+
+Run effect: `dbt build` creates staging views, then marts, then runs the tests; if `unique` on line_id fails (say 12 duplicates among 10,000,000 rows, a 0.00012 percent rate), downstream models are skipped so bad data does not reach dashboards, and the on-call engineer sees which test failed. The arithmetic: 12 / 10,000,000 = 1.2e-6, which is 0.00012 percent; any non-zero count fails a uniqueness test regardless of how small the rate is.
+
+## 4. Pitfalls
+
+- **One giant model.** Break into staging, intermediate and marts.
+- **Business logic in BI tools.** Put it in tested models.
+- **No tests.** A model without tests is a guess.
+- **Incremental models never fully refreshed.** Schedule periodic full rebuilds.
+- **Environment mix-ups.** Separate dev and prod targets.
+
+## 5. Try It
+
+1. Write a staging model for one of your tables with casts and a not_null filter.
+2. Define two tests for a mart key.
+
+<details><summary>Answer</summary>
+Tests: unique and not_null on the primary key; relationships from fact foreign keys to dimension keys. These catch duplicates and orphan facts.
+</details>
+
+## 6. Recall
+
+Q: What does ref() do in dbt?
+A: It references another model and records the dependency so models run in the correct order.
+
+Q: What is an incremental model?
+A: One that processes only new or changed rows each run, merging them into the existing table by a unique key.
+
+Q: Why layer staging, intermediate and marts?
+A: To isolate cleaning, reusable logic and final presentation so each is simple and testable."
+3,TOPIC,"Data quality tests, reconciliation and contracts",Gates that stop bad data before the dashboard,MUST,FALSE,"# Data quality tests, reconciliation and contracts
+
+## 1. In Simple Words
+
+**Analogy: airport baggage scanners.** Bags are checked before boarding; a suspicious one is pulled aside, not loaded into the plane. Quality checks stop bad data before it reaches reports, and tell you who owns the problem.
+
+## 2. How It Works
+
+Dimensions of data quality: **completeness** (no missing rows or values), **uniqueness**, **validity** (formats, ranges, allowed values), **consistency** (agrees across systems), **timeliness** (fresh enough), **accuracy** (matches reality, hardest to test).
+
+Check types:
+
+| Type | Example |
+|---|---|
+| Schema | Expected columns and types present |
+| Volume | Row count within 20 percent of 7-day average |
+| Null or key | No nulls in keys; no duplicate primary keys |
+| Referential | Every fact product_key exists in dim_product |
+| Range | qty >= 0; price between limits |
+| Reconciliation | Sum of net sales in mart equals ERP for the day |
+| Freshness | max(write_date) within 26 hours |
+| Distribution | Share of null customers not above baseline |
+
+Severity: **error** (stop the pipeline and block publishing), **warn** (continue and alert). Quarantine bad rows to an exceptions table with the reason so owners can fix them.
+
+Contracts agreed with source owners reduce surprises; tests enforce them. Tools: dbt tests, Great Expectations, Soda (verify current versions), or plain SQL.
+
+## 3. Worked Example
+
+Executed in SQLite: a fact table with one duplicate line, one null foreign key and one negative quantity.
+
+```python
+checks = {
+ ""dup_pk"":  ""select count(*) from (select line_id from fs group by line_id having count(*)>1)"",
+ ""null_fk"": ""select count(*) from fs where product_key is null"",
+ ""neg_qty"": ""select count(*) from fs where qty<0"",
+}
+for name, sql in checks.items():
+    print(name, c.execute(sql).fetchone()[0])
+```
+
+Output: `dup_pk 1`, `null_fk 1`, `neg_qty 1`, and `rows (5, 6040)`.
+
+Interpretation: three failed checks block publishing. The negative-quantity row may be a legitimate return, so the owner decides: map returns into a separate flagged measure. Reconciliation: the ERP's true total for the four real lines is 800 + 2,500 + 320 - 80 = 3,540, but the table sums to 6,040. The difference, 6,040 - 3,540 = 2,500, equals the duplicated line, so the reconciliation confirms the duplicate explains the whole gap. The key and uniqueness tests localise the fault; the reconciliation proves the size of its effect.
+
+## 4. Pitfalls
+
+- **Tests only on marts.** Test staging too to localise faults.
+- **Everything is an error** leading to constant blocks, or everything a warning that nobody reads. Choose severity by impact.
+- **No ownership of failures.** Route alerts to the data owner.
+- **Thresholds hard-coded and stale.** Review quarterly.
+- **Fixing in the warehouse silently.** Fix at the source or record a documented rule.
+
+## 5. Try It
+
+1. Write five checks for your most important fact table.
+2. Decide which block publishing and which only warn.
+
+<details><summary>Answer</summary>
+Block on duplicate keys, null keys and reconciliation failure beyond a small tolerance; warn on mild volume drift or small null-rate increases.
+</details>
+
+## 6. Recall
+
+Q: Name four dimensions of data quality.
+A: Completeness, uniqueness, validity and timeliness (also consistency and accuracy).
+
+Q: What is a reconciliation check?
+A: Comparing a total or count in the warehouse with the source system for the same period.
+
+Q: Why quarantine bad rows instead of dropping them?
+A: So owners can see and fix the cause, and so the loss is visible and auditable."
+3,TOPIC,Streaming and near-real-time patterns,When batch is not enough and how Kafka-style streams work,NICE,FALSE,"# Streaming and near-real-time patterns
+
+## 1. In Simple Words
+
+**Analogy: a conveyor belt versus a delivery truck.** Batch is a truck arriving once a night with all the boxes. Streaming is a belt carrying boxes as they come. The belt gives you boxes sooner but needs more equipment and attention.
+
+## 2. How It Works
+
+Most reporting needs hourly or daily freshness, so streaming is justified only by a decision that cannot wait: fraud checks, stock-out alerts, live plant dashboards.
+
+**Core concepts (Apache Kafka as the common example; verify current version):**
+
+| Concept | Meaning |
+|---|---|
+| Topic | Named stream of events |
+| Partition | Ordered shard of a topic; ordering is guaranteed within a partition only |
+| Producer, consumer | Writers and readers |
+| Consumer group | Consumers sharing partitions of a topic for scale |
+| Offset | Position of a consumer in a partition |
+| Retention | How long events are kept for replay |
+
+Delivery semantics: at-most-once, at-least-once (default practical), exactly-once (needs idempotent producers and transactional or idempotent sinks).
+
+**Stream processing** adds windows (tumbling, sliding, session), event time versus processing time, **watermarks** for late events and state stores. Engines: Kafka Streams, Flink, Spark Structured Streaming (verify current versions).
+
+**Micro-batch** is a pragmatic compromise: run the incremental batch every 5 or 15 minutes. For Meghna, a 15-minute micro-batch of stock moves provides near-real-time stock cover without any stream engine.
+
+Lambda and Kappa architectures: Lambda keeps a batch and a speed path (two codebases); Kappa uses a single streaming path with replay. Most mid-size teams prefer one batch path plus micro-batches.
+
+## 3. Worked Example
+
+Requirement: alert the plant manager when a line's scrap rate over the last 30 minutes exceeds 8 percent.
+
+- Events: one message per production output record with line, good, scrap, event_time.
+- Tumbling windows of 30 minutes by event_time; late events accepted up to 5 minutes.
+- Computation per window: scrap / (good + scrap).
+
+Numbers for one window: good 1,150, scrap 130; rate = 130 / (1,150 + 130) = 130 / 1,280 = 10.2 percent (0.1016), above 8 percent so an alert is sent. A 5-minute micro-batch in SQL achieves the same without Kafka:
+
+```sql
+select line, sum(scrap)::numeric / nullif(sum(good) + sum(scrap), 0) as scrap_rate
+from clean.production_output
+where event_time >= now() - interval '30 minutes'
+group by line
+having sum(scrap)::numeric / nullif(sum(good) + sum(scrap), 0) > 0.08;
+```
+
+(PostgreSQL syntax, not executed here.) Because the ERP is the system of record, the micro-batch is simpler; the team chooses it and keeps Kafka as a later option.
+
+## 4. Pitfalls
+
+- **Streaming for its own sake.** Ask what decision needs it.
+- **Ignoring late and out-of-order events.** Use event time and watermarks.
+- **Assuming exactly-once everywhere.** Make sinks idempotent.
+- **One partition per topic** limiting throughput; plan keys.
+- **No replay plan.** Set retention to cover recovery.
+
+## 5. Try It
+
+1. List three of your use cases and decide batch, micro-batch or streaming.
+2. Compute the scrap rate for good 2,300 and scrap 140.
+
+<details><summary>Answer</summary>
+140 / (2,300 + 140) = 140 / 2,440 = 5.7 percent, below the alert threshold.
+</details>
+
+## 6. Recall
+
+Q: What does a Kafka partition guarantee?
+A: Ordering of events within that partition only.
+
+Q: What is a watermark in stream processing?
+A: A rule for how long to wait for late events before closing a time window.
+
+Q: When is micro-batch preferable to streaming?
+A: When minutes of latency are acceptable and simplicity matters more than seconds-level freshness."
+3,TOPIC,"Pipeline observability, lineage and incident handling",Seeing failures before the business does,SHOULD,FALSE,"# Pipeline observability, lineage and incident handling
+
+## 1. In Simple Words
+
+**Analogy: a hospital monitor.** Heart rate, oxygen and blood pressure give early warnings. If you only notice when the patient collapses, it is too late. Pipelines need vital signs too: runtime, row counts, freshness and failures.
+
+## 2. How It Works
+
+Signals to collect:
+
+| Signal | Example metric | Alert when |
+|---|---|---|
+| Freshness | Hours since latest data in each mart | Above agreed SLA |
+| Volume | Rows loaded per run | Far from baseline |
+| Duration | Runtime per task | 2x median |
+| Failures | Failed tasks, retries | Any final failure |
+| Quality | Failing tests, quarantined rows | Above threshold |
+| Cost | Compute or storage per day | Above budget |
+
+**Lineage:** a map from source columns to report fields, generated from the model graph or query logs. Uses: impact analysis (""which dashboards break if ERP column X changes""), root cause, compliance.
+
+**Data catalog:** searchable inventory of datasets with owners, descriptions, tags (PII), freshness and quality status.
+
+**Incident process:** detect, triage by consumer impact, communicate on a status page or channel (""sales dashboard delayed, expected 09:00""), fix, backfill, review without blame. Track **data SLAs**: for example 98 percent of days the sales mart is ready by 06:00.
+
+Runbooks: for each common failure (source not ready, test failure, schema change) write the first three actions.
+
+## 3. Worked Example
+
+Freshness table query for a monitoring dashboard (PostgreSQL syntax; not executed here):
+
+```sql
+select 'mart.fact_sales' as dataset, max(loaded_at) as last_load,
+       extract(epoch from (now() - max(loaded_at)))/3600 as hours_old
+from mart.fact_sales;
+```
+
+Meghna's 30-day record for the sales mart: ready on time 28 days, late 2 days. SLA attainment = 28/30 = 93.3 percent against a 98 percent target, so the team reviews causes. Of the two late days: one source delay (ERP backup ran long) and one schema change (a column renamed). Actions: contract notice period enforced with the ERP team, an earlier schema-drift check at extract time, and a flag file so the DAG waits for the ERP backup to finish. Next month's target of 29 of 30 days (96.7 percent) is set as an interim step.
+
+```mermaid
+flowchart LR
+    A[""Alert: sales mart late""] --> B[""Triage: which consumers?""]
+    B --> C[""Communicate status""]
+    C --> D[""Fix and backfill""]
+    D --> E[""Blameless review""]
+    E --> F[""Runbook and test added""]
+```
+
+## 4. Pitfalls
+
+- **Alert fatigue.** Alert on conditions that need action.
+- **No lineage.** Changes break reports unnoticed.
+- **Monitoring only job success.** A green job can load zero rows.
+- **Fixing without backfilling.** Downstream tables stay wrong.
+- **No communication.** Users lose trust faster than data.
+
+## 5. Try It
+
+1. Define three SLAs for your marts.
+2. Compute SLA attainment for 27 on-time days out of 30.
+
+<details><summary>Answer</summary>
+27/30 = 90 percent. Set targets by business need (for example daily sales by 06:00) and track attainment monthly.
+</details>
+
+## 6. Recall
+
+Q: What is data lineage used for?
+A: Impact analysis and root-cause tracing from source columns to reports.
+
+Q: Why monitor volume as well as job success?
+A: A job can succeed while loading zero or partial rows.
+
+Q: What should a data incident include besides the fix?
+A: Communication to consumers, backfill and a blameless review with preventive actions."
+1,MODULE,Phase 5 — Data Warehouse and Lakehouse,"Where analytical data lives: warehouse engines, lake files, table formats and cost",,,"# Phase 5: Data Warehouse and Lakehouse
+
+Where should Meghna Foods keep analytical data? The options range from a PostgreSQL schema on a bigger server, to a columnar cloud warehouse, to files in object storage with table formats (the lakehouse). The right answer depends on volume, concurrency, skills and budget, and for Meghna's data sizes (tens of millions of rows, not billions) a simple choice usually wins.
+
+This phase explains how each works, so that you can choose and defend your choice. Vendor names appear as examples only; features and prices change quickly, so verify current capabilities before deciding. No code here was run against cloud services.
+
+```mermaid
+flowchart LR
+    A[""Warehouse: managed tables""] --> D{""Choose by""}
+    B[""Data lake: files in object storage""] --> D
+    C[""Lakehouse: files plus table format""] --> D
+    D --> E[""Volume and growth""]
+    D --> F[""Users and concurrency""]
+    D --> G[""Skills and budget""]
+```"
+2,MODULE,Storage architectures,"Columnar warehouses, lakes, table formats and the medallion layout",MUST,,"# Storage architectures
+
+Four topics: how columnar warehouses make scans fast, how lakes and file formats work, what table formats such as Iceberg and Delta add, and how to choose and organise layers (medallion) with attention to cost."
+3,TOPIC,Warehouse architecture and columnar storage,Why analytic engines read less and compress more,MUST,FALSE,"# Warehouse architecture and columnar storage
+
+## 1. In Simple Words
+
+**Analogy: a spreadsheet stored by columns instead of rows.** If you want only the ""amount"" column of 10 million rows, a row store reads every cell of every row; a column store reads just that one column, which also compresses well because the values look alike.
+
+## 2. How It Works
+
+**Row store** (PostgreSQL heap): all columns of a row stored together; ideal for OLTP lookups. **Column store** (ClickHouse, Redshift, BigQuery, Snowflake, DuckDB, Parquet files): each column stored separately.
+
+Why columnar wins for analytics:
+
+1. **Column pruning:** read only the needed columns.
+2. **Compression:** similar values compress with dictionary, run-length and delta encoding, often several times smaller than rows.
+3. **Vectorised execution:** process batches of values per CPU instruction.
+4. **Min/max statistics per block** allow skipping blocks (zone maps).
+
+**MPP (massively parallel processing)** warehouses split data across nodes and run each query in parallel. Cloud designs separate **storage from compute**, so you scale compute up or down and pause it.
+
+| Option | Strength | Consider when |
+|---|---|---|
+| PostgreSQL (plus partitioning, indexes) | Familiar, cheap, rich SQL | Up to roughly hundreds of millions of rows, few concurrent users |
+| PostgreSQL with columnar extension | Column storage inside Postgres | Moderate growth, want one engine (verify extensions and support) |
+| DuckDB | In-process columnar engine, reads Parquet | Single-node analytics, notebooks, small team |
+| ClickHouse | Very fast scans, open source | High-volume event data |
+| Managed cloud warehouse | Elastic, low operations | Spiky workloads, many users, budget available |
+
+Distribution and sort keys (in MPP engines) place related rows together to reduce data movement. Concurrency and workload management protect dashboards from heavy ad-hoc queries.
+
+Data residency and regulation: confirm where data may be stored (verify Bangladesh and sector rules before using offshore cloud regions).
+
+## 3. Worked Example
+
+Meghna's sales fact: 36 million rows, 12 columns. As a PostgreSQL heap table at about 100 bytes a row, it is 3.6 GB. A report needs only `sale_date`, `region_id`, `net_amount`: 3 of 12 columns.
+
+| Scenario | Data read |
+|---|---|
+| Row store, full scan | 3.6 GB |
+| Column store, 3 columns, uncompressed | 3.6 GB x 3/12 = 0.9 GB |
+| Column store with 4x compression (typical order, varies) | 0.9 / 4 = 0.225 GB |
+
+That is a 16-fold reduction (3.6 / 0.225 = 16). At a read speed of 1 GB per second the full row scan takes 3.6 seconds and the columnar read 0.23 seconds. At this size either is fine; the point is the scaling: at 1 billion rows the row scan reads 100 GB and the columnar 6.25 GB. Decision for Meghna: PostgreSQL warehouse schema plus partitioning for now; revisit with DuckDB or a columnar engine when facts exceed about 500 million rows or concurrency grows. The decision, with the numbers, is recorded in an architecture decision record.
+
+## 4. Pitfalls
+
+- **Choosing big technology for small data.** Operations cost more than compute.
+- **Row-by-row inserts into a column store.** Batch loads.
+- **Select star on wide tables.** Defeats pruning.
+- **Ignoring concurrency.** One heavy query can stall dashboards; use queues.
+- **Region and legal checks skipped.** Confirm before choosing a cloud region.
+
+## 5. Try It
+
+1. Estimate the read size for 5 of 40 columns over 200 million rows at 80 bytes a row.
+2. Choose an engine for 2 TB of events with 10 analysts.
+
+<details><summary>Answer</summary>
+Row table size 200,000,000 x 80 = 16 GB; five of 40 columns about 2 GB before compression. For 2 TB of events a columnar engine (ClickHouse, DuckDB on Parquet, or a managed warehouse) is appropriate.
+</details>
+
+## 6. Recall
+
+Q: Why are column stores faster for analytics?
+A: They read only needed columns, compress well and process data in vectorised batches.
+
+Q: What does separating storage from compute allow?
+A: Scaling and pausing compute independently of stored data.
+
+Q: When is plain PostgreSQL enough for a warehouse?
+A: When data is up to hundreds of millions of rows with modest concurrency."
+3,TOPIC,Data lakes and file formats,"Parquet, partitioning and why small files hurt",MUST,FALSE,"# Data lakes and file formats
+
+## 1. In Simple Words
+
+**Analogy: a big storeroom with labelled boxes.** Anyone can drop in anything, cheaply. Without labels and organisation it becomes a swamp. File formats and folder layout are the labels.
+
+## 2. How It Works
+
+A **data lake** stores files (CSV, JSON, Parquet, images) in object storage (S3-compatible, Azure Blob, Google Cloud Storage, or on-premises MinIO). Compute engines (Spark, Trino, DuckDB, warehouse external tables) read the files. Storage is cheap and flexible; governance is your job.
+
+| Format | Layout | Notes |
+|---|---|---|
+| CSV | Row text | Human readable, no types, big, slow |
+| JSON Lines | Row text | Flexible, large |
+| Avro | Row binary with schema | Good for streams and exchange |
+| Parquet | Columnar binary, compressed, with statistics | Standard for analytics |
+| ORC | Columnar | Common in Hive ecosystems |
+
+**Parquet** structure: file contains row groups; each group has column chunks with min/max statistics, so engines skip groups that cannot match a filter. Compression codecs: Snappy (fast), ZSTD (smaller).
+
+**Partitioning by folder:** `sales/year=2027/month=01/part-0001.parquet`. Queries filtering on month read only matching folders (pruning). Choose low-cardinality columns that queries filter on; over-partitioning (by customer) makes many tiny files.
+
+**Small file problem:** thousands of files of a few KB make listing and open costs dominate. Target file sizes of roughly 128 MB to 1 GB (guidance varies by engine); compact periodically.
+
+Limits of a bare lake: no transactions (readers can see half-written files), no row-level updates and deletes, no easy schema evolution or time travel. Those gaps lead to table formats (next topic).
+
+## 3. Worked Example
+
+Meghna stock moves exported to the lake. 50 million rows, 60 bytes per row raw = 3 GB; Parquet with compression about 0.5 GB (assumption: 6 times smaller; measure your own).
+
+Layout choice A: partition by day, 3 years, 1,095 partitions of about 460 KB each (0.5 GB / 1,095 = 0.46 MB). That is too small per file: many tiny files. Layout B: partition by month, 36 folders, each about 14 MB (0.5 GB / 36 = 13.9 MB), still small but acceptable at this scale; at 10x growth it gets closer to the target. Layout C: partition by year and month only for the large facts and no partition at all for dimensions.
+
+DuckDB can query the files directly (illustrative; DuckDB syntax, not executed here):
+
+```sql
+select region_id, sum(qty) from read_parquet('lake/stock_moves/year=2027/month=*/*.parquet')
+where move_date >= date '2027-01-01' group by 1;
+```
+
+Rule of thumb applied: for data this small, a lake adds more moving parts than value; Meghna uses it for raw archive and semi-structured logs, while the curated marts live in the warehouse database.
+
+## 4. Pitfalls
+
+- **Data swamp.** No catalog or owners. Register datasets.
+- **Too many partitions.** Pick coarse grain.
+- **Writing files in place while readers query.** Use a table format or atomic swaps.
+- **Schema drift between files.** Enforce schemas on write.
+- **CSV as the analytics format.** Convert to Parquet.
+
+## 5. Try It
+
+1. Choose partition columns for web logs with 5 million rows a day.
+2. Compute file count if you write 1,000 files a day for 90 days.
+
+<details><summary>Answer</summary>
+Partition by date (and perhaps hour only for very large volumes). 1,000 x 90 = 90,000 files, a symptom of too many small files; compact into fewer, larger ones daily.
+</details>
+
+## 6. Recall
+
+Q: Why is Parquet good for analytics?
+A: It is columnar and compressed, with statistics that let engines skip data.
+
+Q: What is the small file problem?
+A: Many tiny files increase listing and open overhead and slow queries.
+
+Q: What does a bare data lake lack?
+A: Transactions, row-level updates and deletes, and managed schema evolution."
+3,TOPIC,"Lakehouse table formats: Iceberg, Delta and Hudi","Transactions, time travel and schema evolution on files",SHOULD,FALSE,"# Lakehouse table formats: Iceberg, Delta and Hudi
+
+## 1. In Simple Words
+
+**Analogy: a library catalogue over loose pages.** Pages (Parquet files) sit in boxes. The catalogue (table metadata) says which pages form the current book, which were replaced, and what the book looked like last Tuesday. You can update the catalogue atomically, so readers never see a half-edited book.
+
+## 2. How It Works
+
+A **table format** adds a metadata layer on top of files in object storage, giving database-like features. The three common open formats (verify current versions and engine support): **Apache Iceberg**, **Delta Lake**, **Apache Hudi**.
+
+Core features:
+
+| Feature | Meaning |
+|---|---|
+| ACID transactions | Writers commit atomically; readers see consistent snapshots |
+| Snapshots and time travel | Query the table as of a time or version |
+| Schema evolution | Add, rename or drop columns without rewriting everything |
+| Partition evolution (Iceberg) | Change partitioning without rewriting history |
+| Row-level update, delete, merge | Implemented by writing new files and marking old ones obsolete |
+| Compaction | Rewrite small files into larger ones |
+| Statistics and pruning | Metadata lets engines skip files |
+
+How a commit works: a writer writes new data files, then writes a new metadata snapshot listing the files; the commit is an atomic swap of a pointer (with optimistic concurrency, conflicts retry). Old files remain until a cleanup (expire snapshots, vacuum) removes them, so storage grows unless you clean.
+
+**Lakehouse** = lake storage plus table format plus SQL engines, aiming to serve BI, data science and streaming from one copy.
+
+Fit for Meghna: moderate. Benefits grow with scale, many engines and ML workloads; at tens of millions of rows a single warehouse database does the job. Know the concepts because vendors and interview questions use them.
+
+```mermaid
+flowchart TB
+    M[""Catalog pointer""] --> S1[""Snapshot v7 metadata""]
+    S1 --> F1[""data-001.parquet""]
+    S1 --> F2[""data-002.parquet""]
+    S1 --> F3[""data-004.parquet (replaces 003)""]
+    S0[""Snapshot v6 metadata""] --> F1
+    S0 --> F2
+    S0 --> F0[""data-003.parquet""]
+```
+
+## 3. Worked Example
+
+An update on the lake: correct the price of 120 lines in a partition of 4 million rows. In plain Parquet you would rewrite the whole partition file set by hand. With a table format:
+
+```sql
+-- Spark SQL or Trino style, illustrative, not executed here
+merge into lake.sales_line t
+using corrections c on t.line_id = c.line_id
+when matched then update set price_unit = c.price_unit;
+```
+
+The engine finds the data files containing those 120 rows (using statistics), rewrites only those files as new files and commits a new snapshot. Suppose the 120 rows sit in 3 files of 128 MB: it rewrites about 384 MB, not the whole table (say 4 GB, 10 times more). Yesterday's report can still be reproduced with `select ... as of timestamp '2027-03-01 06:00'` (syntax differs by engine). Storage check: a week of such snapshots each rewriting 384 MB adds roughly 7 x 384 MB = 2.7 GB until old snapshots expire.
+
+## 4. Pitfalls
+
+- **Never expiring snapshots.** Storage grows. Schedule cleanup.
+- **Concurrent writers without understanding conflicts.** Design write patterns.
+- **Mixing formats casually.** Choose per engine support.
+- **Tiny streaming commits creating many files.** Compact.
+- **Using a lakehouse where a database suffices.** Complexity must buy something.
+
+## 5. Try It
+
+1. List three features a plain Parquet folder cannot give you.
+2. Estimate the rewrite size for an update touching 5 files of 256 MB.
+
+<details><summary>Answer</summary>
+Atomic commits, time travel and row-level updates. Rewrite size: 5 x 256 MB = 1,280 MB (1.25 GB), plus metadata.
+</details>
+
+## 6. Recall
+
+Q: What does a table format add on top of Parquet files?
+A: A metadata layer giving transactions, snapshots, schema evolution and row-level changes.
+
+Q: How is a commit made atomic?
+A: By atomically swapping a pointer to a new snapshot metadata file after the data files are written.
+
+Q: Why must old snapshots be expired?
+A: Because obsolete data files stay in storage until cleanup, so cost grows."
+3,TOPIC,"Medallion layers, platform choice and cost control","Bronze, silver, gold and a decision record",SHOULD,FALSE,"# Medallion layers, platform choice and cost control
+
+## 1. In Simple Words
+
+**Analogy: refining ore into jewellery.** Raw ore (bronze) arrives as is, refined metal (silver) is cleaned and standard, finished jewellery (gold) is ready for customers. Each stage keeps the previous so you can re-refine when the recipe changes.
+
+## 2. How It Works
+
+**Medallion layout:**
+
+| Layer | Content | Rules | Meghna example |
+|---|---|---|---|
+| Bronze (raw) | As received, append-only, with load metadata | No business logic | raw.erp_sale_order_line |
+| Silver (clean) | Typed, deduplicated, conformed keys, business rules | Tested | clean.sales_line |
+| Gold (marts) | Star schemas, aggregates, features | Documented, contract-backed | mart.fact_sales |
+
+Operational rules: bronze is kept for replay (retention policy defined); silver is rebuilt from bronze; gold is the only layer BI reads; access is narrowest at bronze (engineers), broader at gold.
+
+**Choosing a platform: write a decision record** (ADR): context, options, decision, consequences. Criteria: data volume and growth, concurrency, latency, skills, operating effort, security and residency, cost, vendor lock-in, ecosystem.
+
+**Cost control:**
+
+- Storage: compress (Parquet or columnar), set retention, tier old data.
+- Compute: right-size, auto-suspend idle warehouses, schedule heavy jobs off-peak, avoid repeated recomputation (materialise).
+- Queries: partition filters, avoid select star, limit ad-hoc scans, set query timeouts.
+- Visibility: tag cost by team, report monthly, budgets and alerts.
+
+Total cost of ownership includes people: a simple PostgreSQL warehouse that the team understands can beat a more powerful service nobody can operate.
+
+## 3. Worked Example
+
+ADR for Meghna Foods (condensed):
+
+| Criterion | Weight | PostgreSQL warehouse | Cloud warehouse | Lakehouse |
+|---|---|---|---|---|
+| Fits 36M rows growing 20 percent a year | 3 | 5 | 5 | 4 |
+| Team skills (SQL, PostgreSQL) | 3 | 5 | 3 | 2 |
+| Operating effort | 2 | 3 | 5 | 2 |
+| Cost at current scale | 2 | 5 | 3 | 3 |
+| Scales to 10x | 1 | 3 | 5 | 5 |
+
+Weighted totals: PostgreSQL = 3x5 + 3x5 + 2x3 + 2x5 + 1x3 = 15 + 15 + 6 + 10 + 3 = 49. Cloud warehouse = 15 + 9 + 10 + 6 + 5 = 45. Lakehouse = 12 + 6 + 4 + 6 + 5 = 33. Decision: PostgreSQL warehouse now, with Parquet export of cold raw data for archive, review in 12 months or when facts exceed 500 million rows.
+
+Growth check: 36M x 1.2 = 43.2M after one year, 51.8M after two, 62.2M after three (36 x 1.2^3 = 62.2): far below the 500M review threshold, which would take about 14 years at 20 percent growth (ln(500/36)/ln(1.2) = 14.4).
+
+## 4. Pitfalls
+
+- **Medallion as dogma.** Skip layers that add no value for a given source.
+- **Silver used by BI directly.** Gold is the contract.
+- **Decision by fashion.** Use criteria and weights, record them.
+- **No cost visibility.** Budgets and tags from day one.
+- **Raw layer never pruned.** Retention rules, legal retention first.
+
+## 5. Try It
+
+1. Fill in the ADR table with your own criteria and weights.
+2. Compute years until 100M rows at 25 percent annual growth from 30M.
+
+<details><summary>Answer</summary>
+ln(100/30) / ln(1.25) = 1.204 / 0.223 = 5.4 years.
+</details>
+
+## 6. Recall
+
+Q: What are the medallion layers?
+A: Bronze (raw), silver (cleaned and conformed) and gold (business-ready marts).
+
+Q: What does an ADR record?
+A: The context, options considered, decision and consequences.
+
+Q: Name two levers for compute cost control.
+A: Auto-suspend idle compute and avoid recomputation by materialising results."
+1,MODULE,Phase 6 — Enterprise Reporting Architecture,Serving trusted numbers to many audiences with one set of definitions,,,"# Phase 6: Enterprise Reporting Architecture
+
+The warehouse is only useful when the business trusts and uses its numbers. At Meghna Foods, the CEO, regional sales heads, plant managers and finance all ask for ""net sales"" and often get different answers, because each report defines it differently. Enterprise reporting architecture solves that with tiers of reports, a **semantic layer** holding one definition per metric, security that follows the user, and performance design.
+
+This plan does not repeat dashboard design (see the BI Analyst plan). It focuses on architecture: where logic lives, how access is controlled and how reports are kept fast and consistent.
+
+```mermaid
+flowchart LR
+    M[""Marts""] --> S[""Semantic layer: metrics and dimensions""]
+    S --> D[""Dashboards""]
+    S --> P[""Paginated and regulatory reports""]
+    S --> X[""Self-service and notebooks""]
+    S --> A[""APIs and embedded analytics""]
+    G[""Security and governance""] -.-> S
+```"
+2,MODULE,Serving layer,"Report tiers, semantic layer, security and performance",MUST,,"# Serving layer
+
+Four topics: the types of reporting and who owns each, the semantic layer and metric definitions, row-level security and privacy, and performance and refresh strategy."
+3,TOPIC,Reporting tiers and architecture patterns,"Governed, departmental and ad-hoc reporting",MUST,FALSE,"# Reporting tiers and architecture patterns
+
+## 1. In Simple Words
+
+**Analogy: a restaurant with a set menu, a salad bar and a kitchen you can book.** The set menu (governed reports) is the same every time and checked for quality. The salad bar (self-service) lets people mix approved ingredients. The booked kitchen (ad hoc) lets experts cook anything but nobody quotes its dishes as the official menu.
+
+## 2. How It Works
+
+| Tier | Audience | Source | Control | Example |
+|---|---|---|---|---|
+| Tier 1 governed | Board, regulators, finance | Certified marts and semantic layer | Change control, tests, sign-off | Monthly management pack, VAT reconciliation |
+| Tier 2 departmental | Sales, plant, supply chain | Certified marts | Department owner, review | Regional sales scorecard |
+| Tier 3 self-service | Analysts | Semantic layer with approved datasets | Guidelines, labelled ""uncertified"" | Ad hoc promotion analysis |
+| Tier 4 exploration | Data team | Any layer including silver | Sandbox | Hypothesis testing |
+
+Report types: **operational** (daily, lists and alerts), **analytical** (dashboards, trends), **paginated** (invoices, statements, regulatory formats), **embedded** (inside the distributor app), **extracts and APIs** (to other systems).
+
+Architecture patterns:
+
+| Pattern | Idea | Trade-off |
+|---|---|---|
+| Central BI team builds all | Highest consistency | Bottleneck |
+| Hub and spoke | Central platform and semantic layer, spokes build reports | Needs standards |
+| Data mesh style (domain ownership) | Domains publish data products with contracts | Needs maturity (verify suitability for team size) |
+
+Principles: logic belongs upstream (in models or the semantic layer), not duplicated in each report; certify datasets and show certification status; report catalog lists owner, purpose, refresh and consumers; retire unused reports (usage logs).
+
+## 3. Worked Example
+
+Meghna report inventory audit: 140 reports found; usage logs show 38 opened in the past 90 days.
+
+| Measure | Value |
+|---|---|
+| Reports total | 140 |
+| Used in 90 days | 38 |
+| Unused | 102 (73 percent) |
+| Reports with their own net sales formula | 17 |
+| Distinct net sales results for the same month | 4 |
+
+Actions: retire the 102 unused after notice (archive definitions); consolidate the 17 formulas into one semantic-layer metric; move the 5 reports used by the board into Tier 1 with tests. Result target: one certified ""Net sales"" value that all Tier 1 and 2 reports use, with a monthly reconciliation to the ledger that finance signs. Check: 102/140 = 0.729, so 73 percent, supports a retirement drive; the effort of maintaining 140 reports shrinks to 38 plus the consolidated metrics.
+
+## 4. Pitfalls
+
+- **Every request becomes a new report.** Offer self-service on certified data.
+- **Logic copied into each dashboard.** Centralise.
+- **Unlabelled certification.** Users cannot tell official from experimental.
+- **No retirement process.** Reports pile up.
+- **Overbuilding governance for small teams.** Start with a few Tier 1 reports.
+
+## 5. Try It
+
+1. Classify your five most used reports into tiers.
+2. Find two metrics that have more than one definition in your company.
+
+<details><summary>Answer</summary>
+Typical offenders: net sales (VAT, discounts, returns), active customer, stock on hand (reserved or not). Write the one definition and assign an owner.
+</details>
+
+## 6. Recall
+
+Q: What is the purpose of reporting tiers?
+A: To match control and effort to the audience and risk, separating official numbers from exploration.
+
+Q: Where should metric logic live?
+A: Upstream in models or the semantic layer, not duplicated in each report.
+
+Q: What is a paginated report?
+A: A fixed-layout report suited to printing or regulatory formats, such as invoices and statements."
+3,TOPIC,Semantic layer and metric definitions,One definition of net sales for every tool,MUST,FALSE,"# Semantic layer and metric definitions
+
+## 1. In Simple Words
+
+**Analogy: a dictionary the whole company uses.** If sales and finance each define ""net sales"" in their own words, arguments never end. A semantic layer is the agreed dictionary that every report looks up.
+
+## 2. How It Works
+
+A **semantic layer** sits between the warehouse and tools. It defines:
+
+- **Entities and relationships** (sales joins product by product_key).
+- **Dimensions** (region, category, month) and their hierarchies (division, district, outlet).
+- **Measures/metrics** with exact formulas, filters, units, and aggregation rules (sum, distinct count, ratio).
+- **Time logic** (month to date, same period last year, rolling 12 months, fiscal calendar).
+- **Access rules.**
+
+Implementations: BI-tool semantic models (Power BI datasets, Looker LookML, Superset datasets), headless metric layers (dbt Semantic Layer, Cube, MetricFlow; verify current products), or governed SQL views. Choose according to which tools consume it: a tool-independent layer avoids duplicate definitions across tools.
+
+Metric types: **simple** (sum of net_amount), **ratio** (scrap / total, always sum numerator and denominator first), **derived** (gross margin = net sales - cost), **cumulative** (running total), **conversion** (funnel step ratios).
+
+Documented definition card: name, definition in business words, formula, grain, filters, owner, source, known caveats, version history. Example caveat: returns posted in a later month reduce net sales in that month, not the original.
+
+Version metric definitions in Git and announce changes; when a definition changes, show the old and new values side by side for a period.
+
+## 3. Worked Example
+
+Meghna's ""Net sales (BDT)"" is defined: invoiced line amount after discounts, excluding VAT, converted at the transaction-date rate, including returns as negatives, excluding cancelled orders.
+
+Definition as a governed SQL view (PostgreSQL-style syntax; the logic is portable):
+
+```sql
+create view semantic.net_sales as
+select d.month, p.category, r.division,
+       sum(f.net_amount_bdt) as net_sales_bdt,
+       sum(f.qty)            as qty
+from mart.fact_sales f
+join mart.dim_date d using (date_key)
+join mart.dim_product p using (product_key)
+join mart.dim_region r using (region_key)
+where f.order_state <> 'cancel'
+group by 1,2,3;
+```
+
+Ratio metric: average selling price = sum(net_amount_bdt) / sum(qty), never the average of line prices. Numeric check: two lines, 100 units at 80 and 10 units at 500. Sum of amounts 8,000 + 5,000 = 13,000; units 110; ASP = 13,000/110 = 118.18. The naive average of line prices (80 + 500)/2 = 290 is wrong, because it ignores volume weighting. A time-comparison metric follows the same rule: daily totals of 21,800 and 27,000 give +23.9 percent ((27,000-21,800)/21,800 = 0.2385), computed from totals, not from averaged ratios.
+
+## 4. Pitfalls
+
+- **Ratios averaged across rows.** Sum parts then divide.
+- **Hidden filters** in dashboards that change numbers. Put them in the definition.
+- **Metric changes without notice.** Version and announce.
+- **Semantic layer per tool.** Duplicates logic; prefer one source.
+- **Overloading the layer with every measure.** Curate.
+
+## 5. Try It
+
+1. Write a definition card for ""Active distributor"".
+2. Compute ASP for 250 units at 90 and 50 units at 300.
+
+<details><summary>Answer</summary>
+Amount = 22,500 + 15,000 = 37,500; units = 300; ASP = 125. The simple average of prices would be 195, which is wrong.
+</details>
+
+## 6. Recall
+
+Q: What does a semantic layer provide?
+A: Shared definitions of entities, dimensions and metrics so all tools give consistent numbers.
+
+Q: How should a ratio metric be aggregated?
+A: Sum the numerator and denominator separately, then divide.
+
+Q: What goes on a metric definition card?
+A: Name, business definition, formula, grain, filters, owner, source, caveats and version."
+3,TOPIC,"Security, row-level access and privacy",Giving each user only what they should see,MUST,FALSE,"# Security, row-level access and privacy
+
+## 1. In Simple Words
+
+**Analogy: a hotel key card.** The same card system opens the guest's own room, the gym and the lift, but not other rooms. Row-level security gives each user a key that opens only their rows.
+
+## 2. How It Works
+
+Layers of control:
+
+| Layer | Mechanism |
+|---|---|
+| Authentication | Single sign-on, MFA, service accounts for pipelines |
+| Authorisation | Roles (analyst, regional manager, finance), least privilege |
+| Row-level security (RLS) | Rows filtered by user attributes (region) |
+| Column-level security and masking | Hide or mask phone, salary, cost price |
+| Encryption | In transit (TLS) and at rest |
+| Audit | Who queried what |
+
+PostgreSQL RLS (not executed here):
+
+```sql
+alter table mart.fact_sales enable row level security;
+create policy region_policy on mart.fact_sales
+  using (region_key in (select region_key from security.user_region
+                        where username = current_user));
+```
+
+Role design: grant to roles, not users; keep a mapping table from users to regions maintained from HR or IAM. Remember that the table owner and superusers bypass RLS unless forced (`force row level security`), and BI tools that connect with one service account defeat per-user RLS; use the tool's own RLS feature or pass user identity.
+
+**Privacy:** classify columns (public, internal, confidential, personal). Techniques: masking (show last 3 digits of phone), hashing or tokenising identifiers, aggregation thresholds (hide groups under 5 customers), pseudonymised data for analysts. Check obligations under applicable Bangladeshi data protection rules and sector requirements (verify current law and regulator guidance; status and scope change).
+
+Cost price and margin are commercially sensitive: restrict columns to finance and management.
+
+## 3. Worked Example
+
+Roles at Meghna: `sales_head_dhaka`, `sales_head_ctg`, `finance`, `analyst`. Mapping table `security.user_region(username, region_key)`:
+
+| username | region_key |
+|---|---|
+| rahim | 1 (Dhaka) |
+| nusrat | 2 (Chattogram) |
+
+With the RLS policy, rahim runs the same dashboard query as nusrat and sees only Dhaka rows. Using the five sample facts from the star schema topic, `select sum(net_amount) from fact_sales` returns the Dhaka total for rahim and the Chattogram total for nusrat. Dhaka rows are 8,000 + 10,000 + 5,000 + 7,200 = 30,200 and Chattogram has 4,800; together 35,000, equal to the unrestricted total, so the rule partitions the data without loss. Test plan: log in as each test user, run the same query, verify totals sum to the whole; attempt to read other regions; verify finance sees all but cost price hidden for sales roles.
+
+## 4. Pitfalls
+
+- **Shared service account in BI.** RLS is bypassed. Pass identity.
+- **Security only in the dashboard.** Users with direct SQL access bypass it. Enforce in the database or semantic layer.
+- **Hard-coded user lists.** Use mapping tables.
+- **Masking in the report but not the extract.** Apply consistently.
+- **No audit.** Log access to sensitive datasets.
+
+## 5. Try It
+
+1. Write the policy for a plant manager seeing only their plant.
+2. List which columns in your marts are personal data.
+
+<details><summary>Answer</summary>
+Policy mirrors the region one with plant_key and a user_plant mapping. Typical personal columns: customer name, phone, address, national ID, email.
+</details>
+
+## 6. Recall
+
+Q: What is row-level security?
+A: A rule that filters which rows each user can see, based on their identity or attributes.
+
+Q: Why does a shared service account defeat RLS?
+A: Because the database sees one identity for all users, so per-user filters cannot apply.
+
+Q: Name two privacy techniques for analytics data.
+A: Masking and pseudonymisation (also aggregation thresholds)."
+3,TOPIC,"Performance, caching and refresh strategy",Making reports fast and honest about freshness,SHOULD,FALSE,"# Performance, caching and refresh strategy
+
+## 1. In Simple Words
+
+**Analogy: a bakery with a morning batch and a warm tray.** Most bread is baked early and sold all day (precomputed). A few items are baked to order (live queries). The sign on the counter tells customers when the batch was baked (freshness label).
+
+## 2. How It Works
+
+Levers, from cheapest to costliest:
+
+| Lever | Effect |
+|---|---|
+| Model for the question | Right grain and star schema |
+| Aggregate tables | Pre-sum to day-region-SKU for dashboards |
+| Indexes and partitions | Faster scans (PostgreSQL) |
+| Extract or import mode in the BI tool | In-memory copy, fast but stale |
+| Query cache | Same query within a window returns cached result |
+| Incremental refresh | Refresh only recent partitions |
+| DirectQuery or live connection | Always fresh, depends on database speed |
+
+Freshness tiers: batch (daily), micro-batch (15 minutes), live. Choose per report; state ""data as of"" on each report.
+
+Design for load: dashboards open at 09:00 by many users create a spike, so schedule refresh before then, cache the first load, and avoid per-user heavy queries (limit visuals per page, avoid unbounded filters).
+
+**Capacity thinking:** concurrent users x queries per page load x query cost. For example 60 users loading a 10-visual page produce 600 queries; if each takes 0.5 seconds on a single connection pool of 10, total work 300 seconds / 10 = 30 seconds of wall time for the surge, which is too slow, so cache or aggregate.
+
+Monitor: slowest queries, p95 page load, refresh duration, failed refreshes.
+
+## 3. Worked Example
+
+Dashboard ""Daily Sales"" queries `fact_sales` (36 million rows). Direct query: 6 seconds per visual, 8 visuals, loaded in parallel across 4 connections: 8 x 6 / 4 = 12 seconds.
+
+Add an aggregate table `agg_sales_daily` (date, region, category): 1,095 days x 12 regions x 5 categories = 65,700 rows. Visuals now take 0.1 seconds: 8 x 0.1 / 4 = 0.2 seconds. Speed-up = 12 / 0.2 = 60 times. Freshness trade-off: aggregate is rebuilt at 06:00 and incrementally every hour for the current day (reprocess only today's partition), and the dashboard shows ""Data as of 14:00"". Aggregate build query for one day (PostgreSQL style):
+
+```sql
+delete from mart.agg_sales_daily where sale_date = current_date;
+insert into mart.agg_sales_daily
+select f.sale_date, r.region_key, p.category, sum(f.net_amount_bdt), sum(f.qty)
+from mart.fact_sales f join mart.dim_product p using (product_key)
+join mart.dim_region r using (region_key)
+where f.sale_date = current_date group by 1,2,3;
+```
+
+Reconciliation test: sum over the aggregate for any day must equal the sum over the fact for that day.
+
+## 4. Pitfalls
+
+- **Aggregates drifting from facts.** Reconcile automatically.
+- **Too many aggregates** to maintain. Build for real queries.
+- **Hidden staleness.** Always label freshness.
+- **Huge dashboards.** Split pages and limit visuals.
+- **Tuning the BI tool when the model is wrong.** Fix the model first.
+
+## 5. Try It
+
+1. Estimate rows for an aggregate by month, region and category with 36 months, 12 regions, 5 categories.
+2. Compute surge wall time for 100 queries at 0.4 seconds on 5 connections.
+
+<details><summary>Answer</summary>
+36 x 12 x 5 = 2,160 rows. Surge: 100 x 0.4 / 5 = 8 seconds.
+</details>
+
+## 6. Recall
+
+Q: Why show ""data as of"" on reports?
+A: So users know how fresh the numbers are and do not assume real time.
+
+Q: What is the cheapest performance lever?
+A: Modelling the data at the right grain, before adding hardware or caching.
+
+Q: How do you protect aggregates from drifting?
+A: Reconcile aggregate totals with the fact table in automated tests."
+1,MODULE,Phase 7 — Capstone: Meghna Foods Analytics Platform,"Build, operate and review the platform end to end",,,"# Phase 7: Capstone, the Meghna Foods Analytics Platform
+
+Now combine the parts. You will build a small but complete pipeline (raw, clean, mart, report) with quality gates and a reconciliation, design the production operating model (schedule, SLAs, incidents, security), and finish with an architecture review that sets a 12-month roadmap. The code in the first topic was executed with Python and SQLite; production syntax differs only in the points noted.
+
+```mermaid
+flowchart LR
+    A[""Mini pipeline with gates""] --> B[""Operating model and SLAs""]
+    B --> C[""Architecture review and roadmap""]
+```"
+2,MODULE,Putting it together,"A runnable pipeline, operations design and the review",MUST,,"# Putting it together
+
+Three topics, in order: build and test an end-to-end pipeline, design how it runs in production, and review the architecture against requirements, risks and cost."
+3,TOPIC,Capstone: an end-to-end mini pipeline,"Raw to clean to mart with quarantine, gates and reconciliation",MUST,FALSE,"# Capstone: an end-to-end mini pipeline
+
+## 1. In Simple Words
+
+**Analogy: a juice factory in miniature.** Fruit arrives (raw), bad fruit is set aside (quarantine), good fruit is washed and sorted (clean), then bottled with labels (mart), and a final check counts bottles against fruit weighed in (reconciliation).
+
+## 2. How It Works
+
+The pipeline stages:
+
+1. **Raw:** everything as text with batch id.
+2. **Clean:** cast types, drop exact duplicates, quarantine rows that fail rules (missing quantity), keep the reason.
+3. **Mart:** join to the product dimension, compute `net_bdt = qty x price x fx_rate`.
+4. **Gates:** no duplicate keys, no orphan facts, and totals reconcile with the clean layer.
+5. **Report:** daily net sales by category.
+
+In production each stage is a model or task orchestrated as a DAG (see the orchestration topic); here they are plain statements so you can run them.
+
+```mermaid
+flowchart LR
+    R[""raw_sale_line""] --> C[""clean_sale_line""]
+    R --> Q[""quarantine""]
+    C --> F[""fact_sales""]
+    P[""dim_product""] --> F
+    F --> G[""Gates""]
+    G --> REP[""Daily report""]
+```
+
+## 3. Worked Example
+
+Input: five raw rows, including one exact duplicate (line 3 twice), one USD line (JUICE, 50 units at USD 1.20, rate 110) and one row with empty quantity (line 4).
+
+```python
+import sqlite3
+db = sqlite3.connect("":memory:"")
+db.executescript(""""""
+create table raw_sale_line(id text, order_id text, sku text, qty text, price text, ccy text, fx text, sold_at text, _batch text);
+insert into raw_sale_line values
+ ('1','O1','MILK1L','100','80','BDT','1','2027-03-01','b1'),
+ ('2','O1','GHEE500','10','500','BDT','1','2027-03-01','b1'),
+ ('3','O2','JUICE','50','1.2','USD','110','2027-03-02','b1'),
+ ('3','O2','JUICE','50','1.2','USD','110','2027-03-02','b1'),
+ ('4','O3','MILK1L','','80','BDT','1','2027-03-02','b1');
+create table dim_product(product_key integer primary key, sku text unique, category text);
+insert into dim_product values (1,'MILK1L','Dairy'),(2,'GHEE500','Dairy'),(3,'JUICE','Beverage');
+create table clean_sale_line as
+ select distinct cast(id as int) line_id, order_id, sku, cast(qty as int) qty, cast(price as real) price,
+        ccy, cast(fx as real) fx, sold_at from raw_sale_line where qty <> '';
+create table quarantine as select *, 'missing qty' reason from raw_sale_line where qty = '';
+create table fact_sales as
+ select c.line_id, c.sold_at sale_date, p.product_key, c.qty, round(c.qty*c.price*c.fx,2) net_bdt
+ from clean_sale_line c join dim_product p using(sku);
+"""""")
+```
+
+Observed output of the checks:
+
+```
+raw rows      : 5
+clean rows    : 3
+quarantined   : 1
+fact rows     : 3
+dup keys      : 0
+orphan facts  : 0
+total net BDT : 19600.0
+('2027-03-01', 'Dairy', 13000.0)
+('2027-03-02', 'Beverage', 6600.0)
+```
+
+Reconcile: raw rows 5 = clean 3 + quarantined 1 + removed duplicates 1. Values: 100 x 80 = 8,000; 10 x 500 = 5,000; 50 x 1.2 x 110 = 6,600. Sum = 19,600 and Dairy day one = 13,000. The conservation rule `raw = clean + quarantined + duplicates` is a powerful generic gate.
+
+To go to production: replace SQLite with PostgreSQL schemas (`raw`, `clean`, `mart`), add the `_loaded_at` metadata, run it from the orchestrator with the logical date, publish only if gates pass, and alert if quarantined rows exceed 1 percent of the batch.
+
+## 4. Pitfalls
+
+- **Silent drops.** Count every row in and out.
+- **Casting failures killing the whole batch.** Quarantine bad rows.
+- **Float arithmetic for money.** Use numeric/decimal in production (SQLite here uses real for brevity).
+- **Duplicate detection only on exact copies.** Real duplicates may differ in a timestamp; define the key.
+- **Gates that only log.** Make failure block publishing.
+
+## 5. Try It
+
+1. Add a rule that rejects negative prices and check the conservation equation.
+2. Add a currency check: non-BDT rows must have fx greater than 1.
+
+<details><summary>Answer</summary>
+Add `and cast(price as real) >= 0` to the clean filter and send the others to quarantine with reason 'negative price'; the conservation equation then includes the new quarantine rows. For the currency rule, a violation count above zero should block publishing.
+</details>
+
+## 6. Recall
+
+Q: What is the conservation check in a pipeline?
+A: Rows in must equal rows out plus quarantined plus removed duplicates, so nothing disappears silently.
+
+Q: Why use numeric/decimal for money in production?
+A: Floating point can introduce rounding errors; decimal types are exact.
+
+Q: What should block publishing?
+A: Failed gates such as duplicate keys, orphan facts and reconciliation mismatches."
+3,TOPIC,Capstone: operating the platform,"Schedules, SLAs, security, backups and incident drills",MUST,FALSE,"# Capstone: operating the platform
+
+## 1. In Simple Words
+
+**Analogy: running a train service, not just building the track.** Timetables, maintenance, a plan for breakdowns and clear announcements keep passengers trusting the trains. The platform needs the same.
+
+## 2. How It Works
+
+Operating model components:
+
+| Area | Decisions |
+|---|---|
+| Schedule | Nightly DAG at 02:00, micro-batch stock every 15 minutes, monthly close process |
+| SLAs | Sales mart ready by 06:00 on 98 percent of days; stock mart under 30 minutes old in working hours |
+| Ownership | Source owners (contracts), data engineers (pipelines), analytics engineers (marts), report owners |
+| On-call | Rota for pipeline failures, escalation path, runbooks |
+| Security | Roles, RLS, masking, secrets in a vault, access reviews each quarter |
+| Backup and recovery | Warehouse backups, tested restores, recovery time and point objectives, rebuild from raw as a second path |
+| Change control | Git, pull requests, CI that builds changed models, release notes for metric changes |
+| Cost | Monthly review of storage and compute, budgets |
+| Documentation | Catalogue, lineage, metric cards, runbooks |
+
+Recovery thinking: because bronze is immutable and silver and gold are rebuilt from it, a corrupted mart is recoverable by rerunning transformations for the affected range; the recovery objective is then bounded by rebuild time, not backup age.
+
+**Drills:** quarterly, simulate a source schema change, a failed load and a restore, and time the response.
+
+Link to governance: the BI platform is a controlled system for audit (access, change, backup, retention). If your company runs a GRC programme, plug these controls into it.
+
+## 3. Worked Example
+
+Capacity and recovery numbers for Meghna:
+
+- Rebuild time: full silver and gold rebuild from raw takes 55 minutes for 3 years of data; a one-month backfill takes 4 minutes.
+- Recovery objective: reports restored within 4 hours (RTO), up to 24 hours of data lag acceptable (RPO) because bronze can be reloaded from sources.
+- Warehouse backup: nightly base backup plus WAL archiving to a second location; a restore test last quarter took 1 hour 40 minutes to recover a 250 GB database (a figure to measure for yourself), well within the 4-hour RTO.
+
+Incident drill: ERP renames `price_unit` to `unit_price`. Detection by the schema check at 02:10 (extract fails with an explicit message), alert to on-call, mitigation: update staging model alias (15 minutes), rerun from step 2; mart ready 03:30 against a 06:00 SLA. Time budget: detection 10 minutes + fix 15 + rerun 55 = 80 minutes; 02:10 + 80 minutes = 03:30, matching the plan. Post-incident action: add the field to the contract's change-notice list and a CI test that compares extract schemas to the contract.
+
+```mermaid
+timeline
+    title SLA incident drill
+    02:00 : DAG starts
+    02:10 : Schema check fails and alert sent
+    02:25 : Staging alias fixed
+    03:30 : Marts rebuilt and gates pass
+    06:00 : SLA deadline met with margin
+```
+
+## 4. Pitfalls
+
+- **Untested restores.** Test and time them.
+- **No rota.** Failures wait until morning complaints.
+- **Single person knowledge.** Document and rotate.
+- **Metric changes without release notes.** Announce.
+- **Only technical SLAs.** Include freshness from the user's view.
+
+## 5. Try It
+
+1. Draft an SLA table for three marts with owners.
+2. Compute the time budget if detection takes 20 minutes, fix 30 and rebuild 70.
+
+<details><summary>Answer</summary>
+Total = 20 + 30 + 70 = 120 minutes. Starting from 02:00 plus the failure time, check that completion precedes the 06:00 deadline; if not, shorten detection or rebuild with partial reruns.
+</details>
+
+## 6. Recall
+
+Q: Why can raw retention improve recovery?
+A: Silver and gold can be rebuilt from raw, so recovery is bounded by rebuild time rather than backup age.
+
+Q: What is a data incident drill?
+A: A rehearsal of a failure scenario to test detection, response and recovery time.
+
+Q: What should a platform SLA measure?
+A: Data readiness and freshness from the consumer's point of view."
+3,TOPIC,Capstone: architecture review and 12-month roadmap,"Risks, decisions, cost and a sequenced plan",MUST,FALSE,"# Capstone: architecture review and 12-month roadmap
+
+## 1. In Simple Words
+
+**Analogy: a building inspection before extending the house.** You check the foundations, wiring and plumbing against what you plan to add, list repairs by urgency, and schedule builders. An architecture review does the same for the platform.
+
+## 2. How It Works
+
+Review checklist:
+
+| Area | Questions |
+|---|---|
+| Requirements | Do marts answer the top 20 business questions? Who uses them? |
+| Data quality | Pass rate of tests, reconciliation to ERP, open incidents |
+| Reliability | SLA attainment, MTTR, restore tested |
+| Performance | p95 dashboard load, longest pipeline step |
+| Security and privacy | RLS tested, PII classified, access reviews done |
+| Cost | Monthly cost per user and per GB, trend |
+| Maintainability | Test coverage, docs, bus factor |
+| Scalability | Headroom versus growth forecast |
+| Fit | Is the technology proportionate (see the platform decision record)? |
+
+Prioritise improvements with a simple value-over-effort score and a risk override. Sequence respecting dependencies (contracts and tests before more sources; semantic layer before self-service).
+
+**Roadmap themes:** (1) trust (tests, reconciliation, lineage), (2) coverage (new sources and marts), (3) self-service and semantic layer, (4) performance and cost, (5) advanced (CDC, streaming, lakehouse if justified, ML features).
+
+Communicate to stakeholders: a one-page status with SLA attainment, adoption, top risks and the next quarter's commitments. Keep a decision log.
+
+```mermaid
+gantt
+    title Meghna analytics roadmap
+    dateFormat  YYYY-MM-DD
+    axisFormat  %b
+    section Trust
+    Tests and reconciliation      :a1, 2027-04-01, 60d
+    Lineage and catalogue         :a2, after a1, 60d
+    section Coverage
+    Production and WMS marts      :b1, 2027-05-01, 90d
+    section Self-service
+    Semantic layer v1             :c1, 2027-07-01, 75d
+    section Scale
+    CDC for stock moves           :d1, 2027-09-15, 60d
+    Cost and performance review   :d2, 2027-12-01, 30d
+```
+
+## 3. Worked Example
+
+Scoring candidate initiatives (value 1 to 5, effort 1 to 5, score = value / effort):
+
+| Initiative | Value | Effort | Score |
+|---|---|---|---|
+| Tests and reconciliation on sales | 5 | 2 | 2.5 |
+| Semantic layer v1 | 5 | 3 | 1.7 |
+| Production and WMS marts | 4 | 4 | 1.0 |
+| CDC for stock moves | 3 | 3 | 1.0 |
+| Streaming scrap alerts | 2 | 5 | 0.4 |
+| Lakehouse migration | 2 | 5 | 0.4 |
+
+Ranking: tests (2.5), semantic layer (1.7), marts and CDC (1.0 each), then streaming and lakehouse (0.4). Adjustment: trust work comes first regardless, and the lakehouse is deferred with the review trigger recorded (facts above 500 million rows or a need for multi-engine access). Benefit check for tests: if wrong figures cost the business two decision errors a year at an estimated BDT 1.5 million each, the avoidable exposure is BDT 3 million a year, against an effort of two engineer-months (a team estimate). The checks run daily and make the trade-off clearly positive; document the assumption and revisit.
+
+Final deliverables of the plan: contracts, models, tests, orchestrated DAG, semantic layer, access model, runbooks, ADRs, roadmap. You can now defend each design choice with numbers.
+
+## 4. Pitfalls
+
+- **Roadmap of technologies, not outcomes.** Tie each item to a business question or risk.
+- **Skipping trust work for new features.** Bad numbers destroy adoption.
+- **Scoring as truth.** Use it to start the discussion.
+- **No decision log.** Future teams repeat debates.
+- **No success measures.** Define adoption and SLA targets.
+
+## 5. Try It
+
+1. Score five of your own initiatives and rank them.
+2. Write three success measures for the platform.
+
+<details><summary>Answer</summary>
+Examples: monthly active report users, SLA attainment above 98 percent, percentage of Tier 1 metrics with tests and an owner.
+</details>
+
+## 6. Recall
+
+Q: What should come first on a data platform roadmap?
+A: Trust work (tests, reconciliation, lineage), because adoption depends on correct numbers.
+
+Q: What is a decision log for?
+A: Recording why choices were made so they are not relitigated and can be revisited with triggers.
+
+Q: How can you prioritise initiatives simply?
+A: Score value over effort, then adjust for dependencies and risk."

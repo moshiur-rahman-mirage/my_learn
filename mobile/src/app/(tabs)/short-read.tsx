@@ -27,10 +27,12 @@ export default function ShortReadScreen() {
   const refreshPicks = useShortReadPicks((s) => s.refreshPicks)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [page, setPage] = useState(0)
+  // the page dot belongs to one kind of list; switching kind starts again at 0 (no effect needed)
+  const [pageAt, setPageAt] = useState({ kind, page: 0 })
+  const page = pageAt.kind === kind ? pageAt.page : 0
+  const setPage = (n: number) => setPageAt({ kind, page: n })
 
   useEffect(() => {
-    setPage(0)
     ensurePicks(db, kind).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [db, ensurePicks, kind])
 

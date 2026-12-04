@@ -4,6 +4,10 @@ import { openAppDb } from './expoDb'
 import type { Db } from './types'
 
 const DbContext = createContext<Db | null>(null)
+const ReloadContext = createContext<() => void>(() => {})
+
+/** Re-opens the database (after a restore) and re-renders every screen from scratch. */
+export const useReloadDb = () => useContext(ReloadContext)
 
 /** Opens and migrates the database before any screen renders. */
 export function DbProvider({ children }: { children: ReactNode }) {
@@ -45,7 +49,11 @@ export function DbProvider({ children }: { children: ReactNode }) {
       </View>
     )
   }
-  return <DbContext.Provider value={db}>{children}</DbContext.Provider>
+  return (
+    <ReloadContext.Provider value={() => { setDb(null); setAttempt((a) => a + 1) }}>
+      <DbContext.Provider value={db}>{children}</DbContext.Provider>
+    </ReloadContext.Provider>
+  )
 }
 
 export function useDb(): Db {
