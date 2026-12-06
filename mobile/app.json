@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Learning Tracker",
+    "name": "Tomo",
     "slug": "learning-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,12 +12,13 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundColor": "#1C8EFC"
+        "backgroundColor": "#070605"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.mylearn.tracker"
     },
     "plugins": [
+      "./plugins/withReleaseSigning",
       "expo-router",
       [
         "expo-sqlite",
@@ -36,7 +37,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Learning Tracker to use the camera to scan the pairing code shown on your computer.",
+          "cameraPermission": "Allow Tomo to use the camera to scan the pairing code shown on your computer.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -64,7 +65,31 @@
           "color": "#167C69",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": true
+        }
+      ],
+      [
+        "expo-share-intent",
+        {
+          "disableIOS": true,
+          "androidIntentFilters": [
+            "text/*"
+          ]
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Tomo to use Face ID to unlock the app."
+        }
+      ],
+      "expo-secure-store"
     ],
     "scheme": "learningtracker",
     "experiments": {

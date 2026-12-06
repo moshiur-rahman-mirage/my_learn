@@ -5,6 +5,7 @@ import { File } from 'expo-file-system'
 import { WebView as RNWebView } from 'react-native-webview'
 import type { AndroidWebViewProps, WebViewMessageEvent } from 'react-native-webview/lib/WebViewTypes'
 import type { NoteFormat } from '@/domain/types'
+import type { HlMark } from '@/domain/highlights'
 import { usePrefs } from '@/state/prefs'
 
 /**
@@ -15,6 +16,15 @@ import { usePrefs } from '@/state/prefs'
 export interface NoteViewHandle {
   /** Converts rich-text HTML to Markdown with the desktop's converter. */
   toMarkdown: (html: string) => Promise<string>
+  /** Drops the text selection in the page. */
+  clearSelection: () => void
+}
+
+/** Text the reader selected in the page, with a little text around it so it can be found again. */
+export interface PageSelection {
+  text: string
+  before: string
+  after: string
 }
 
 /** What we call on the WebView instance. */
@@ -62,7 +72,7 @@ function loadMermaid(): Promise<string> {
 }
 
 export function NoteView({
-  content, format, names, onWikiLink, ref, minHeight = 40, mode = 'embedded', onProgress, onTap,
+  content, format, names, onWikiLink, ref, minHeight = 40, mode = 'embedded', onProgress, onTap, highlights, onSelection, onHighlightTap,
 }: {
   content: string
   format: NoteFormat
@@ -77,6 +87,12 @@ export function NoteView({
   onProgress?: (fraction: number) => void
   /** a tap on the text (not on a link) */
   onTap?: () => void
+  /** highlights to draw over the text (page mode) */
+  highlights?: HlMark[]
+  /** text selected in the page (null: nothing selected any more) */
+  onSelection?: (selection: PageSelection | null) => void
+  /** a tap on a highlight */
+  onHighlightTap?: (id: string) => void
 }) {
   const dark = useColorScheme() === 'dark'
   const font = usePrefs((s) => s.readingFont)
@@ -91,7 +107,7 @@ export function NoteView({
 
   useEffect(() => {
     let alive = true
-    loadViewer().then((u) => alive && setUri(u))
+    loadViewer().then((u) => alive && setUri(u)).catch(() => undefined)
     return () => {
       alive = false
     }
@@ -117,7 +133,14 @@ export function NoteView({
     web.current?.injectJavaScript(`window.renderNote(${payload}); true;`)
   }, [ready, content, format, dark, namesKey, mode, font, textScale, lineHeight, readingTheme])
 
+  // highlights are painted after every (re)render of the note, so send them whenever either changes
+  const marksKey = JSON.stringify(highlights ?? [])
+  useEffect(() => {
+    if (ready) web.current?.injectJavaScript(`window.setHighlights(${marksKey}); true;`)
+  }, [ready, marksKey, content, format, dark, font, textScale, lineHeight, readingTheme])
+
   useImperativeHandle(ref, () => ({
+    clearSelection: () => web.current?.injectJavaScript('window.clearSelection(); true;'),
     toMarkdown: (html: string) =>
       new Promise<string>((resolve, reject) => {
         if (!web.current) {
@@ -131,7 +154,7 @@ export function NoteView({
   }), [])
 
   const onMessage = (e: WebViewMessageEvent) => {
-    let msg: { type: string; value?: unknown; target?: string; href?: string }
+    let msg: { type: string; value?: unknown; target?: string; href?: string; text?: unknown; before?: unknown; after?: unknown; id?: unknown }
     try {
       msg = JSON.parse(e.nativeEvent.data)
     } catch {
@@ -145,6 +168,11 @@ export function NoteView({
     else if (msg.type === 'height' && typeof msg.value === 'number') setHeight(Math.max(minHeight, msg.value))
     else if (msg.type === 'progress' && typeof msg.value === 'number') onProgress?.(msg.value)
     else if (msg.type === 'tap') onTap?.()
+    else if (msg.type === 'selection') {
+      const text = typeof msg.text === 'string' ? msg.text.slice(0, 2000) : ''
+      onSelection?.(text.trim() ? { text, before: typeof msg.before === 'string' ? msg.before.slice(-40) : '', after: typeof msg.after === 'string' ? msg.after.slice(0, 40) : '' } : null)
+    }
+    else if (msg.type === 'highlight' && typeof msg.id === 'string') onHighlightTap?.(msg.id.slice(0, 40))
     else if (msg.type === 'wiki' && msg.target) onWikiLink?.(msg.target)
     else if (msg.type === 'link' && msg.href && /^https?:|^mailto:/i.test(msg.href)) void Linking.openURL(msg.href)
     else if (msg.type === 'markdown' && typeof msg.value === 'string') {

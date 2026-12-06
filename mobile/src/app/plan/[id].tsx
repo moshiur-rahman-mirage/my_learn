@@ -320,7 +320,7 @@ const TocRow = memo(function TocRow({ node, depth, chapter, expanded, onToggle, 
           {String(chapter).padStart(2, '0')}
         </Text>
         <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ ...type.bookTitle, color: c.text }} numberOfLines={2}>{node.name}</Text>
+          <Text style={{ ...type.bookTitle, color: done ? c.faint : c.text, opacity: done ? 0.55 : 1, textDecorationLine: done ? 'line-through' : 'none', textDecorationColor: c.text }} numberOfLines={2}>{node.name}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <View style={{ flex: 1, maxWidth: 140, height: 3, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
               <View style={{ width: `${node.progress.percent ?? 0}%`, height: '100%', backgroundColor: c.primary }} />
@@ -363,7 +363,7 @@ const TocRow = memo(function TocRow({ node, depth, chapter, expanded, onToggle, 
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' }}>
           <Text style={{
-            color: done && node.checkable ? c.muted : c.text, fontSize: 15, lineHeight: 21,
+            color: done ? c.faint : c.text, opacity: done ? 0.55 : 1, textDecorationLine: done ? 'line-through' : 'none', textDecorationColor: c.text, fontSize: 15, lineHeight: 21,
             fontWeight: node.type === 'MODULE' ? '700' : '400', flexShrink: 1,
           }}>
             {node.name}

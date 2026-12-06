@@ -1,4 +1,4 @@
-import type { Badge, Level } from './gamification'
+import { ORIGINAL_BADGE_IDS, TIER_LABEL, TIER_LINE, type Badge, type BadgeTier, type Level } from './gamification'
 
 /**
  * Celebrations: what changed since the app last looked. The app keeps a small snapshot (level,
@@ -8,6 +8,8 @@ import type { Badge, Level } from './gamification'
 export interface CelebrationSnapshot {
   level: number
   badges: string[]
+  /** every badge id that existed when this was saved; a badge added later is recorded silently, not announced */
+  known?: string[]
   /** yyyy-MM-dd of the last day the daily goal was announced */
   goalDay: string | null
 }
@@ -17,6 +19,8 @@ export interface Celebration {
   title: string
   message: string
   icon: string
+  /** for a badge: how hard it was; harder ones are shown bigger and for longer */
+  tier?: BadgeTier
 }
 
 /** At most this many toasts from one change (a big sync can earn a lot at once). */
@@ -26,6 +30,7 @@ export function snapshotOf(level: Level, badges: Badge[], goalReached: boolean, 
   return {
     level: level.level,
     badges: badges.filter((b) => b.earned).map((b) => b.id),
+    known: badges.map((b) => b.id),
     goalDay: goalReached ? day : previous?.goalDay ?? null,
   }
 }
@@ -47,8 +52,11 @@ export function celebrationsBetween(
     out.push({ kind: 'level', title: `Level ${next.level}: ${level.title}`, message: `You levelled up. ${level.span - level.into} XP to level ${next.level + 1}.`, icon: 'arrow-up-circle' })
   }
   const had = new Set(previous.badges)
-  for (const b of badges) {
-    if (b.earned && !had.has(b.id)) out.push({ kind: 'badge', title: `Badge earned: ${b.title}`, message: b.description, icon: b.icon })
+  // snapshots from before `known` existed only knew the original badges
+  const known = new Set(previous.known ?? ORIGINAL_BADGE_IDS)
+  const rank: Record<BadgeTier, number> = { platinum: 0, gold: 1, silver: 2, bronze: 3 }
+  for (const b of [...badges].sort((x, y) => rank[x.tier] - rank[y.tier])) {
+    if (b.earned && !had.has(b.id) && known.has(b.id)) out.push({ kind: 'badge', title: `${TIER_LABEL[b.tier]} badge: ${b.title}`, message: `${b.description}. ${TIER_LINE[b.tier]}`, icon: b.icon, tier: b.tier })
   }
   if (next.goalDay !== null && next.goalDay !== previous.goalDay) {
     out.push({

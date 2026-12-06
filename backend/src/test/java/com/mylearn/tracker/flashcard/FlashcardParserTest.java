@@ -55,4 +55,25 @@ class FlashcardParserTest {
         assertThat(cards).hasSize(1);
         assertThat(FlashcardParser.key("What  is X?")).isEqualTo(FlashcardParser.key("what is x?"));
     }
+
+    @Test
+    void numberedMarkersQ1A1AreCardsToo() {
+        String md = """
+                Q1: First?
+                A1: One
+
+                - **Q2:** Second?
+                - **A2:** Two
+
+                Q10. not a marker
+
+                Q3: Third?
+                A3: Three
+                """;
+        List<Card> cards = FlashcardParser.parse(md, NoteFormat.MARKDOWN);
+        assertThat(cards).extracting(Card::question).containsExactly("First?", "Second?", "Third?");
+        assertThat(cards).extracting(Card::answer).containsExactly("One", "Two", "Three");
+        // the same card written as Q:/A: has the same identity, so schedules carry over
+        assertThat(FlashcardParser.parse("Q: First?\nA: One\n", NoteFormat.MARKDOWN).get(0).key()).isEqualTo(cards.get(0).key());
+    }
 }

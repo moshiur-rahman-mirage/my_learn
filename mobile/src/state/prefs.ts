@@ -9,6 +9,8 @@ export type ThemeMode = 'system' | 'light' | 'dark'
 export type ReadingFont = 'sans' | 'serif' | 'mono'
 export type ReadingTheme = 'auto' | 'paper' | 'sepia' | 'night'
 export type Accent = 'teal' | 'blue' | 'green' | 'amber' | 'violet'
+export type BookFlow = 'paginated' | 'scrolled'
+export type BookMargin = 'narrow' | 'normal' | 'wide'
 export type Design = 'classic' | 'aurora' | 'sage' | 'playful' | 'editorial'
 
 export interface Prefs {
@@ -27,6 +29,18 @@ export interface Prefs {
   dailyGoal: number
   /** read-aloud speed (1 = normal) */
   speechRate: number
+  /** read-aloud voice identifier ('' = the phone's default voice) */
+  speechVoice: string
+  /** books: turn pages, or scroll */
+  bookFlow: BookFlow
+  /** books: justified text */
+  bookJustify: 'off' | 'on'
+  /** books: side margins */
+  bookMargin: BookMargin
+  /** books: the small clock / battery / time-left line at the bottom */
+  bookInfoLine: 'off' | 'on'
+  /** PDFs: crop the white page margins */
+  bookCrop: 'off' | 'on'
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -39,6 +53,12 @@ export const DEFAULT_PREFS: Prefs = {
   readingTheme: 'auto',
   dailyGoal: 10,
   speechRate: 1,
+  speechVoice: '',
+  bookFlow: 'paginated',
+  bookJustify: 'off',
+  bookMargin: 'normal',
+  bookInfoLine: 'on',
+  bookCrop: 'off',
 }
 
 export const TEXT_SCALES = [0.85, 1, 1.15, 1.3, 1.5]
@@ -50,6 +70,7 @@ const KEY = 'pref_'
 
 export function parse(key: keyof Prefs, raw: string): Prefs[keyof Prefs] | undefined {
   const d = DEFAULT_PREFS[key]
+  if (key === 'speechVoice') return /^[\w .:@/+-]{0,160}$/.test(raw) ? raw : undefined
   if (typeof d === 'number') {
     const n = Number(raw)
     return Number.isFinite(n) && n > 0 ? n : undefined
@@ -60,6 +81,11 @@ export function parse(key: keyof Prefs, raw: string): Prefs[keyof Prefs] | undef
     design: ['classic', 'aurora', 'sage', 'playful', 'editorial'],
     readingFont: ['sans', 'serif', 'mono'],
     readingTheme: ['auto', 'paper', 'sepia', 'night'],
+    bookFlow: ['paginated', 'scrolled'],
+    bookJustify: ['off', 'on'],
+    bookMargin: ['narrow', 'normal', 'wide'],
+    bookInfoLine: ['off', 'on'],
+    bookCrop: ['off', 'on'],
   }
   return allowed[key]?.includes(raw) ? (raw as Prefs[keyof Prefs]) : undefined
 }

@@ -512,8 +512,11 @@ export interface Badge {
   title: string
   description: string
   icon: string
+  tier: 'bronze' | 'silver' | 'gold' | 'platinum'
   earned: boolean
   progress: number
+  value: number
+  target: number
 }
 
 export interface LearningStats {

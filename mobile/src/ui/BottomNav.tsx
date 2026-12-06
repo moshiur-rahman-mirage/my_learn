@@ -19,13 +19,15 @@ interface Tab {
 const TABS: Tab[] = [
   { path: '/', label: 'Home', on: 'home', off: 'home-outline' },
   { path: '/plans', label: 'Plans', on: 'library', off: 'library-outline' },
+  { path: '/books', label: 'Books', on: 'bookmarks', off: 'bookmarks-outline' },
+  { path: '/saved', label: 'Saved', on: 'newspaper', off: 'newspaper-outline' },
   { path: '/short-read', label: 'Short Read', on: 'book', off: 'book-outline' },
   { path: '/cards', label: 'Cards', on: 'albums', off: 'albums-outline' },
   { path: '/profile', label: 'Profile', on: 'person-circle', off: 'person-circle-outline' },
 ]
 
 /** Screens that get the whole display: reading mode. */
-const hiddenOn = (pathname: string) => pathname.startsWith('/read/')
+const hiddenOn = (pathname: string) => pathname.startsWith('/read/') || pathname.startsWith('/book/')
 
 /**
  * The app's bottom navigation. It lives in the root layout, below every screen, so it stays put

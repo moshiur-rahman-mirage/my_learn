@@ -34,7 +34,7 @@ public class NoteIndexes {
      * {@code HtmlText.toPlainText} changes for the same note, so the next start re-derives all
      * notes with the new rules.
      */
-    static final int INDEX_VERSION = 1;
+    static final int INDEX_VERSION = 2;
 
     static final String FINGERPRINT_KEY = "note_index_fingerprint";
 

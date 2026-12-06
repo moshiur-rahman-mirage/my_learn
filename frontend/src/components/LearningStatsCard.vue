@@ -1,22 +1,53 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
+  Archive,
   Award,
   BookOpen,
   Brain,
+  CalendarCheck,
   CheckCheck,
+  CircleCheck,
+  Copy,
+  Crown,
+  Dumbbell,
+  Earth,
+  Eye,
+  FileText,
+  Flag,
   Flame,
   FlameKindling,
+  Flower,
   Footprints,
+  Gem,
   Glasses,
+  Globe,
+  GraduationCap,
+  Hourglass,
+  Infinity,
   Layers,
+  LayoutGrid,
+  Leaf,
   Library,
+  Lightbulb,
   Lock,
   Medal,
+  NotebookPen,
+  Palette,
+  PawPrint,
   Pencil,
+  Repeat,
   Rocket,
+  ScrollText,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Sun,
   Target,
+  Telescope,
+  TrendingUp,
   Trophy,
+  Zap,
 } from 'lucide-vue-next'
 import type { Component } from 'vue'
 import { useLearningStats } from '../composables/useLearningStats'
@@ -30,16 +61,58 @@ const ICONS: Record<string, Component> = {
   rocket: Rocket,
   medal: Medal,
   trophy: Trophy,
+  gem: Gem,
+  flag: Flag,
+  'trending-up': TrendingUp,
+  globe: Globe,
   flame: Flame,
   'flame-kindling': FlameKindling,
+  dumbbell: Dumbbell,
+  infinity: Infinity,
+  'calendar-check': CalendarCheck,
+  sun: Sun,
+  crown: Crown,
   pencil: Pencil,
   library: Library,
+  archive: Archive,
+  'notebook-pen': NotebookPen,
+  'file-text': FileText,
   'book-open': BookOpen,
   glasses: Glasses,
+  'scroll-text': ScrollText,
+  'graduation-cap': GraduationCap,
+  telescope: Telescope,
+  earth: Earth,
   layers: Layers,
+  sparkles: Sparkles,
+  eye: Eye,
+  copy: Copy,
+  'shield-check': ShieldCheck,
   brain: Brain,
+  hourglass: Hourglass,
+  'paw-print': PawPrint,
+  repeat: Repeat,
   award: Award,
+  'circle-check': CircleCheck,
+  target: Target,
+  zap: Zap,
+  lightbulb: Lightbulb,
+  star: Star,
+  flower: Flower,
+  leaf: Leaf,
+  'layout-grid': LayoutGrid,
+  palette: Palette,
 }
+
+const TIER_LABEL = { bronze: 'Bronze', silver: 'Silver', gold: 'Gold', platinum: 'Platinum' } as const
+const TIER_COLOR = { bronze: '#b4743c', silver: '#8e99a6', gold: '#d4a017', platinum: '#6f7fe0' } as const
+/** Badges grouped by how hard they are, hardest first. */
+const tiers = computed(() =>
+  (['platinum', 'gold', 'silver', 'bronze'] as const).map((tier) => {
+    const badges = stats.value?.badges.filter((b) => b.tier === tier) ?? []
+    return { tier, badges, earned: badges.filter((b) => b.earned).length }
+  }),
+)
 
 const editingGoal = ref(false)
 const goalInput = ref(goal.value)
@@ -68,7 +141,7 @@ const levelPct = computed(() => (stats.value ? Math.round((stats.value.level.int
             <div class="h-full bg-violet-600 transition-all" :style="{ width: `${levelPct}%` }" />
           </div>
           <p class="muted text-xs tabular-nums">
-            {{ stats.xp.toLocaleString() }} XP · {{ stats.level.nextAt - stats.xp }} XP to level {{ stats.level.level + 1 }} ·
+            {{ stats.xp.toLocaleString('en-US') }} XP · {{ stats.level.nextAt - stats.xp }} XP to level {{ stats.level.level + 1 }} ·
             {{ earned }}/{{ stats.badges.length }} badges
           </p>
         </div>
@@ -103,23 +176,38 @@ const levelPct = computed(() => (stats.value ? Math.round((stats.value.level.int
     <!-- badges -->
     <div>
       <h2 class="mb-2 text-sm font-semibold">Badges</h2>
-      <ul class="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        <li
-          v-for="b in stats.badges"
-          :key="b.id"
-          class="flex flex-col items-center gap-1 rounded-lg p-2 text-center"
-          :class="b.earned ? 'bg-violet-50 dark:bg-violet-950/40' : 'opacity-70'"
-          :title="`${b.title}: ${b.description}${b.earned ? '' : ` (${Math.round(b.progress * 100)}%)`}`"
-        >
-          <span class="flex size-9 items-center justify-center rounded-full" :class="b.earned ? 'bg-violet-600 text-white' : 'bg-slate-200 text-slate-400 dark:bg-slate-800'">
-            <component :is="b.earned ? (ICONS[b.icon] ?? Award) : Lock" class="size-4" />
-          </span>
-          <span class="text-xs font-medium leading-tight">{{ b.title }}</span>
-          <span v-if="!b.earned" class="h-1 w-3/4 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-            <span class="block h-full bg-violet-600" :style="{ width: `${Math.round(b.progress * 100)}%` }" />
-          </span>
-        </li>
-      </ul>
+      <div v-for="g in tiers" :key="g.tier" class="mb-4">
+        <h3 class="mb-1.5 flex items-center gap-2 text-xs font-semibold">
+          <span class="size-2.5 rounded-full" :style="{ background: TIER_COLOR[g.tier] }" />
+          {{ TIER_LABEL[g.tier] }}
+          <span class="muted font-normal">{{ g.earned }} of {{ g.badges.length }}</span>
+        </h3>
+        <ul class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <li
+            v-for="b in g.badges"
+            :key="b.id"
+            class="flex flex-col items-center gap-1 rounded-lg p-2 text-center"
+            :class="b.earned ? 'bg-violet-50 dark:bg-violet-950/40' : 'opacity-75'"
+            :title="`${TIER_LABEL[b.tier]}: ${b.title}. ${b.description}${b.earned ? '' : ` (${b.value.toLocaleString('en-US')} / ${b.target.toLocaleString('en-US')})`}`"
+          >
+            <span
+              class="flex size-10 items-center justify-center rounded-full border-[3px]"
+              :class="b.earned ? 'text-white' : 'bg-slate-200 text-slate-400 dark:bg-slate-800'"
+              :style="b.earned ? { background: TIER_COLOR[b.tier], borderColor: TIER_COLOR[b.tier] } : { borderColor: 'transparent' }"
+            >
+              <component :is="b.earned ? (ICONS[b.icon] ?? Award) : Lock" class="size-4" />
+            </span>
+            <span class="text-xs font-medium leading-tight">{{ b.title }}</span>
+            <span v-if="b.earned" class="text-[10px] font-bold tracking-wider" :style="{ color: TIER_COLOR[b.tier] }">{{ TIER_LABEL[b.tier].toUpperCase() }}</span>
+            <template v-else>
+              <span class="h-1 w-3/4 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                <span class="block h-full" :style="{ width: `${Math.round(b.progress * 100)}%`, background: TIER_COLOR[b.tier] }" />
+              </span>
+              <span class="muted text-[10px] tabular-nums">{{ b.value.toLocaleString('en-US') }} / {{ b.target.toLocaleString('en-US') }}</span>
+            </template>
+          </li>
+        </ul>
+      </div>
       <p class="muted mt-3 text-center text-xs">
         XP: 20 per topic you complete, 15 per note, 10 per review passed, 5 per flashcard stage, 5 per note read to the end.
       </p>

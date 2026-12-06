@@ -22,5 +22,5 @@ export async function sharePhoneBackup(db: Db): Promise<void> {
   if (file.exists) file.delete()
   const path = decodeURIComponent(file.uri.replace(/^file:\/\//, ''))
   await db.exec(`VACUUM INTO '${path.replace(/'/g, "''")}'`)
-  await Sharing.shareAsync(file.uri, { mimeType: 'application/vnd.sqlite3', dialogTitle: 'Back up Learning Tracker' })
+  await Sharing.shareAsync(file.uri, { mimeType: 'application/vnd.sqlite3', dialogTitle: 'Back up Tomo' })
 }

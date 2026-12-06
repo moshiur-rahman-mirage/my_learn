@@ -36,7 +36,7 @@ public final class FlashcardParser {
     static final int MAX_ANSWER = 20_000;
 
     private static final Pattern MARKER = Pattern.compile(
-            "^\\s*(?:[-*+]\\s+|\\d+[.)]\\s+)?(?:\\*\\*|__)?([QqAa])(?:\\*\\*|__)?\\s*[:：](?:\\*\\*|__)?\\s?(.*)$");
+            "^\\s*(?:[-*+]\\s+|\\d+[.)]\\s+)?(?:\\*\\*|__)?([QqAa])\\d*(?:\\*\\*|__)?\\s*[:：](?:\\*\\*|__)?\\s?(.*)$");
     private static final Pattern FENCE = Pattern.compile("^\\s*(```|~~~)");
     private static final Pattern HEADING = Pattern.compile("^\\s{0,3}#{1,6}\\s");
 

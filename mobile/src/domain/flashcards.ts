@@ -23,7 +23,7 @@ export interface Card extends ParsedCard {
 }
 
 const MARKER = new RegExp(
-  `^${JS}*(?:[-*+]${JS}+|[0-9]+[.)]${JS}+)?(?:\\*\\*|__)?([QqAa])(?:\\*\\*|__)?${JS}*[:：](?:\\*\\*|__)?${JS}?(${JDOT}*)$`,
+  `^${JS}*(?:[-*+]${JS}+|[0-9]+[.)]${JS}+)?(?:\\*\\*|__)?([QqAa])[0-9]*(?:\\*\\*|__)?${JS}*[:：](?:\\*\\*|__)?${JS}?(${JDOT}*)$`,
 )
 const FENCE = new RegExp(`^${JS}*(\`\`\`|~~~)`)
 const HEADING = new RegExp(`^${JS}{0,3}#{1,6}${JS}`)

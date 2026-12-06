@@ -1,57 +1,36 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, AppState, Modal, Pressable, StatusBar, Text, View, useColorScheme } from 'react-native'
+import { Alert, AppState, Modal, Pressable, Share, StatusBar, Text, ToastAndroid, View, useColorScheme } from 'react-native'
+import * as Clipboard from 'expo-clipboard'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDb } from '@/db/DbProvider'
 import { getItemDetail } from '@/data/itemDetail'
 import { RuleError, setCompletion } from '@/data/items'
+import { addHighlight, deleteHighlight, listHighlights, updateHighlight } from '@/data/highlights'
+import { addQuickCard } from '@/data/quickCards'
 import { resolveLink } from '@/data/notes'
 import { peekItem, readingNav, rememberReading, saveReadingProgress, type Peek } from '@/data/reading'
 import { readingWpm, recordReading } from '@/data/readingSpeed'
 import { isShortReadRead, markShortRead } from '@/data/shortRead'
+import { highlightsMarkdown, toMarks, type HlColor, type NoteHighlight } from '@/domain/highlights'
 import { estimateReadingTime } from '@/domain/shortRead'
 import { speechText } from '@/domain/speechText'
 import { haptic } from '@/platform/haptics'
 import { handingOver, setHandingOver, speak, stopSpeaking, useListening } from '@/platform/speech'
-import { NoteView } from '@/note/NoteView'
-import { LINE_HEIGHTS, SPEECH_RATES, TEXT_SCALES, usePrefs, type Accent, type ReadingFont, type ReadingTheme } from '@/state/prefs'
+import { NoteView, type NoteViewHandle, type PageSelection } from '@/note/NoteView'
+import { usePrefs } from '@/state/prefs'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
 import { EmptyState, ErrorText, Loading } from '@/ui/components'
-import { colorsFor, radius, space, SERIF, SERIF_TEXT } from '@/ui/theme'
-
-type Theme = Exclude<ReadingTheme, 'auto'>
-interface Chrome { bg: string; fg: string; muted: string; bar: string; line: string; panel: string }
-
-/** Colours of the reader's controls on each reading background; the progress bar follows the accent. */
-function chromeFor(accent: Accent): Record<Theme, Chrome> {
-  return {
-    paper: { bg: '#ffffff', fg: '#1c1a17', muted: '#6b645a', bar: colorsFor(false, accent).primary, line: '#0000000f', panel: '#f7f5f0' },
-    sepia: { bg: '#f6ecd9', fg: '#433422', muted: '#7a6650', bar: '#9c6a22', line: '#4334221a', panel: '#efe2c9' },
-    night: { bg: '#15181b', fg: '#e6e9eb', muted: '#9ba4aa', bar: colorsFor(true, accent).primary, line: '#ffffff14', panel: '#1f2327' },
-  }
-}
+import { radius, space, SERIF, SERIF_TEXT } from '@/ui/theme'
+import { IconButton, ReadingPanel, chromeFor, type Chrome, type Theme } from '@/ui/readingChrome'
+import { FlashcardDialog, HighlightEditor, HighlightsList, SelectionBar } from '@/ui/highlightsUi'
 
 /** The point where a note counts as read to the end. */
 const END = 0.97
 /** Once finished, scrolling back above this brings the normal bar back. */
 const LEAVE_END = 0.9
-
-function IconButton({ name, label, onPress, disabled, color }: {
-  name: keyof typeof Ionicons.glyphMap
-  label: string
-  onPress: () => void
-  disabled?: boolean
-  color: string
-}) {
-  return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
-      <Ionicons name={name} size={22} color={color} />
-    </Pressable>
-  )
-}
 
 /**
  * Reading mode: a topic's note on a full, distraction-free page. Tap the page to show or hide the
@@ -130,6 +109,16 @@ export default function ReaderScreen() {
     haptic.success()
     try {
       await markShortRead(db, itemId)
+      // read means done: finishing a note ticks its topic (the read log stays for streak and XP)
+      const row = await db.first<{ completed: number }>('SELECT completed FROM learning_item WHERE id = ?', [itemId])
+      if (row && !row.completed) {
+        try {
+          await setCompletion(db, itemId, true)
+          patch({ completed: true })
+        } catch (e) {
+          if (!(e instanceof RuleError)) throw e // a parent topic can't be ticked: only its reading is logged
+        }
+      }
       bump()
     } catch (e) {
       marking.current = false
@@ -162,11 +151,13 @@ export default function ReaderScreen() {
   // read aloud: from the top of this note to its end, then on into the next note (see platform/speech)
   const listening = useListening((s) => s.listening)
   const rateRef = useRef(prefs.speechRate)
-  rateRef.current = prefs.speechRate
   const navRef = useRef(nav)
-  navRef.current = nav
   const markRef = useRef(markAsRead)
-  markRef.current = markAsRead
+  useEffect(() => {
+    rateRef.current = prefs.speechRate
+    navRef.current = nav
+    markRef.current = markAsRead
+  })
   const title = data?.detail?.item.name ?? ''
   useEffect(() => {
     if (!listening || !content || !format) return
@@ -182,7 +173,7 @@ ${text}`, () => rateRef.current, () => {
     })
   }, [listening, content, format, title, itemId])
   useEffect(() => () => {
-    if (handingOver) { stopSpeaking(true); setHandingOver(false) } else stopSpeaking()
+    if (handingOver) { stopSpeaking(true); setHandingOver(false) } else if (useListening.getState().listening) stopSpeaking() // leaving must not cut off the Saved queue's voice
   }, [])
   const toggleListen = () => {
     if (listening) stopSpeaking()
@@ -190,6 +181,44 @@ ${text}`, () => rateRef.current, () => {
   }
 
   const toggleChrome = useCallback(() => setChrome((v) => !v), [])
+
+  // highlights and notes on the text (kept on this phone) and flashcards made from selected text
+  const noteView = useRef<NoteViewHandle>(null)
+  const [hl, setHl] = useState<{ itemId: number; list: NoteHighlight[] }>({ itemId, list: [] })
+  const highlights = useMemo(() => (hl.itemId === itemId ? hl.list : []), [hl, itemId])
+  const marks = useMemo(() => toMarks(highlights), [highlights])
+  const [selection, setSelection] = useState<PageSelection | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const [listOpen, setListOpen] = useState(false)
+  const [cardText, setCardText] = useState<string | null>(null)
+  const refreshHighlights = useCallback(async () => setHl({ itemId, list: await listHighlights(db, itemId) }), [db, itemId])
+  const [seenDoc, setSeenDoc] = useState({ db, itemId })
+  if (seenDoc.db !== db || seenDoc.itemId !== itemId) { setSeenDoc({ db, itemId }); setSelection(null) }
+  useEffect(() => {
+    void listHighlights(db, itemId).then((list) => setHl({ itemId, list })).catch(() => {})
+  }, [db, itemId])
+  const toast = (m: string) => ToastAndroid.show(m, ToastAndroid.SHORT)
+  const failure = (e: unknown) => Alert.alert('Can’t do that', e instanceof Error ? e.message : String(e))
+  const endSelection = () => { setSelection(null); noteView.current?.clearSelection() }
+  const highlightSelection = async (color: HlColor, thenEdit = false) => {
+    if (!selection) return
+    try {
+      const h = await addHighlight(db, itemId, { ...selection, color })
+      await refreshHighlights()
+      endSelection()
+      if (thenEdit) setEditing(h.id)
+    } catch (e) { failure(e) }
+  }
+  const saveCard = async (question: string, answer: string) => {
+    try {
+      await addQuickCard(db, itemId, question, answer)
+      setCardText(null)
+      endSelection()
+      toast('Flashcard added to this note')
+      bump()
+    } catch (e) { failure(e) }
+  }
+  const editingHighlight = highlights.find((h) => h.id === editing) ?? null
 
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
   const { detail } = data
@@ -237,7 +266,8 @@ ${text}`, () => rateRef.current, () => {
       <View style={{ flex: 1 }}>
         {content && format ? (
           <NoteView content={content} format={format} names={detail.planNames} mode="page"
-            onWikiLink={openWiki} onProgress={onProgress} onTap={toggleChrome} />
+            onWikiLink={openWiki} onProgress={onProgress} onTap={toggleChrome} ref={noteView}
+            highlights={marks} onSelection={setSelection} onHighlightTap={setEditing} />
         ) : (
           <EmptyState title="No notes for this topic yet" message="Write one from the topic screen; it appears here as a full page." />
         )}
@@ -257,6 +287,10 @@ ${text}`, () => rateRef.current, () => {
               </Text>
               <Text style={{ color: ui.fg, fontSize: 15, fontFamily: SERIF }} numberOfLines={1}>{item.name}</Text>
             </View>
+            {content ? (
+              <IconButton color={highlights.length ? ui.bar : ui.fg} name={highlights.length ? 'color-fill' : 'color-fill-outline'}
+                label={`Highlights and notes${highlights.length ? `, ${highlights.length}` : ''}`} onPress={() => setListOpen(true)} />
+            ) : null}
             {content ? (
               <IconButton color={listening ? ui.bar : ui.fg} name={listening ? 'volume-high' : 'headset-outline'}
                 label={listening ? 'Stop reading aloud' : 'Read aloud'} onPress={toggleListen} />
@@ -296,13 +330,8 @@ ${text}`, () => rateRef.current, () => {
               ) : null}
               <Text style={{ color: ui.muted, fontSize: 11 }}>
                 {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count}` : ' '}
-                {isRead ? ' · read' : ''}
               </Text>
             </View>
-            {content ? (
-              <IconButton color={isRead ? ui.bar : ui.fg} name={isRead ? 'bookmark' : 'bookmark-outline'}
-                label={isRead ? 'Note marked as read' : 'Mark note as read'} onPress={() => void markAsRead()} disabled={isRead} />
-            ) : null}
             {detail.checkable ? (
               <IconButton color={item.completed ? ui.bar : ui.fg} name={item.completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
                 label={item.completed ? 'Done, tap to undo' : 'Mark as done'} onPress={() => void markDone()} />
@@ -312,6 +341,20 @@ ${text}`, () => rateRef.current, () => {
         ) : null}
       </View>
 
+      {selection && !panel && !listOpen && !editing && cardText === null ? (
+        <SelectionBar ui={ui} bottom={insets.bottom + (chrome ? 72 : space.lg)}
+          onColor={(c) => void highlightSelection(c)} onNote={() => void highlightSelection('yellow', true)}
+          onFlashcard={() => setCardText(selection.text)}
+          onCopy={() => { void Clipboard.setStringAsync(selection.text.replace(/\s+/g, ' ').trim()).then(() => toast('Copied'), () => {}); endSelection() }} />
+      ) : null}
+      <HighlightsList visible={listOpen} ui={ui} bottom={insets.bottom} list={highlights} onClose={() => setListOpen(false)}
+        onOpen={(h) => { setListOpen(false); setEditing(h.id) }}
+        onExport={() => void Share.share({ message: highlightsMarkdown(item.name, highlights) }).catch(() => {})} />
+      <HighlightEditor ui={ui} highlight={editingHighlight} onClose={() => setEditing(null)}
+        onSave={(id, patch) => void updateHighlight(db, itemId, id, patch).then(() => refreshHighlights(), failure)}
+        onDelete={(id) => void deleteHighlight(db, itemId, id).then(() => refreshHighlights(), failure)}
+        onFlashcard={(text) => setCardText(text)} />
+      <FlashcardDialog ui={ui} answer={cardText} onClose={() => setCardText(null)} onSave={(q, a) => void saveCard(q, a)} />
       <PeekSheet peek={peek} ui={ui} bottom={insets.bottom} onClose={() => setPeek(null)} />
       <ReadingPanel visible={panel} onClose={() => setPanel(false)} ui={ui} theme={theme} bottom={insets.bottom} />
     </View>
@@ -415,120 +458,6 @@ function PeekSheet({ peek, ui, bottom, onClose }: { peek: Peek | null; ui: Chrom
           </View>
         </View>
       ) : null}
-    </Modal>
-  )
-}
-
-const FONTS: { value: ReadingFont; label: string; family: string | undefined }[] = [
-  { value: 'serif', label: 'Serif', family: SERIF_TEXT },
-  { value: 'sans', label: 'Sans', family: undefined },
-  { value: 'mono', label: 'Mono', family: 'monospace' },
-]
-const THEMES: { value: Theme; label: string }[] = [
-  { value: 'paper', label: 'Paper' },
-  { value: 'sepia', label: 'Sepia' },
-  { value: 'night', label: 'Night' },
-]
-const SPACING = ['Compact', 'Normal', 'Airy']
-
-function Segment({ ui, on, label, onPress, family }: { ui: Chrome; on: boolean; label: string; onPress: () => void; family?: string }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }}
-      style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: on ? ui.bg : 'transparent', borderWidth: on ? 1.5 : 0, borderColor: ui.bar }}>
-      <Text style={{ color: ui.fg, fontWeight: on ? '800' : '500', fontFamily: family }}>{label}</Text>
-    </Pressable>
-  )
-}
-
-function Label({ ui, text }: { ui: Chrome; text: string }) {
-  return <Text style={{ color: ui.muted, fontSize: 11, fontWeight: '800', letterSpacing: 1.1 }}>{text}</Text>
-}
-
-/** "Aa": text size, typeface, line spacing and page colour, in one sheet. */
-function ReadingPanel({ visible, onClose, ui, theme, bottom }: { visible: boolean; onClose: () => void; ui: Chrome; theme: Theme; bottom: number }) {
-  const db = useDb()
-  const prefs = usePrefs()
-  const all = chromeFor(prefs.accent)
-  const sizeIndex = Math.max(0, TEXT_SCALES.indexOf(prefs.textScale))
-  const setSize = (i: number) => void prefs.set(db, 'textScale', TEXT_SCALES[Math.min(TEXT_SCALES.length - 1, Math.max(0, i))])
-
-  return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={{ flex: 1, backgroundColor: '#00000040' }} onPress={onClose} accessibilityLabel="Close settings" />
-      <View style={{ backgroundColor: ui.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space.lg, paddingBottom: bottom + space.lg, gap: space.lg }}>
-        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: ui.line }} />
-
-        <View style={{ gap: space.sm }}>
-          <Label ui={ui} text="TEXT SIZE" />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <Pressable onPress={() => setSize(sizeIndex - 1)} accessibilityRole="button" accessibilityLabel="Smaller text"
-              style={{ width: 48, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: ui.bg }}>
-              <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 14 }}>A</Text>
-            </Pressable>
-            <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              {TEXT_SCALES.map((s, i) => (
-                <Pressable key={s} onPress={() => setSize(i)} hitSlop={8} accessibilityRole="radio" accessibilityState={{ checked: i === sizeIndex }} accessibilityLabel={`Text size ${i + 1}`}>
-                  <View style={{ width: i === sizeIndex ? 14 : 8, height: i === sizeIndex ? 14 : 8, borderRadius: 7, backgroundColor: i <= sizeIndex ? ui.bar : ui.line }} />
-                </Pressable>
-              ))}
-            </View>
-            <Pressable onPress={() => setSize(sizeIndex + 1)} accessibilityRole="button" accessibilityLabel="Larger text"
-              style={{ width: 48, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: ui.bg }}>
-              <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 22 }}>A</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <Label ui={ui} text="TYPEFACE" />
-          <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
-            {FONTS.map((f) => (
-              <Segment ui={ui} key={f.value} on={prefs.readingFont === f.value} label={f.label} family={f.family} onPress={() => void prefs.set(db, 'readingFont', f.value)} />
-            ))}
-          </View>
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <Label ui={ui} text="LINE SPACING" />
-          <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
-            {LINE_HEIGHTS.map((h, i) => (
-              <Segment ui={ui} key={h} on={prefs.lineHeight === h} label={SPACING[i] ?? String(h)} onPress={() => void prefs.set(db, 'lineHeight', h)} />
-            ))}
-          </View>
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <Label ui={ui} text="READ ALOUD SPEED" />
-          <View style={{ flexDirection: 'row', gap: space.xs }} accessibilityRole="radiogroup">
-            {SPEECH_RATES.map((r) => (
-              <Segment ui={ui} key={r} on={prefs.speechRate === r} label={`${r}×`} onPress={() => void prefs.set(db, 'speechRate', r)} />
-            ))}
-          </View>
-        </View>
-
-        <View style={{ gap: space.sm }}>
-          <Label ui={ui} text="PAGE" />
-          <View style={{ flexDirection: 'row', gap: space.md }} accessibilityRole="radiogroup">
-            {THEMES.map((t) => {
-              const on = theme === t.value
-              return (
-                <Pressable key={t.value} onPress={() => void prefs.set(db, 'readingTheme', t.value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                  style={{ flex: 1, alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: '100%', height: 52, borderRadius: radius.md, backgroundColor: all[t.value].bg, borderWidth: on ? 2 : 1, borderColor: on ? ui.bar : ui.line, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={{ color: all[t.value].fg, fontFamily: SERIF, fontSize: 18 }}>Aa</Text>
-                  </View>
-                  <Text style={{ color: ui.fg, fontSize: 12, fontWeight: on ? '800' : '500' }}>{t.label}</Text>
-                </Pressable>
-              )
-            })}
-          </View>
-          <Pressable onPress={() => void prefs.set(db, 'readingTheme', 'auto')} accessibilityRole="checkbox" accessibilityState={{ checked: prefs.readingTheme === 'auto' }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs }}>
-            <Ionicons name={prefs.readingTheme === 'auto' ? 'checkbox' : 'square-outline'} size={20} color={ui.bar} />
-            <Text style={{ color: ui.fg }}>Match the phone (paper by day, night when dark)</Text>
-          </Pressable>
-        </View>
-      </View>
     </Modal>
   )
 }

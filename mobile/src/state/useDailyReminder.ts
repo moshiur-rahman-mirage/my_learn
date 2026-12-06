@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import type { Db } from '@/db/types'
 import { initializeDailyReminderNotifications, refreshDailyReminderSchedule } from '@/data/dailyReminder'
+import { refreshBackupReminderSchedule } from '@/data/backupReminder'
 
 /**
  * Schedules reminders once at start-up (Settings reschedules after a change) and routes
@@ -36,6 +37,7 @@ export function useDailyReminder(db: Db, navigationReady: boolean): void {
         do {
           refreshAgain = false
           await refreshDailyReminderSchedule(db)
+          await refreshBackupReminderSchedule(db).catch((error) => console.error('Could not refresh the backup reminder.', error))
         } while (active && refreshAgain)
       } catch (error) {
         console.error('Could not refresh daily reading reminders.', error)

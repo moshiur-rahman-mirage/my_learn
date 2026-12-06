@@ -9,9 +9,14 @@ import { View } from 'react-native'
 import { DbProvider, useDb } from '@/db/DbProvider'
 import { PrefsLoader } from '@/state/PrefsLoader'
 import { useDailyReminder } from '@/state/useDailyReminder'
+import { AppLockGate } from '@/ui/AppLock'
+import { ArticleExtractorHost } from '@/ui/ArticleExtractorHost'
 import { BottomNav } from '@/ui/BottomNav'
 import { Celebrations } from '@/ui/Celebrations'
+import { MiniPlayer } from '@/ui/MiniPlayer'
+import { ReadQueueBar } from '@/ui/ReadQueueBar'
 import { PomodoroBar } from '@/ui/PomodoroBar'
+import { ShareIntentHandler } from '@/ui/ShareIntentHandler'
 import { useColors, useDesign } from '@/ui/theme'
 
 export default function RootLayout() {
@@ -21,7 +26,9 @@ export default function RootLayout() {
   return (
     <DbProvider>
       <PrefsLoader>
-        <AppStack />
+        <AppLockGate>
+          <AppStack />
+        </AppLockGate>
       </PrefsLoader>
     </DbProvider>
   )
@@ -52,6 +59,8 @@ function AppStack() {
         <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
         <Stack.Screen name="item/[id]" options={{ title: 'Topic' }} />
         <Stack.Screen name="read/[id]" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="book/[id]" options={{ headerShown: false, animation: 'fade' }} />
+        <Stack.Screen name="audio/[id]" options={{ title: '' }} />
         <Stack.Screen name="note/[id]" options={{ title: 'Note' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="sync" options={{ title: 'Sync' }} />
@@ -59,12 +68,17 @@ function AppStack() {
         <Stack.Screen name="move/[id]" options={{ title: 'Move', presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="plan-form" options={{ title: 'Plan', presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="plan-delete/[id]" options={{ title: 'Delete plan', presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="share" options={{ title: 'Save article', presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="import" options={{ title: 'Import', presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="pair" options={{ title: 'Pair with computer', presentation: 'modal', animation: 'slide_from_bottom' }} />
       </Stack>
+      <MiniPlayer />
+      <ReadQueueBar />
       <BottomNav />
       <PomodoroBar />
       <Celebrations />
+      <ArticleExtractorHost />
+      <ShareIntentHandler />
     </View>
   )
 }

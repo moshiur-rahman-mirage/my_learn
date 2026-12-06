@@ -19,6 +19,8 @@ import { useSync } from '@/sync/useSync'
 import { Button, Card, ErrorText, Loading, SectionHeader } from '@/ui/components'
 import { GoalRing, YearHeatmap, StatusBarShade } from '@/ui/dashboard'
 import { ArticleCover, PlanCover } from '@/ui/PlanCover'
+import { ContinueBookCard } from '@/ui/ContinueBookCard'
+import { HomeNudges } from '@/ui/HomeNudges'
 import { SyncBanner } from '@/ui/SyncBanner'
 import { radius, space, type, useColors } from '@/ui/theme'
 import { AuroraHome } from '@/ui/homes/AuroraHome'
@@ -45,7 +47,7 @@ export default function HomeScreen() {
       loadHomeCounts(d),
       loadStats(d, goal),
       lastReadSummary(d),
-      listPlans(d, { status: 'ACTIVE' }),
+      listPlans(d, { status: 'ACTIVE', order: 'studied' }),
       useShortReadPicks.getState().ensureFeatured(d),
       readConfig(d),
     ])
@@ -69,13 +71,21 @@ export default function HomeScreen() {
     onRefresh: () => void (data.paired ? runSync(db) : reload()),
     error,
   }
-  switch (design) {
-    case 'aurora': return <AuroraHome {...props} />
-    case 'sage': return <SageHome {...props} />
-    case 'playful': return <PlayfulHome {...props} />
-    case 'editorial': return <EditorialHome {...props} />
-    default: return <ClassicHome {...props} />
-  }
+  const view = (() => {
+    switch (design) {
+      case 'aurora': return <AuroraHome {...props} />
+      case 'sage': return <SageHome {...props} />
+      case 'playful': return <PlayfulHome {...props} />
+      case 'editorial': return <EditorialHome {...props} />
+      default: return <ClassicHome {...props} />
+    }
+  })()
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{view}</View>
+      <HomeNudges />
+    </View>
+  )
 }
 
 /** The original Home as a library: where you left off, something new to read, your shelf, your activity. */
@@ -122,6 +132,8 @@ function ClassicHome({ counts, stats: s, plans, featured, last, paired, cheer, a
         </View>
 
         {last ? <ContinueReading last={last} /> : null}
+
+        <ContinueBookCard />
 
         <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
           <SectionHeader title="Suggested for you" action={{ label: 'More picks', onPress: () => router.push('/short-read' as Href) }} />

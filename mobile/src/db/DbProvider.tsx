@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { openAppDb } from './expoDb'
+import { reindexCardsIfStale } from '@/data/flashcards'
+import { cleanShareLeftovers } from '@/platform/cacheCleanup'
+import { recoverInterruptedRestore } from '@/platform/snapshotFs'
 import type { Db } from './types'
 
 const DbContext = createContext<Db | null>(null)
@@ -17,7 +20,15 @@ export function DbProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true
-    openAppDb()
+    // a restore that was cut short is finished or undone before anything reads the data
+    recoverInterruptedRestore()
+      .catch((e: unknown) => console.warn('Could not recover an interrupted restore.', e))
+      .then(() => openAppDb())
+      .then(async (d) => {
+        await reindexCardsIfStale(d).catch((e: unknown) => console.warn('Could not re-index flashcards.', e))
+        cleanShareLeftovers() // old snapshot / backup copies that sharing left in the cache
+        return d
+      })
       .then((d) => alive && setDb(d))
       .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
     return () => {

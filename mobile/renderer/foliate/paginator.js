@@ -242,6 +242,8 @@ class View {
         // `allow-scripts` is needed for events because of WebKit bug
         // https://bugs.webkit.org/show_bug.cgi?id=218086
         this.#iframe.setAttribute('sandbox', 'allow-same-origin allow-scripts')
+        // belt and braces: the page may not run scripts even though the sandbox needs allow-scripts (see above)
+        this.#iframe.setAttribute('csp', "script-src 'none'; object-src 'none'; connect-src 'none'")
         this.#iframe.setAttribute('scrolling', 'no')
     }
     get element() {

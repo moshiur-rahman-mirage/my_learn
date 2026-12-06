@@ -6,6 +6,7 @@ import { Button } from '../components'
 import { coverFor } from '../PlanCover'
 import { space, type, useColors, useDesign } from '../theme'
 import { ActivityMap, FLAME, GearButton, greeting, HardBlock, HomeScroll, lastLeft, lastPct, leftOf, Notices, openLast, openPlan, openReader, pctOf, ShelfToggle, useCollapsedShelf, pick } from './shared'
+import { ContinueBookCard } from '../ContinueBookCard'
 import type { HomeViewProps } from './types'
 
 function Block({ children, bg, style, radius }: { children: ReactNode; bg?: string; style?: StyleProp<ViewStyle>; radius?: number }) {
@@ -104,6 +105,8 @@ export function PlayfulHome(p: HomeViewProps) {
           </Text>
         </View>
       ) : null}
+
+      <ContinueBookCard padX={space.lg + 2} />
 
       <View style={{ flexDirection: 'row', gap: space.md, paddingHorizontal: space.lg + 2 }}>
         <Pressable style={{ flex: 1 }} onPress={() => router.push('/cards')} accessibilityRole="button" accessibilityLabel={`${counts.dueCards} flashcards due, review`}>

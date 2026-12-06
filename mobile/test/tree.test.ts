@@ -149,3 +149,13 @@ describe('plan and tree queries', () => {
     expect(mod.progress.percent).toBe(100)
   })
 })
+
+describe('plan order by last studied', () => {
+  it('puts the latest studied first and finished plans last', async () => {
+    const { orderByStudied } = await import('@/data/plans')
+    const mk = (id: number, name: string, completed: number, total: number) => ({ id, name, progress: { completed, total, percent: total ? (completed * 100) / total : null } }) as never
+    const plans = [mk(1, 'A', 1, 2), mk(2, 'B', 2, 2), mk(3, 'C', 0, 3), mk(4, 'D', 1, 4)]
+    const out = orderByStudied(plans, new Map([[1, '2026-12-01'], [2, '2026-12-05'], [4, '2026-12-03']])) as { name: string }[]
+    expect(out.map((p) => p.name)).toEqual(['D', 'A', 'C', 'B'])
+  })
+})

@@ -6,6 +6,7 @@ import { GoalRing } from '../dashboard'
 import { coverFor } from '../PlanCover'
 import { space, type, useColors, useDesign } from '../theme'
 import { ActivityMap, FLAME, GearButton, greeting, HomeScroll, lastLeft, lastPct, leftOf, Notices, openLast, openPlan, openReader, pctOf, pick } from './shared'
+import { ContinueBookCard } from '../ContinueBookCard'
 import type { HomeViewProps } from './types'
 
 /** Sage: soft pastel tiles, big rounded corners, calm. */
@@ -104,6 +105,8 @@ export function SageHome(p: HomeViewProps) {
           </View>
         </View>
       ) : null}
+
+      <ContinueBookCard />
 
       <View style={{ gap: space.md }}>
         {heading('My plans', plans.length ? { label: 'See all', onPress: () => router.push('/plans') } : undefined)}

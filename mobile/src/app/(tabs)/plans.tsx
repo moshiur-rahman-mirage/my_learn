@@ -33,7 +33,7 @@ export default function PlansScreen() {
   const [status, setStatus] = useState<PlanStatus | null>('ACTIVE')
   const [search, setSearch] = useState('')
   const { data, error, reload } = useQuery(
-    async (d) => ({ plans: await listPlans(d, { status, search }), overall: await overallProgress(d), paired: !!(await readConfig(d)).token }),
+    async (d) => ({ plans: await listPlans(d, { status, search, order: 'studied' }), overall: await overallProgress(d), paired: !!(await readConfig(d)).token }),
     `status:${status}:${search}`,
   )
   const syncing = useSync((s) => s.running)
@@ -165,7 +165,7 @@ function PlanRow({ plan }: { plan: Plan }) {
         <View style={{ height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
           <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.primary }} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, rowGap: 4 }}>
           <Text style={{ ...type.caption, color: c.muted }}>
             <Text style={{ color: c.primary, fontWeight: '800' }}>{percentLabel(plan.progress)}</Text>
             {plan.progress.total > 0 ? ` · ${left === 0 ? 'finished' : `${left} topic${left === 1 ? '' : 's'} left`}` : ' · no topics yet'}

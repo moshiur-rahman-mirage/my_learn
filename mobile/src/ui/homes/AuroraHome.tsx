@@ -7,6 +7,7 @@ import { Gradient } from '../Gradient'
 import { coverFor } from '../PlanCover'
 import { space, type, useColors, useDesign } from '../theme'
 import { ActivityMap, FLAME, GearButton, greeting, HomeScroll, lastLeft, lastPct, leftOf, Notices, openLast, openPlan, openReader, pctOf, todayLabel } from './shared'
+import { ContinueBookCard } from '../ContinueBookCard'
 import type { HomeViewProps } from './types'
 
 /** Aurora: dark glass cards over soft glows and a gradient hero. */
@@ -79,6 +80,8 @@ export function AuroraHome(p: HomeViewProps) {
             </Pressable>
           </Gradient>
         ) : null}
+
+        <ContinueBookCard padX={0} />
 
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Glass style={{ flex: 1, padding: 14 }}>

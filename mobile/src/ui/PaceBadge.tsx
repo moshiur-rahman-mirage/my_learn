@@ -32,7 +32,7 @@ export function PaceBadge({ pace, detailed }: { pace: Pace | null; detailed?: bo
     if (pace.projectedFinish) details.push(`at this pace done by ${dayLabel(pace.projectedFinish)}`)
   }
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs }} accessibilityLabel={`${look.text}, ${days}`}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs, flexShrink: 1 }} accessibilityLabel={`${look.text}, ${days}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: look.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
         <Ionicons name="calendar-outline" size={12} color={look.fg} />
         <Text style={{ color: look.fg, fontSize: 12, fontWeight: '600' }}>{look.text}</Text>

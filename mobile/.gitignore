@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# release signing secrets (keep debug.keystore)
+keystore.properties
+*.jks
+*.keystore
+!debug.keystore

@@ -4,6 +4,7 @@ import { router, type Href } from 'expo-router'
 import { Button } from '../components'
 import { space, type, useColors, useDesign } from '../theme'
 import { ActivityMap, FLAME, GearButton, greeting, HomeScroll, lastLeft, lastPct, leftOf, Notices, openLast, openPlan, openReader, pctOf, ShelfToggle, useCollapsedShelf, todayLabel } from './shared'
+import { ContinueBookCard } from '../ContinueBookCard'
 import type { HomeViewProps } from './types'
 
 const PAD = 22
@@ -78,6 +79,8 @@ export function EditorialHome(p: HomeViewProps) {
           </Pressable>
         </View>
       ) : null}
+
+      <ContinueBookCard padX={PAD} />
 
       <View style={{ flexDirection: 'row', paddingHorizontal: PAD }}>
         {stat(streak, 'DAY STREAK', false, true)}

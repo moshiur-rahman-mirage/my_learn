@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { Pressable, View, type ColorValue } from 'react-native'
 import { useSync } from '@/sync/useSync'
+import { pickAndAddBooks } from '@/ui/bookImport'
 import { useColors, useDesign } from '@/ui/theme'
 
 type IconName = keyof typeof Ionicons.glyphMap
@@ -51,6 +52,20 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="books"
+        options={{
+          title: 'Books',
+          tabBarAccessibilityLabel: 'Books',
+          tabBarIcon: icon('bookmarks', 'bookmarks-outline'),
+          headerRight: () => (
+            <Pressable onPress={() => void pickAndAddBooks()} hitSlop={12} style={{ marginRight: 16 }} accessibilityRole="button" accessibilityLabel="Add book or audiobook">
+              <Ionicons name="add-circle" size={30} color={c.primary} />
+            </Pressable>
+          ),
+        }}
+      />
+      <Tabs.Screen name="saved" options={{ title: 'Saved', headerShown: false, tabBarAccessibilityLabel: 'Saved articles', tabBarIcon: icon('newspaper', 'newspaper-outline') }} />
       <Tabs.Screen
         name="short-read"
         options={{

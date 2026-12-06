@@ -9,7 +9,7 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-$LOCALAPPDATA/Android/Sdk}"
 ADB="$SDK/platform-tools/adb.exe"
 APK="$HERE/android/app/build/outputs/apk/release/app-release.apk"
-DIST="$HERE/../dist/Learning Tracker-android.apk"
+DIST="$HERE/../dist/Tomo-android.apk"
 
 # Gradle 9 needs JDK 17 or 21 (not 25). Windows-style paths: MSYS_NO_PATHCONV stops Git Bash converting them.
 export JAVA_HOME="${JAVA_HOME_21:-C:/Program Files/Java/jdk-21.0.11}"
@@ -17,7 +17,8 @@ export ANDROID_HOME="$(cygpath -m "$SDK")"
 export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
 
 echo "==> Building release APK"
-( cd "$HERE/android" && ./gradlew.bat assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain -q ) || { echo "BUILD FAILED"; exit 1; }
+GRADLE="./gradlew.bat"; [ -f "C:/gradle/gradle-9.4.1/bin/gradle.bat" ] && GRADLE="C:/gradle/gradle-9.4.1/bin/gradle.bat"  # Gradle installed on C:
+( cd "$HERE/android" && "$GRADLE" assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain -q ) || { echo "BUILD FAILED"; exit 1; }
 cp "$APK" "$DIST" && echo "==> APK: $DIST ($(du -h "$DIST" | cut -f1))"
 
 phone() { "$ADB" devices | grep -m1 -E "^[0-9.]+:[0-9]+[[:space:]]+device$" | cut -f1; }

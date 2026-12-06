@@ -6,6 +6,7 @@ import { loadStats } from '@/data/stats'
 import { useDb } from '@/db/DbProvider'
 import type { Db } from '@/db/types'
 import { today } from '@/domain/dates'
+import { TIER_COLOR } from '@/domain/gamification'
 import { celebrationsBetween, snapshotOf, type Celebration, type CelebrationSnapshot } from '@/domain/celebrate'
 import { haptic } from '@/platform/haptics'
 import { usePrefs } from '@/state/prefs'
@@ -16,6 +17,8 @@ const KEY = 'celebrated'
 /** Wait for a burst of writes (answering cards quickly, a sync) to settle before checking. */
 const SETTLE_MS = 700
 const SHOW_MS = 3200
+/** The harder the badge, the longer it stays up. */
+const TIER_MS = { bronze: 3600, silver: 4600, gold: 6000, platinum: 8000 } as const
 
 async function readSnapshot(db: Db): Promise<CelebrationSnapshot | null> {
   const row = await db.first<{ value: string }>('SELECT value FROM app_meta WHERE key = ?', [KEY])
@@ -86,7 +89,7 @@ export function Celebrations() {
     Animated.spring(shift, { toValue: 1, useNativeDriver: true, friction: 7 }).start()
     const timer = setTimeout(() => {
       Animated.timing(shift, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => setQueue((q) => q.slice(1)))
-    }, SHOW_MS)
+    }, current.tier ? TIER_MS[current.tier] : SHOW_MS)
     return () => clearTimeout(timer)
   }, [current, shift])
 
@@ -104,12 +107,12 @@ export function Celebrations() {
             backgroundColor: c.hero, elevation: 8, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 },
           }}
         >
-          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.heroAccent, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: current.tier ? TIER_COLOR[current.tier] : c.heroAccent, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name={current.icon as keyof typeof Ionicons.glyphMap} size={24} color={c.hero} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ ...type.heading, fontWeight: '800', color: c.heroText }} numberOfLines={1}>{current.title}</Text>
-            <Text style={{ ...type.caption, color: c.heroMuted }} numberOfLines={2}>{current.message}</Text>
+            <Text style={{ ...type.caption, color: c.heroMuted }} numberOfLines={current.tier ? 3 : 2}>{current.message}</Text>
           </View>
         </Pressable>
       </Animated.View>

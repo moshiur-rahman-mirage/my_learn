@@ -703,6 +703,29 @@ class Resources {
     }
 }
 
+const BOOK_CSP = "default-src blob: data: 'unsafe-inline'; script-src 'none'; object-src 'none'; connect-src 'none'; frame-src 'none'; form-action 'none'"
+/** Strips scripts, inline event handlers and javascript: URLs from a parsed book page and adds a CSP that forbids scripts. */
+const neutralizeScripts = doc => {
+    try {
+        for (const el of doc.querySelectorAll('script, iframe, frame, embed, applet')) el.remove()
+        for (const el of doc.querySelectorAll('*')) {
+            for (const a of Array.from(el.attributes)) {
+                const n = a.name.toLowerCase()
+                if (n.startsWith('on') || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name)
+            }
+        }
+        const root = doc.documentElement
+        if (root?.localName === 'html') {
+            const meta = doc.createElementNS(root.namespaceURI, 'meta')
+            meta.setAttribute('http-equiv', 'Content-Security-Policy')
+            meta.setAttribute('content', BOOK_CSP)
+            let head = doc.head
+            if (!head) { head = doc.createElementNS(root.namespaceURI, 'head'); root.prepend(head) }
+            head.prepend(meta)
+        }
+    } catch (e) { console.warn('could not sanitize book page', e) }
+}
+
 class Loader {
     #cache = new Map()
     #children = new Map()
@@ -858,7 +881,8 @@ class Loader {
             for (const el of doc.querySelectorAll('[style]'))
                 el.setAttribute('style',
                     await this.replaceCSS(el.getAttribute('style'), href, parents))
-            // TODO: replace inline scripts? probably not worth the trouble
+            // SECURITY: book scripts must never run (they could reach window.parent.ReactNativeWebView)
+            neutralizeScripts(doc)
             const result = new XMLSerializer().serializeToString(doc)
             return this.createURL(href, result, item.mediaType, parent)
         }

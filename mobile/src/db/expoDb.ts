@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system'
 import * as SQLite from 'expo-sqlite'
 import { configure, migrate } from './migrate'
+import { fingerprintOf, sameData, type Fingerprint } from './fingerprint'
 import { TxQueue, type Db, type SqlValue } from './types'
 
 export const DATABASE_NAME = 'learning-tracker.db'
@@ -56,17 +57,32 @@ export async function looksLikeSqlite(file: File): Promise<boolean> {
   }
 }
 
+/** Reads the plan count and device id of a backup file in place (opened from its own folder, never touched). Null if it cannot be read. */
+async function backupFingerprint(file: File): Promise<Fingerprint | null> {
+  try {
+    const dir = decodeURIComponent(file.parentDirectory.uri.replace(/^file:\/\//, '')).replace(/\/$/, '')
+    const handle = await SQLite.openDatabaseAsync(file.name, undefined, dir)
+    try { return await fingerprintOf(wrapExpo(handle)) } finally { await handle.closeAsync() }
+  } catch { return null }
+}
+
 /**
  * Replaces this phone's database with a backup file. The current data is first copied to
  * `safety` (a file in the cache); if the backup can't be opened or isn't a Learning Tracker
  * database, the original is put back. The caller then reopens the app database.
  */
-export async function restoreAppDb(backup: File, safety: File): Promise<void> {
+export async function restoreAppDb(backup: File, safety: File, opts: { safetyReady?: boolean } = {}): Promise<void> {
   if (!(await looksLikeSqlite(backup))) throw new Error('That file is not a SQLite database backup.')
+  // Judged BEFORE anything is touched: any other SQLite file would be "migrated" from version 0 into a brand-new empty Tomo database,
+  // which looks like a successful restore. Only a file that really holds Tomo's plans table (and is readable) may replace the data.
+  const expected = await backupFingerprint(backup)
+  if (!expected) throw new Error('That file is not a Tomo database backup, so nothing was changed.')
   const current = await openAppDb()
-  if (safety.exists) safety.delete()
-  const path = decodeURIComponent(safety.uri.replace(/^file:\/\//, ''))
-  await current.exec(`VACUUM INTO '${path.replace(/'/g, "''")}'`)
+  if (!opts.safetyReady || !safety.exists) {
+    if (safety.exists) safety.delete()
+    const path = decodeURIComponent(safety.uri.replace(/^file:\/\//, ''))
+    await current.exec(`VACUUM INTO '${path.replace(/'/g, "''")}'`)
+  }
 
   const swap = async (from: File) => {
     await raw?.closeAsync()
@@ -78,16 +94,21 @@ export async function restoreAppDb(backup: File, safety: File): Promise<void> {
     }
     const target = dbFile()
     if (target.exists) target.delete()
-    from.copy(target)
+    // copy() is asynchronous: without the await the database is reopened before the file is there, and an empty one is created
+    const size = from.size
+    await from.copy(target)
+    if (!target.exists || target.size !== size) throw new Error('The backup could not be copied into place.')
   }
 
-  await swap(backup)
   try {
+    await swap(backup)
     const db = await openAppDb()
     const ok = await db.first<{ n: number }>("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'learning_plan'")
     if (!ok || ok.n === 0) throw new Error('That backup is not from Learning Tracker.')
+    // an empty database has the same tables: only the contents prove the backup really is what is now on the phone
+    if (!sameData(expected, await fingerprintOf(db))) throw new Error('The restored data does not match the backup, so the restore was undone.')
   } catch (e) {
-    await swap(safety) // put the original back
+    await swap(safety) // put the original back (also when copying the backup failed half-way, e.g. disk full)
     await openAppDb()
     throw e
   }

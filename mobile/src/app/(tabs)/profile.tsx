@@ -1,9 +1,9 @@
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { loadStats } from '@/data/stats'
-import type { Badge } from '@/domain/gamification'
+import { TIER_COLOR, TIER_LABEL, type Badge, type BadgeTier } from '@/domain/gamification'
 import { readConfig } from '@/sync/client'
 import { useSync } from '@/sync/useSync'
 import { usePrefs } from '@/state/prefs'
@@ -14,18 +14,51 @@ import { radius, space, useColors } from '@/ui/theme'
 
 function BadgeTile({ badge }: { badge: Badge }) {
   const c = useColors()
+  const tint = TIER_COLOR[badge.tier]
   return (
-    <View style={{ width: '31%', alignItems: 'center', gap: 6, paddingVertical: space.md, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: badge.earned ? c.chipOn : c.bg, opacity: badge.earned ? 1 : 0.75 }}
-      accessible accessibilityLabel={`${badge.title}: ${badge.description}. ${badge.earned ? 'Earned' : `${Math.round(badge.progress * 100)} percent`}`}>
-      <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: badge.earned ? c.primary : c.track }}>
-        <Ionicons name={(badge.earned ? badge.icon : 'lock-closed-outline') as keyof typeof Ionicons.glyphMap} size={24} color={badge.earned ? c.primaryText : c.faint} />
+    <View style={{ width: '31%', alignItems: 'center', gap: 6, paddingVertical: space.md, paddingHorizontal: 4, borderRadius: radius.md, backgroundColor: badge.earned ? c.chipOn : c.bg, opacity: badge.earned ? 1 : 0.8 }}
+      accessible accessibilityLabel={`${TIER_LABEL[badge.tier]} badge, ${badge.title}: ${badge.description}. ${badge.earned ? 'Earned' : `${badge.value.toLocaleString('en-US')} of ${badge.target.toLocaleString('en-US')}`}`}>
+      <View style={{ width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: badge.earned ? tint : c.track, backgroundColor: badge.earned ? tint : c.track }}>
+        <Ionicons name={(badge.earned ? badge.icon : 'lock-closed-outline') as keyof typeof Ionicons.glyphMap} size={26} color={badge.earned ? '#fff' : c.faint} />
       </View>
-      <Text style={{ color: c.text, fontWeight: '700', fontSize: 12, textAlign: 'center' }} numberOfLines={2}>{badge.title}</Text>
-      {badge.earned ? null : (
-        <View style={{ width: '70%', height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
-          <View style={{ width: `${Math.round(badge.progress * 100)}%`, height: 4, backgroundColor: c.primary }} />
-        </View>
+      <Text style={{ color: c.text, fontWeight: '700', fontSize: 12, lineHeight: 16, minHeight: 32, textAlign: 'center' }} numberOfLines={2}>{badge.title}</Text>
+      {badge.earned ? (
+        <Text style={{ color: tint, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 }}>{TIER_LABEL[badge.tier].toUpperCase()}</Text>
+      ) : (
+        <>
+          <View style={{ width: '70%', height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.round(badge.progress * 100)}%`, height: 4, backgroundColor: tint }} />
+          </View>
+          <Text style={{ color: c.muted, fontSize: 10 }}>{badge.value.toLocaleString('en-US')} / {badge.target.toLocaleString('en-US')}</Text>
+        </>
       )}
+    </View>
+  )
+}
+
+const TIERS: BadgeTier[] = ['platinum', 'gold', 'silver', 'bronze']
+
+/** Badges grouped by how hard they are, hardest first, with how many of each you have. */
+function BadgeShelf({ badges }: { badges: Badge[] }) {
+  const c = useColors()
+  return (
+    <View style={{ gap: space.lg }}>
+      {TIERS.map((tier) => {
+        const group = badges.filter((b) => b.tier === tier)
+        const have = group.filter((b) => b.earned).length
+        return (
+          <View key={tier} style={{ gap: space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: TIER_COLOR[tier] }} />
+              <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{TIER_LABEL[tier]}</Text>
+              <Text style={{ color: c.muted, fontSize: 13 }}>{have} of {group.length}</Text>
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'flex-start' }}>
+              {group.map((b) => <BadgeTile key={b.id} badge={b} />)}
+            </View>
+          </View>
+        )
+      })}
     </View>
   )
 }
@@ -79,7 +112,7 @@ export default function ProfileScreen() {
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ color: c.muted, fontSize: 12, fontWeight: '700' }}>LEVEL {s.level.level}</Text>
               <Text style={{ color: c.text, fontSize: 22, fontWeight: '800' }}>{s.level.title}</Text>
-              <Text style={{ color: c.muted }}>{s.xp.toLocaleString()} XP · {earned}/{s.badges.length} badges</Text>
+              <Text style={{ color: c.muted }}>{s.xp.toLocaleString('en-US')} XP · {earned}/{s.badges.length} badges</Text>
             </View>
           </View>
           <LevelBar level={s.level.level} title={`${s.level.nextAt - s.xp} XP to level ${s.level.level + 1}`} into={s.level.into} span={s.level.span} />
@@ -90,7 +123,7 @@ export default function ProfileScreen() {
             <View key={n.label} style={{ width: '31.5%', backgroundColor: c.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: space.md, gap: 4 }}
               accessible accessibilityLabel={`${n.value} ${n.label}`}>
               <Ionicons name={n.icon} size={18} color={c.primary} />
-              <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }}>{n.value.toLocaleString()}</Text>
+              <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }}>{n.value.toLocaleString('en-US')}</Text>
               <Text style={{ color: c.muted, fontSize: 11 }}>{n.label}</Text>
             </View>
           ))}
@@ -98,12 +131,11 @@ export default function ProfileScreen() {
 
         <View style={{ gap: space.sm }}>
           <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Badges</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'space-between' }}>
-            {s.badges.map((b) => <BadgeTile key={b.id} badge={b} />)}
-          </View>
+          <BadgeShelf badges={s.badges} />
         </View>
 
         <Card style={{ paddingVertical: space.sm, gap: 0 }}>
+          <Row icon="stats-chart-outline" label="Weekly review" detail="This week vs last" onPress={() => router.push('/weekly-review' as Href)} />
           <Row icon="settings-outline" label="Settings" detail="Theme, reading font" onPress={() => router.push('/settings')} />
           <Row icon={syncError ? 'alert-circle-outline' : 'sync'} label="Sync with computer" detail={cfg.token ? (syncError ? 'Last sync failed' : 'Paired') : 'Not paired'}
             onPress={() => router.push('/sync')} />

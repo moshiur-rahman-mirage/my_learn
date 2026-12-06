@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View, useColorScheme } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
@@ -7,13 +7,19 @@ import { router } from 'expo-router'
 import { readDailyReminderSettings, refreshDailyReminderSchedule, requestDailyReminderPermission, saveDailyReminderSettings, type DailyReminderSettings } from '@/data/dailyReminder'
 import * as DocumentPicker from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { LLM_PROMPT, SAMPLE_CSV } from '@/data/sampleCsv'
-import { restoreAppDb } from '@/db/expoDb'
+import { looksLikeSqlite, openAppDb, restoreAppDb } from '@/db/expoDb'
 import { useDb, useReloadDb } from '@/db/DbProvider'
 import { NoteView } from '@/note/NoteView'
 import { shareTextFile, sharePhoneBackup } from '@/platform/share'
+import { chooseSnapshotFolder, hasSnapshotFolder, restoreSnapshot, saveSnapshotToFolder, shareSnapshot, verifySnapshotFile } from '@/platform/snapshot'
+import { readBackupStatus, refreshBackupReminderSchedule, requestBackupNotificationPermission, saveBackupInterval } from '@/data/backupReminder'
+import { ageLabel, type BackupInterval } from '@/domain/backupReminder'
+import { SNAPSHOT_MAGIC } from '@/domain/snapshot'
 import { DAILY_GOALS, LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type Design, type ReadingFont, type ReadingTheme, type ThemeMode } from '@/state/prefs'
 import { ACCENTS, DESIGNS, colorsFor, radius, space, useColors } from '@/ui/theme'
+import { AppLockSettings } from '@/ui/AppLockSettings'
 
 const SAMPLE = `## Why practice beats rereading
 
@@ -101,6 +107,12 @@ export default function SettingsScreen() {
   const p = usePrefs()
   const scheme = useColorScheme()
   const [reminder, setReminder] = useState<DailyReminderSettings | null>(null)
+  const [snapBusy, setSnapBusy] = useState<string | null>(null)
+  const [canCancel, setCanCancel] = useState(false)
+  const cancelRef = useRef(false)
+  const [lastSnap, setLastSnap] = useState<Date | null>(null)
+  const [backupInterval, setBackupInterval] = useState<BackupInterval>('off')
+  const [folderSet, setFolderSet] = useState(false)
   const [reminderBusy, setReminderBusy] = useState(false)
   const [showReminderTime, setShowReminderTime] = useState(false)
   const [reminderTimeDraft, setReminderTimeDraft] = useState('20:00')
@@ -119,6 +131,15 @@ export default function SettingsScreen() {
       mounted.current = false
     }
   }, [db])
+
+  const loadBackup = useCallback(async () => {
+    const st = await readBackupStatus(db)
+    if (!mounted.current) return
+    setLastSnap(st.last)
+    setBackupInterval(st.interval)
+    setFolderSet(await hasSnapshotFolder(db))
+  }, [db])
+  useEffect(() => { void loadBackup().catch(() => undefined) }, [loadBackup])
 
   const updateReminder = async (patch: Partial<DailyReminderSettings>) => {
     if (!reminder || reminderBusy) return
@@ -181,34 +202,170 @@ export default function SettingsScreen() {
     }
   }
 
-  const reloadDb = useReloadDb()
-  const restore = async () => {
+  const mb = (n: number) => (n >= 1073741824 ? `${(n / 1073741824).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1048576))} MB`)
+  /** Runs a long snapshot job: shows its progress line, keeps the screen awake, and always clears the busy state. */
+  const longTask = async (label: string, cancellable: boolean, job: () => Promise<void>) => {
+    if (snapBusy) return
+    cancelRef.current = false
+    setCanCancel(cancellable)
+    setSnapBusy(label)
+    await activateKeepAwakeAsync('tomo-snapshot').catch(() => undefined)
+    try { await job() } finally {
+      void Promise.resolve(deactivateKeepAwake('tomo-snapshot')).catch(() => undefined)
+      setSnapBusy(null)
+      setCanCancel(false)
+      void loadBackup().catch(() => undefined)
+    }
+  }
+  const fail = (title: string, e: unknown, tail = '') => Alert.alert(title, `${e instanceof Error ? e.message : String(e)}${tail}`)
+
+  const snapshot = () => longTask('Preparing…', false, async () => {
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true })
-      if (r.canceled || !r.assets[0]) return
-      const picked = new File(r.assets[0].uri)
+      const info = await shareSnapshot(db, (done, total) => setSnapBusy(`Packing ${mb(done)} of ${mb(total)}…`))
+      Alert.alert('Snapshot ready', `It holds your data and ${info.files} book file${info.files === 1 ? '' : 's'} (${mb(info.bytes)}). If you saved it from the share sheet, it is now your latest snapshot. Tip: Check a snapshot file confirms it is readable.`)
+    } catch (e) { fail('Snapshot failed', e) }
+  })
+
+  const saveToFolder = (change: boolean) => longTask('Preparing…', false, async () => {
+    try {
+      if (change && !(await chooseSnapshotFolder(db))) return
+      const r = await saveSnapshotToFolder(db, (done, total) => setSnapBusy(`Saving ${mb(done)} of ${mb(total)}…`))
+      if (r) Alert.alert('Snapshot saved', `${r.name} is in “${r.folder}” (${r.files} book file${r.files === 1 ? '' : 's'}, ${mb(r.bytes)} of books).`)
+    } catch (e) { fail('Could not save the snapshot', e, '\n\nTry “Full snapshot” (share sheet) instead.') }
+  })
+
+  const reloadDb = useReloadDb()
+
+  /** Picks a backup without copying a multi-gigabyte snapshot into the cache (reads it in place). */
+  const pickBackup = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: false })
+    if (r.canceled || !r.assets[0]) return null
+    const name = r.assets[0].name
+    let file = new File(r.assets[0].uri)
+    const magic = async (f: File) => {
+      const head = f.open()
+      try { return String.fromCharCode(...(await head.readBytes(SNAPSHOT_MAGIC.length))) === SNAPSHOT_MAGIC } finally { head.close() }
+    }
+    let isSnapshot: boolean
+    try { isSnapshot = await magic(file) } catch {
+      // some providers cannot be read in place: fall back to a copy in the cache
+      const copy = new File(Paths.cache, 'picked-backup.tmp')
+      if (copy.exists) copy.delete()
+      await file.copy(copy)
+      file = copy
+      isSnapshot = await magic(file)
+    }
+    return { file, name, isSnapshot }
+  }
+
+  const checkSnapshot = async () => {
+    if (snapBusy) return
+    try {
+      const picked = await pickBackup()
+      if (!picked) return
+      if (!picked.isSnapshot) {
+        const ok = await looksLikeSqlite(picked.file).catch(() => false)
+        Alert.alert(ok ? 'Data backup looks fine' : 'Not a Tomo backup', ok ? `“${picked.name}” is a data-only backup (${mb(picked.file.size)}). It has the SQLite header; it is fully checked when restored.` : `“${picked.name}” is not a Tomo snapshot or data backup.`)
+        return
+      }
+      await longTask('Checking 0%…', true, async () => {
+        try {
+          const rep = await verifySnapshotFile(picked.file, (d, t) => setSnapBusy(`Checking ${Math.round((d / Math.max(1, t)) * 100)}%…`), () => cancelRef.current)
+          const when = rep.createdAt ? new Date(rep.createdAt) : null
+          Alert.alert('Snapshot is intact', `“${picked.name}”\n\n${rep.files} book file${rep.files === 1 ? '' : 's'} (${mb(rep.bytes)}), database ${mb(rep.dbBytes)}.${when ? `\nMade ${when.toLocaleString()} (${ageLabel(when, new Date())}).` : ''}\n\nThe whole file was read to the end and the database header is valid. Nothing was changed.`)
+        } catch (e) { fail('Snapshot problem', e, '\n\nDo not rely on this file.') }
+      })
+    } catch (e) { fail('Could not check the file', e) }
+  }
+
+  /** Restores a snapshot file (inside longTask) and tells the user what to expect next. */
+  const runSnapshotRestore = async (file: File) => {
+    try {
+      const info = await restoreSnapshot(
+        file,
+        (done, total) => setSnapBusy(done >= total ? 'Installing…' : `Restoring ${Math.round((done / Math.max(1, total)) * 100)}%…`),
+        () => cancelRef.current,
+      )
+      reloadDb()
+      // the snapshot brings its old sync pairing along: if the computer's history changed since, the next sync re-downloads everything
+      const paired = await (await openAppDb()).first<{ value: string }>("SELECT value FROM app_meta WHERE key = 'sync_token'").catch(() => null)
+      Alert.alert('Restored', `Your data and ${info.files} book file${info.files === 1 ? '' : 's'} are back. If the Books tab looks stale, close and reopen Tomo.${paired ? '\n\nThis phone is still paired with your computer as it was when the snapshot was made. Sync once now; if the computer’s data has changed since, it will replace the phone’s data with the computer’s.' : ''}`)
+    } catch (e) { fail('Restore failed', e, '\n\nYour current data was left unchanged.') }
+  }
+
+  const restore = async () => {
+    if (snapBusy) return
+    try {
+      const picked = await pickBackup()
+      if (!picked) return
+      const { file, name, isSnapshot } = picked
+      if (isSnapshot) {
+        Alert.alert(
+          'Restore this snapshot?',
+          `“${name}” will REPLACE everything on this phone: plans, notes, progress, books and audiobooks. Your current data is kept until the restore has finished and is put back if it fails or the app is closed half way. Tip: run “Check a snapshot file” first.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Back up first, then replace',
+              onPress: () => void longTask('Backing up first…', true, async () => {
+                // a snapshot of what is on the phone now, so nothing is lost if the restored data is not what was expected
+                try {
+                  const saved = await saveSnapshotToFolder(db, (done, total) => setSnapBusy(`Backing up first: ${mb(done)} of ${mb(total)}…`))
+                  if (!saved) return
+                } catch (e) { fail('Backup failed, so nothing was restored', e); return }
+                await runSnapshotRestore(file)
+              }),
+            },
+            {
+              text: 'Replace everything',
+              style: 'destructive',
+              onPress: () => void longTask('Restoring 0%…', true, () => runSnapshotRestore(file)),
+            },
+          ],
+        )
+        return
+      }
+      // a data-only backup is small: make sure it is a real file before the database is swapped
+      let local = file
+      if (!file.uri.startsWith('file:')) {
+        local = new File(Paths.cache, 'picked-backup.db')
+        if (local.exists) local.delete()
+        await file.copy(local)
+      }
       Alert.alert(
         'Restore this backup?',
-        `“${r.assets[0].name}” will REPLACE everything on this phone (plans, notes, progress). A safety copy is kept and used automatically if the restore fails.`,
+        `“${name}” will REPLACE everything on this phone (plans, notes, progress). A safety copy is kept and used automatically if the restore fails.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
             text: 'Replace my data',
             style: 'destructive',
             onPress: () => {
-              restoreAppDb(picked, new File(Paths.cache, 'pre-restore.db'))
+              restoreAppDb(local, new File(Paths.cache, 'pre-restore.db'))
                 .then(() => {
                   reloadDb()
                   Alert.alert('Restored', 'Your backup is back on this phone.')
                 })
-                .catch((e: unknown) => Alert.alert('Restore failed', `${e instanceof Error ? e.message : String(e)}\n\nYour current data was left unchanged.`))
+                .catch((e: unknown) => fail('Restore failed', e, '\n\nYour current data was left unchanged.'))
             },
           },
         ],
       )
     } catch (e) {
-      Alert.alert('Restore failed', e instanceof Error ? e.message : String(e))
+      fail('Restore failed', e)
     }
+  }
+
+  const changeBackupInterval = async (next: BackupInterval) => {
+    setBackupInterval(next)
+    try {
+      await saveBackupInterval(db, next)
+      if (next !== 'off' && !(await requestBackupNotificationPermission())) {
+        Alert.alert('Notifications are off', 'You will still see a reminder on the Home screen. Allow notifications in system settings to get one outside the app too.')
+      }
+      await refreshBackupReminderSchedule(db)
+    } catch (e) { fail('Could not save the reminder', e) }
+    void loadBackup().catch(() => undefined)
   }
   const shareSample = async (kind: 'csv' | 'prompt') => {
     try {
@@ -394,22 +551,70 @@ export default function SettingsScreen() {
         <Text style={{ color: c.faint, fontSize: 12 }}>Uses local time. Android may deliver a little later.</Text>
       </Section>
 
+      <Section title="Privacy / App lock">
+        <AppLockSettings />
+      </Section>
+
       <Section title="Data">
         <Pressable onPress={() => void backup()} accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
           <Ionicons name="archive-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.text, fontWeight: '600' }}>Back up this phone</Text>
-            <Text style={{ color: c.muted, fontSize: 12 }}>A complete copy of your plans, notes and progress, to keep in Drive or Files</Text>
+            <Text style={{ color: c.text, fontWeight: '600' }}>Back up data only</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Small file: plans, notes, progress and saved articles (no books)</Text>
           </View>
           <Ionicons name="share-outline" size={18} color={c.faint} />
         </Pressable>
-        <Pressable onPress={() => void restore()} accessibilityRole="button"
+        <Pressable onPress={() => void snapshot()} disabled={!!snapBusy} accessibilityRole="button"
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+          <Ionicons name="cube-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '600' }}>{snapBusy ?? 'Full snapshot'}</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Everything: data plus all books, audiobooks, covers and reading positions. Needs free space for a temporary copy</Text>
+          </View>
+          <Ionicons name="share-outline" size={18} color={c.faint} />
+        </Pressable>
+        {snapBusy && canCancel ? (
+          <Pressable onPress={() => { cancelRef.current = true }} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ color: c.danger ?? c.primary, fontWeight: '700' }}>Cancel (nothing is changed)</Text>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={() => void saveToFolder(false)} disabled={!!snapBusy} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, opacity: snapBusy ? 0.5 : 1 }}>
+          <Ionicons name="folder-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '600' }}>Save snapshot to a folder</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Writes the .tomo file straight into a folder you choose (Drive, SD card, Downloads) with no temporary copy</Text>
+          </View>
+        </Pressable>
+        {folderSet ? (
+          <Pressable onPress={() => void saveToFolder(true)} disabled={!!snapBusy} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', opacity: snapBusy ? 0.5 : 1 }}>
+            <Text style={{ color: c.primary, fontWeight: '600' }}>Choose a different snapshot folder</Text>
+          </Pressable>
+        ) : null}
+        <Text style={{ color: lastSnap ? c.muted : c.faint, fontSize: 13 }}>
+          {lastSnap ? `Last snapshot: ${lastSnap.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} (${ageLabel(lastSnap, new Date())})` : 'Last snapshot: never'}
+        </Text>
+        <Segmented
+          label="Remind me to back up"
+          value={backupInterval}
+          options={[{ value: 'off', label: 'Off' }, { value: 'weekly', label: 'Weekly' }, { value: 'monthly', label: 'Monthly' }]}
+          onChange={(v) => void changeBackupInterval(v)}
+        />
+        <Pressable onPress={() => void checkSnapshot()} disabled={!!snapBusy} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, opacity: snapBusy ? 0.5 : 1 }}>
+          <Ionicons name="shield-checkmark-outline" size={20} color={c.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.text, fontWeight: '600' }}>Check a snapshot file</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Reads a .tomo file to the end and reports what is inside, without restoring it</Text>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => void restore()} disabled={!!snapBusy} accessibilityRole="button"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44, opacity: snapBusy ? 0.5 : 1 }}>
           <Ionicons name="download-outline" size={20} color={c.primary} />
           <View style={{ flex: 1 }}>
             <Text style={{ color: c.text, fontWeight: '600' }}>Restore from a backup</Text>
-            <Text style={{ color: c.muted, fontSize: 12 }}>Pick a backup file made by “Back up this phone”; it replaces the data on this phone</Text>
+            <Text style={{ color: c.muted, fontSize: 12 }}>Pick a data backup (.db) or a full snapshot (.tomo); it replaces what is on this phone</Text>
           </View>
           <Ionicons name="folder-open-outline" size={18} color={c.faint} />
         </Pressable>
@@ -444,7 +649,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Text style={{ color: c.faint, textAlign: 'center', fontSize: 12 }}>
-        Learning Tracker {Constants.expoConfig?.version ?? ''} · your data stays on this phone and your computer
+        Tomo {Constants.expoConfig?.version ?? ''} · your data stays on this phone and your computer
       </Text>
     </ScrollView>
   )

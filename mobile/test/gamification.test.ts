@@ -157,3 +157,58 @@ describe('loadStats', () => {
     expect((await loadStats(db, 10)).totals.notes).toBe(1)
   })
 })
+
+describe('more badges', () => {
+  it('has unique ids, four tiers, and is hard: nothing is earned from a small account', () => {
+    const all = badgesOf(zero)
+    expect(all.length).toBeGreaterThanOrEqual(35)
+    expect(new Set(all.map((b) => b.id)).size).toBe(all.length)
+    expect(new Set(all.map((b) => b.tier))).toEqual(new Set(['bronze', 'silver', 'gold', 'platinum']))
+    // 313 topics, a 9-day streak: bronze and a little silver, no gold or platinum
+    const you = badgesOf({ ...zero, topicsDone: 313, bestStreak: 9, notes: 40, reads: 60, cardStages: 300, reviewStages: 80 })
+    expect(you.filter((b) => b.earned && (b.tier === 'gold' || b.tier === 'platinum'))).toEqual([])
+  })
+
+  it('every kind of total can earn its top badge', () => {
+    const big = badgesOf({ topicsDone: 10000, notes: 1000, reviewStages: 1000, cardStages: 10000, plansFinished: 10, reads: 2500, currentStreak: 730, bestStreak: 730 })
+    expect(big.every((b) => b.earned)).toBe(true)
+  })
+
+  it('locked badges say where you are and what it takes', () => {
+    const b = badgesOf({ ...zero, topicsDone: 750 }).find((x) => x.id === 'topics-1000')!
+    expect(b).toMatchObject({ earned: false, value: 750, target: 1000, progress: 0.75, tier: 'gold' })
+  })
+
+  it('all-rounder needs 100 of every one of topics, notes, reads and card stages', () => {
+    const part = badgesOf({ ...zero, topicsDone: 100, notes: 100, reads: 100, cardStages: 50 }).find((b) => b.id === 'all-rounder')!
+    expect(part).toMatchObject({ earned: false, progress: 0.5 })
+    expect(badgesOf({ ...zero, topicsDone: 100, notes: 100, reads: 100, cardStages: 100 }).find((b) => b.id === 'all-rounder')!.earned).toBe(true)
+  })
+
+  it('xp and level badges follow the XP', () => {
+    const b = badgesOf({ ...zero, topicsDone: 2500 }) // 50,000 XP = level 32
+    expect(b.find((x) => x.id === 'xp-50000')!.earned).toBe(true)
+    expect(b.find((x) => x.id === 'level-30')!.earned).toBe(true)
+    expect(b.find((x) => x.id === 'level-40')!.earned).toBe(false)
+    expect(b.find((x) => x.id === 'xp-100000')!.earned).toBe(false)
+  })
+
+  it('names the tier in the celebration, hardest badge first', () => {
+    const before = badgesOf({ ...zero, topicsDone: 990 })
+    const after = badgesOf({ ...zero, topicsDone: 1000 })
+    const prev = snapshotOf(levelOf(xpOf({ ...zero, topicsDone: 990 })), before, false, '2026-12-06', null)
+    const next = snapshotOf(levelOf(xpOf({ ...zero, topicsDone: 1000 })), after, false, '2026-12-06', prev)
+    const found = celebrationsBetween(prev, next, levelOf(xpOf({ ...zero, topicsDone: 1000 })), after, 0).filter((c) => c.kind === 'badge')
+    expect(found[0]).toMatchObject({ title: 'Gold badge: Thousand strong', tier: 'gold' })
+    expect(found[0].message).toContain('Few get this far')
+  })
+
+  it('does not announce a newly added badge you already qualified for (old snapshot)', () => {
+    const t = { ...zero, topicsDone: 1100 } // already past topics-1000, which did not exist before
+    const old = { level: 3, badges: ['first-step', 'topics-10'], goalDay: null } // saved before `known` existed
+    const next = snapshotOf(levelOf(xpOf(t)), badgesOf(t), false, '2026-12-06', old)
+    const badgeNews = celebrationsBetween(old, next, levelOf(xpOf(t)), badgesOf(t), 0).filter((c) => c.kind === 'badge')
+    expect(badgeNews.map((c) => c.title).join()).not.toContain('Thousand strong')
+    expect(next.badges).toContain('topics-1000') // but it is recorded, so it shows as earned
+  })
+})
