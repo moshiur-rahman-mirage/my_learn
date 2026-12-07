@@ -1,9 +1,0 @@
-expo.modules.tomospeech.tomo-speech-pngs-0 C:\mylearn\mobile\modules\tomo-speech\android\build\generated\res\pngs\release
-expo.modules.tomospeech.tomo-speech-updated_navigation_xml-1 C:\mylearn\mobile\modules\tomo-speech\android\build\generated\updated_navigation_xml\release
-expo.modules.tomospeech.tomo-speech-mergeReleaseResources-2 C:\mylearn\mobile\modules\tomo-speech\android\build\intermediates\incremental\release\mergeReleaseResources\merged.dir
-expo.modules.tomospeech.tomo-speech-mergeReleaseResources-3 C:\mylearn\mobile\modules\tomo-speech\android\build\intermediates\incremental\release\mergeReleaseResources\stripped.dir
-expo.modules.tomospeech.tomo-speech-release-4 C:\mylearn\mobile\modules\tomo-speech\android\build\intermediates\merged_res\release\mergeReleaseResources
-expo.modules.tomospeech.tomo-speech-release-5 C:\mylearn\mobile\modules\tomo-speech\android\build\intermediates\packaged_res\release\packageReleaseResources
-expo.modules.tomospeech.tomo-speech-main-6 C:\mylearn\mobile\modules\tomo-speech\android\src\main\res
-expo.modules.tomospeech.tomo-speech-release-7 C:\mylearn\mobile\modules\tomo-speech\android\src\release\res
-gradleHome-0 C:\Users\mrtaz\.gradle
