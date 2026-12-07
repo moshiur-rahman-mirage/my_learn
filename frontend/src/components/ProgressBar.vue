@@ -8,7 +8,11 @@ const props = withDefaults(defineProps<{ progress: Progress; size?: 'sm' | 'md' 
   showLabel: true,
 })
 
-const width = computed(() => `${props.progress.percent ?? 0}%`)
+// a sliver stays visible for tiny non-zero progress so "started" reads differently from "not started"
+const width = computed(() => {
+  const p = props.progress.percent ?? 0
+  return `${p > 0 ? Math.max(p, 2) : 0}%`
+})
 const height = computed(() => ({ sm: 'h-1.5', md: 'h-2', lg: 'h-3' })[props.size])
 const done = computed(() => props.progress.percent === 100)
 </script>
@@ -25,8 +29,8 @@ const done = computed(() => props.progress.percent === 100)
       :aria-label="percentLabel(progress)"
     >
       <div
-        class="h-full rounded-full transition-[width] duration-300"
-        :class="done ? 'bg-emerald-500' : 'bg-emerald-600 dark:bg-emerald-500'"
+        class="h-full rounded-full bg-gradient-to-r transition-[width] duration-500 ease-out"
+        :class="done ? 'from-emerald-500 to-teal-400' : 'from-emerald-600 to-emerald-400 dark:from-emerald-500 dark:to-emerald-300'"
         :style="{ width }"
       />
     </div>

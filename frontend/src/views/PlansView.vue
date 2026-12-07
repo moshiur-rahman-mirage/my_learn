@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Archive, ArchiveRestore, Download, ExternalLink, ListChecks, Pencil, Plus, Search, Trash2, Upload } from 'lucide-vue-next'
 import { plansApi } from '../api'
 import { errorMessage } from '../api/client'
-import type { Plan, PlanStatus } from '../types/api'
+import type { Plan, PlanStatus, PlanTag } from '../types/api'
 import { relativeTime } from '../lib/format'
 import { useToast } from '../composables/useToast'
 import { useConfirm } from '../composables/useConfirm'
@@ -52,15 +52,15 @@ onMounted(() => {
   }
 })
 
-async function save(name: string, description: string | null, targetDate: string | null) {
+async function save(name: string, description: string | null, targetDate: string | null, tag: PlanTag | null) {
   busy.value = true
   try {
     const editing = dialog.value.plan
     if (editing) {
-      await plansApi.update({ ...editing, name, description, targetDate })
+      await plansApi.update({ ...editing, name, description, targetDate, tag })
       toast.success('Plan saved')
     } else {
-      const created = await plansApi.create(name, description, targetDate)
+      const created = await plansApi.create(name, description, targetDate, tag)
       toast.success('Plan created')
       dialog.value.open = false
       void planList.refresh()

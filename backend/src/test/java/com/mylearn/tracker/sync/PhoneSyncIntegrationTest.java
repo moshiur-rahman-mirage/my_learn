@@ -341,6 +341,28 @@ class PhoneSyncIntegrationTest extends IntegrationTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void planTagSyncsAndInvalidOrAbsentValuesAreHandled() {
+        // desktop -> phone: snapshot carries the tag
+        plans.update(planId, new com.mylearn.tracker.plan.dto.UpdatePlanRequest("Desk plan", null,
+                com.mylearn.tracker.plan.PlanStatus.ACTIVE, plans.get(planId).version(), null, "finance"));
+        SyncResponse pulled = sync(0, List.of());
+        assertThat(find(pulled, "plan", planKey).data()).containsEntry("tag", "FINANCE");
+
+        // phone -> desktop: new plan with a tag (lower case is normalised)
+        String k = UUID.randomUUID().toString();
+        sync(pulled.cursor(), List.of(new Change("plan", k, now(), false, Map.of("name", "Tagged", "status", "ACTIVE", "tag", "math"))));
+        assertThat(jdbc.queryForObject("SELECT tag FROM learning_plan WHERE external_id = ?", String.class, k)).isEqualTo("MATH");
+
+        // absent field (older peer) must not erase the tag
+        sync(pulled.cursor(), List.of(new Change("plan", k, now(), false, Map.of("name", "Tagged", "status", "ACTIVE"))));
+        assertThat(jdbc.queryForObject("SELECT tag FROM learning_plan WHERE external_id = ?", String.class, k)).isEqualTo("MATH");
+
+        // invalid value -> null, sync does not fail
+        sync(pulled.cursor(), List.of(new Change("plan", k, now(), false, Map.of("name", "Tagged", "status", "ACTIVE", "tag", "COOKING"))));
+        assertThat(jdbc.queryForObject("SELECT tag FROM learning_plan WHERE external_id = ?", String.class, k)).isNull();
+    }
+
     // --- helpers -------------------------------------------------------------------------------
 
     private SyncResponse sync(long since, List<Change> changes) {

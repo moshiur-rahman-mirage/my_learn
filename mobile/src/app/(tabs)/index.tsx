@@ -118,27 +118,9 @@ function ClassicHome({ counts, stats: s, plans, featured, last, paired, cheer, a
           <TodayStrip streak={s.totals.currentStreak} actions={s.actionsToday} goal={s.goal} minutes={counts.minutesToday} message={cheer} />
         </View>
 
-        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
-          <SectionHeader title="Activity" action={{ label: 'Profile', onPress: () => router.push('/profile') }} />
-          <Card style={{ padding: space.md }}>
-            {activity?.year === activityYear ? (
-              <YearHeatmap days={activity.days} year={activityYear} onChangeYear={setActivityYear} />
-            ) : (
-              <View style={{ height: 104, justifyContent: 'center', alignItems: 'center' }}>
-                {activityError ? <ErrorText message={activityError} /> : <Text style={{ ...type.caption, color: c.muted }}>Loading activity…</Text>}
-              </View>
-            )}
-          </Card>
-        </View>
-
         {last ? <ContinueReading last={last} /> : null}
 
         <ContinueBookCard />
-
-        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
-          <SectionHeader title="Suggested for you" action={{ label: 'More picks', onPress: () => router.push('/short-read' as Href) }} />
-          <SuggestedRead item={featured} />
-        </View>
 
         {counts.dueCards > 0 ? (
           <View style={{ paddingHorizontal: space.lg }}>
@@ -158,6 +140,11 @@ function ClassicHome({ counts, stats: s, plans, featured, last, paired, cheer, a
             </Pressable>
           </View>
         ) : null}
+
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
+          <SectionHeader title="Suggested for you" action={{ label: 'More picks', onPress: () => router.push('/short-read' as Href) }} />
+          <SuggestedRead item={featured} />
+        </View>
 
         <View style={{ gap: space.md }}>
           <View style={{ paddingHorizontal: space.lg }}>
@@ -186,6 +173,20 @@ function ClassicHome({ counts, stats: s, plans, featured, last, paired, cheer, a
           )}
         </View>
 
+        {/* looking back comes after looking forward: the next step is above the fold */}
+        <View style={{ paddingHorizontal: space.lg, gap: space.md }}>
+          <SectionHeader title="Activity" action={{ label: 'Profile', onPress: () => router.push('/profile') }} />
+          <Card style={{ padding: space.md }}>
+            {activity?.year === activityYear ? (
+              <YearHeatmap days={activity.days} year={activityYear} onChangeYear={setActivityYear} />
+            ) : (
+              <View style={{ height: 104, justifyContent: 'center', alignItems: 'center' }}>
+                {activityError ? <ErrorText message={activityError} /> : <Text style={{ ...type.caption, color: c.muted }}>Loading activity…</Text>}
+              </View>
+            )}
+          </Card>
+        </View>
+
       </ScrollView>
       <StatusBarShade />
     </View>
@@ -198,20 +199,26 @@ function TodayStrip({ streak, actions, goal, minutes, message }: { streak: numbe
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card, backgroundColor: c.card, borderWidth: 1, borderColor: c.border }}>
       <GoalRing value={actions} goal={goal} size={52}>
-        <Text style={{ color: c.text, fontSize: 13, fontWeight: '800' }}>{actions}</Text>
+        {actions >= goal
+          ? <Ionicons name="checkmark" size={22} color={c.primary} accessibilityLabel="Today's goal met" />
+          : <Text style={{ color: c.text, fontSize: 13, fontWeight: '800' }}>{actions}</Text>}
       </GoalRing>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Ionicons name="flame" size={15} color={streak > 0 ? '#e8833a' : c.faint} />
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{streak} day{streak === 1 ? '' : 's'}</Text>
+            <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{streak}-day streak</Text>
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons name="time-outline" size={15} color={c.muted} />
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{minutes} min</Text>
-          </View>
-          <Text style={{ color: c.muted, fontSize: 13 }}>{actions}/{goal} today</Text>
+          {minutes > 0 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons name="time-outline" size={15} color={c.muted} />
+              <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{minutes} min read</Text>
+            </View>
+          ) : null}
         </View>
+        <Text style={{ color: c.muted, fontSize: 13 }}>
+          {actions >= goal ? `Daily goal met: ${actions} of ${goal} learning actions` : `${actions} of ${goal} learning actions today`}
+        </Text>
         <Text style={{ ...type.caption, color: c.muted }} numberOfLines={1}>{message}</Text>
       </View>
     </View>
@@ -299,7 +306,7 @@ function SuggestedRead({ item }: { item: ShortReadCandidate | null }) {
 /** A plan as a book on the shelf: cover, title, progress. */
 function ShelfBook({ plan }: { plan: Plan }) {
   const c = useColors()
-  const pct = plan.progress.percent ?? 0
+  const pct = Math.round(plan.progress.percent ?? 0)
   return (
     <Pressable onPress={() => openPlan(plan)} accessibilityRole="button" accessibilityLabel={`${plan.name}, ${pct}% done`}
       style={({ pressed }) => ({ width: 112, gap: space.sm, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
@@ -307,7 +314,7 @@ function ShelfBook({ plan }: { plan: Plan }) {
       <View style={{ height: 3, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
         <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.primary }} />
       </View>
-      <Text style={{ ...type.bookTitle, fontSize: 14, lineHeight: 18, color: c.text }} numberOfLines={2}>{plan.name}</Text>
+      <Text style={{ ...type.bookTitle, fontSize: 14, lineHeight: 18, color: c.text }} numberOfLines={2} textBreakStrategy="balanced">{plan.name}</Text>
       <Text style={{ ...type.caption, color: c.muted }}>{pct}% · {plan.progress.total - plan.progress.completed} left</Text>
     </Pressable>
   )

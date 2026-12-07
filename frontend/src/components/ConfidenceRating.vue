@@ -28,7 +28,7 @@ function pick(level: number) {
       role="radio"
       :aria-checked="modelValue === l.level"
       :disabled="disabled"
-      class="rounded-full border text-xs font-medium transition-colors disabled:opacity-50"
+      class="rounded-full border text-xs font-medium transition-all hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:opacity-50"
       :class="[
         compact ? 'size-6' : 'px-2 py-0.5',
         modelValue === l.level ? l.on : 'border-slate-300 text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300',

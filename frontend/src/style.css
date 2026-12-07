@@ -10,7 +10,37 @@
 
 html,
 body {
-  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+}
+html {
+  scroll-behavior: smooth;
+}
+::selection {
+  background: rgb(16 185 129 / 0.25);
+}
+/* slim, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+.dark * {
+  scrollbar-color: var(--color-slate-700) transparent;
+}
+button:not(:disabled),
+[role="button"],
+select {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* --- small shared building blocks ------------------------------------------------- */
@@ -18,17 +48,18 @@ body {
 /* A utility (not a component class) so the button variants below can @apply it. */
 @utility btn {
   @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium
-    transition-colors disabled:cursor-not-allowed disabled:opacity-50
+    transition-[color,background-color,border-color,transform,box-shadow] active:not-disabled:scale-[0.97]
+    disabled:cursor-not-allowed disabled:opacity-50
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500;
 }
 
 @layer components {
   .card {
-    @apply rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900;
+    @apply rounded-xl border border-slate-200 bg-white shadow-xs transition-shadow dark:border-slate-800 dark:bg-slate-900 dark:shadow-none;
   }
 
   .btn-primary {
-    @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+    @apply btn bg-emerald-600 text-white shadow-sm hover:bg-emerald-700;
   }
   .btn-secondary {
     @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50
@@ -96,6 +127,32 @@ body {
   --chart-text: #94a3b8;
   --chart-surface: #0f172a;
 }
+
+/* shimmer placeholder used by LoadingState */
+.skeleton {
+  @apply rounded-lg bg-slate-200 dark:bg-slate-800;
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.dark .skeleton {
+  background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* shared enter/leave transitions */
+.fade-enter-active, .fade-leave-active { transition: opacity 0.15s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+.pop-enter-active, .pop-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(8px) scale(0.97); }
+.toast-enter-active, .toast-leave-active { transition: opacity 0.2s ease, transform 0.2s ease; }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateX(24px); }
+.toast-move { transition: transform 0.2s ease; }
+.page-enter-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.page-enter-from { opacity: 0; transform: translateY(6px); }
 
 .chart-grid { stroke: var(--chart-grid); stroke-width: 1; }
 .chart-baseline { stroke: var(--chart-baseline); }

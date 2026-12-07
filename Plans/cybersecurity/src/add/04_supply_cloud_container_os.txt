@@ -1,0 +1,346 @@
+@+ SUP-01
+deep: Your software is assembled from layers of trust: your code, direct dependencies, transitive dependencies (often 10x as many), build tools and plugins, the CI system, base images, package registries, artifact repositories, signing keys and update channels. An attacker needs only the weakest layer. SolarWinds showed a build-system compromise: code was added during the build, so the source repository looked clean and the resulting binary was legitimately signed. The xz Utils backdoor showed a social attack on maintainers: a persona gained maintainer trust over about two years and added an obfuscated backdoor in release tarballs (not visible in the Git source view), targeting `sshd` through `liblzma` on systems that link them. It was found by chance because of a small login latency increase. Lessons: reproducible builds and provenance reduce hidden build changes; small teams of maintainers need support; dependency review should consider project health; and runtime anomaly detection can catch what supply chain controls miss. Frameworks: SLSA (levels of build integrity), NIST SSDF (SP 800-218), CISA/NSA guidance for developers, and OpenSSF Scorecard for project health.
+jcode: Maven and Gradle dependency pinning and verification:
+```
+<!-- Maven: enforce dependency convergence and known repositories -->
+<plugin><artifactId>maven-enforcer-plugin</artifactId>
+  <executions><execution><goals><goal>enforce</goal></goals>
+  <configuration><rules><dependencyConvergence/><banDuplicatePomDependencyVersions/></rules></configuration>
+</execution></executions></plugin>
+```
+```
+# Gradle: verify checksums and signatures of dependencies
+./gradlew --write-verification-metadata sha256,pgp help      # creates gradle/verification-metadata.xml
+```
+Generate an SBOM: `mvn org.cyclonedx:cyclonedx-maven-plugin:makeAggregateBom`.
+steps: 1) Take a sample Spring Boot project and produce an SBOM (CycloneDX plugin or `syft dir:.`). 2) Scan it with `grype sbom:./bom.json` and list the top findings. 3) Count direct versus transitive dependencies. 4) Check one important dependency on OpenSSF Scorecard (scorecard.dev) and note its maintainers, activity and checks. 5) Write a table for SolarWinds, xz and Codecov: entry point, why trust was misplaced, which control would have helped. Expected outcome: an SBOM, a vulnerability list and a comparison table.
+scen: A critical vulnerability is announced in a transitive library. How do you find where you use it across 50 services? || Query SBOMs or dependency scans (`mvn dependency:tree`, Dependency-Track) by component and version, and prioritise by exposure.
+scen: Your vendor's updates are signed and delivered automatically. Why still monitor them? || The vendor's build could be compromised; verify provenance where possible, stage updates, restrict vendor software's network access and monitor behaviour.
+scen: A critical open-source library has one unpaid maintainer. Risk and options? || Single point of failure and social engineering risk; consider sponsoring, contributing review, pinning versions, or alternatives.
+scen: You must choose between auto-updating dependencies and manual updates. Trade-offs? || Auto-updates fix vulnerabilities faster but can pull compromised releases; use delays, review and lock files.
+scen: How would you detect something like the xz backdoor at runtime? || Behavioural monitoring (unexpected library behaviour, CPU or latency anomalies on `sshd`), integrity checks of packages against upstream, and distribution security feeds.
+
+@+ SUP-02
+deep: The mechanism is dependency resolution. Maven Central and private repositories are consulted in the order configured; a build tool with multiple repositories for the same coordinates (groupId:artifactId) can fetch from the wrong place. For npm, unscoped names are global; for Python, `--extra-index-url` makes pip consider both indexes and choose the highest version. Maven is less prone because groupId is namespaced and Central verifies ownership of domains, but misconfigured repository order, plugin repositories and snapshot repositories can still be hijacked, and typosquatted or look-alike artifact IDs exist. Defences: a single repository manager (Nexus, Artifactory) as the only source, with rules routing internal namespaces to the internal repository and blocking them from proxying public registries; claim your namespaces publicly; use lock files with checksums; and review `repositories` blocks in `pom.xml`/`settings.xml`.
+jcode: Maven settings and repository routing:
+```
+<!-- settings.xml: all traffic through the repository manager -->
+<mirrors><mirror><id>corp</id><mirrorOf>*</mirrorOf><url>https://repo.corp.example/maven-public</url></mirror></mirrors>
+```
+In Artifactory or Nexus configure routing so that `com.corp.internal.*` is served only from the internal repository and never searched on the proxy of Central. For npm: `.npmrc` with `@corp:registry=https://npm.corp.example/` and `package-lock.json` committed; for pip: use `--index-url` (not `--extra-index-url`) and `--require-hashes`.
+steps: 1) Spin up Verdaccio (npm) or a local Nexus in Docker. 2) Publish a harmless internal package `@acme/util` privately and an unscoped `acme-util` version 1.0.0. 3) Create a "public" registry mock with `acme-util` at version 99.0.0 and configure a client to look at both registries; observe which is selected. 4) Fix the client configuration with scoped registry mapping and verify. 5) Search your own repos for `--extra-index-url`, unscoped internal package names and multiple `<repository>` declarations. Expected outcome: a reproduction in a closed lab and a hardened configuration.
+scen: Your internal Maven artifact `com.corp:billing-core` is also searchable on a mirror of Central. Risk? || A same-coordinate public artifact could be preferred or confused; route the namespace internally only and block outbound proxy for it.
+scen: Python CI uses `--extra-index-url` to your private index. Fix? || Use a single index (the private one that proxies PyPI) and require hashes.
+scen: A package's internal names appear in a public JavaScript bundle. Why does it matter? || Attackers can discover internal package names and register them publicly; reserve names and scope packages.
+scen: How would you detect dependency confusion after the fact? || Compare resolved package sources in build logs and lock files, check for unexpected publishers, monitor DNS callbacks from CI.
+scen: Is Maven immune? || Not entirely: repository order, snapshot and plugin repositories, and typosquatting still pose risks; enforce one repository manager.
+
+@+ SUP-03
+deep: Malicious packages use install-time hooks (`postinstall` in npm, `setup.py` in pip, build plugins in Maven/Gradle), import-time code or later "update" attacks. Distribution tactics: typosquats (`reqeusts`), combosquats (`requests-utils`), account takeover of a popular maintainer, malicious pull requests merged by a trusting maintainer, abandoned packages whose names are re-registered, and protestware. Typical payloads steal environment variables, tokens (npm, cloud, SSH), browser data or install a backdoor. For the Java ecosystem, Maven Central requires namespace verification and signing but malicious or lookalike artifacts and compromised build plugins remain possible; the greater practical risk is vulnerable dependencies, but treat unfamiliar packages with care. Controls: review new dependencies (age, maintainers, downloads, repository link, issues), prefer well-maintained libraries, use SCA with malicious package feeds, run builds with minimal secrets and egress filtering, disable install scripts by default, and use private mirrors with approval workflows.
+jcode: Checks you can automate in CI:
+```
+# npm: install without running lifecycle scripts, then run a reviewed allow-list
+npm ci --ignore-scripts
+# Python: hash-pinned, no extra indexes
+pip install --require-hashes -r requirements.txt
+# Maven: fail on snapshot or unknown repositories
+mvn -B verify -Dmaven.repo.remote=https://repo.corp.example/maven-public
+```
+A pre-merge review checklist for new dependencies: license, maintainers (count and age), release frequency, `git` repository matches package, no suspicious install scripts, dependency tree size, known advisories.
+steps: 1) Pick three small libraries you consider adding to a project. 2) For each gather: first release date, maintainers, downloads, repository, last release, open advisories (use deps.dev and the registry page). 3) Rank them by risk and decide. 4) Run `npm audit` or `mvn org.owasp:dependency-check-maven:check` on a sample and review one finding. 5) In an isolated VM only, inspect (do not run) the install script of a deliberately named test package you create. Expected outcome: a dependency review record and a CI check list.
+scen: A teammate adds `lodahs` instead of `lodash` by typo and the build passes. How do you catch it? || PR checks for new dependencies, allow-lists in the repository manager, and SCA reports of unknown or very new packages.
+scen: A maintainer of a popular library publishes a sabotaged release. How do you limit blast radius? || Pin versions with checksums, delay adoption of new versions, stage in CI, and monitor outbound traffic.
+scen: Your build agent has production credentials in environment variables. Why risky with third-party scripts? || Malicious dependency code runs with those variables; use short-lived, scoped credentials and separate build and deploy stages.
+scen: A security team wants to ban all open source. Response? || Not feasible; instead govern: approved registries, review, SBOM, scanning and patch SLAs.
+scen: How to respond if a malicious package was installed on developer machines? || Identify affected machines by lock files and logs, isolate, rotate secrets and tokens the machines held, remove package and report to registry.
+
+@+ SUP-04
+deep: SBOMs list components (name, version, supplier, hashes, licences) in a standard format; SPDX and CycloneDX are the main ones. They answer "are we affected by CVE X" quickly. VEX (Vulnerability Exploitability eXchange) complements an SBOM by stating whether a product is actually affected, reducing noise. Provenance attestations record how an artifact was built (builder identity, source commit, build parameters); SLSA defines levels: build as code on a hosted service (L1-L2) with signed provenance, and hardened isolated builds (L3). Sigstore provides keyless signing: a short-lived certificate tied to an OIDC identity (for example a GitHub Actions workflow), recorded in a transparency log (Rekor). The deployment side matters: signatures only protect if something verifies them, so use admission controllers in Kubernetes (Kyverno, OPA Gatekeeper, Sigstore policy-controller) or verification steps in your deploy pipeline. For Java: sign Maven artifacts (GPG) when publishing, verify dependency checksums, publish an SBOM with each release and keep it with the artifact.
+jcode: Sign and verify a container image with cosign (keyless in CI) and enforce with Kyverno:
+```
+# in CI (GitHub Actions, OIDC)
+cosign sign --yes ghcr.io/acme/app@sha256:$DIGEST
+cosign attest --yes --predicate sbom.cdx.json --type cyclonedx ghcr.io/acme/app@sha256:$DIGEST
+# verify before deploy
+cosign verify ghcr.io/acme/app@sha256:$DIGEST \
+  --certificate-identity-regexp "https://github.com/acme/app/.github/workflows/.*" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+steps: 1) Build a Spring Boot image with `./mvnw spring-boot:build-image` (Buildpacks). 2) Generate an SBOM with `syft` and scan with `grype`. 3) Sign the image with cosign using a local key pair (lab) and verify it. 4) Run a local kind cluster with Kyverno and apply a policy requiring signed images; show that an unsigned image is rejected. 5) Record the provenance information you would need to answer "which commit and workflow built this". Expected outcome: a signed image, an SBOM and an enforced admission policy.
+scen: During Log4Shell response, how does an SBOM change your first hours? || You can query for affected component versions across artifacts instead of manually asking each team, speeding exposure assessment.
+scen: A vendor refuses to supply an SBOM. What do you do? || Include requirements in contracts, use SCA on delivered artifacts and assess risk; consider alternatives.
+scen: Why sign images if the registry is private? || Signing proves origin and integrity independently of registry access controls and protects against tampering or accidental pushes.
+scen: Your signature verification is optional in the pipeline. What happens? || Teams bypass it and unsigned artifacts reach production; enforce at admission or deploy gate.
+scen: An SBOM reports hundreds of CVEs, mostly unreachable. How do you prioritise? || Use VEX or reachability analysis, exposure and exploit data (KEV/EPSS), and fix actually reachable and exposed issues first.
+
+@+ CLD-01
+deep: The shared responsibility model changes by service type. In IaaS you manage guest OS, network configuration, identity, data and applications; in PaaS the provider also manages the OS and runtime; in SaaS you mainly manage identity, configuration and data. In all models you are responsible for identity and access, data classification and configuration. Common cloud misconfigurations: storage readable by anyone, security groups open to `0.0.0.0/0` on admin ports, instance roles with wildcard permissions, no logging, long-lived access keys, unencrypted snapshots shared publicly, and default VPC use. Because everything is an API, misconfiguration can be prevented as code: infrastructure as code (Terraform, CloudFormation, Bicep) with policy checks (Checkov, tfsec, OPA/Conftest), guardrails at the organisation level (AWS SCPs, Azure Policy, GCP Organisation Policy), and continuous posture monitoring (CSPM). Organise accounts or subscriptions by environment, and log to a separate security account.
+jcode: Terraform guardrails and a policy-as-code check:
+```
+resource "aws_s3_bucket_public_access_block" "b" {
+  bucket = aws_s3_bucket.b.id
+  block_public_acls = true  block_public_policy = true
+  ignore_public_acls = true restrict_public_buckets = true
+}
+resource "aws_security_group_rule" "ssh" {          # BAD: do not do this
+  type = "ingress" from_port = 22 to_port = 22 protocol = "tcp" cidr_blocks = ["0.0.0.0/0"]
+}
+```
+Scan in CI: `checkov -d . --framework terraform` and fail the pipeline on high severity findings. An SCP can deny `s3:PutBucketPublicAccessBlock` removal.
+steps: 1) Install LocalStack or use a free sandbox account you own. 2) Write Terraform for a bucket with deliberately weak settings and a security group open to the world. 3) Run Checkov and review each failed check. 4) Fix the configuration until the scan passes. 5) Add the scan as a CI job and make it blocking. Expected outcome: before and after scan reports and a passing pipeline.
+scen: A bucket containing customer exports is publicly readable. What are your first three steps? || Block public access, review access logs to see who accessed it, assess data exposure and notify as required, then fix root cause with guardrails.
+scen: A developer opens SSH to the world to debug. How do you prevent it systematically? || Policy-as-code and guardrails that block such rules; use session-based access (SSM, bastion with MFA) instead.
+scen: Your team uses one cloud account for dev, test and prod. Risk? || Weak blast-radius control; separate accounts and permission sets.
+scen: Is your SaaS provider responsible for who in your company can see data in the SaaS? || No; you configure identity, roles and sharing; the provider secures the platform.
+scen: How do you know about configuration drift between IaC and reality? || Drift detection tools, CSPM scans and restricted console write permissions.
+
+@+ CLD-02
+deep: Cloud takeover usually starts with an identity: a leaked access key in a public repository (automated scanners find them within minutes), a phished administrator, an infostealer-captured session token, an exposed CI variable, or an SSRF that fetches role credentials. After access, attackers enumerate (`sts get-caller-identity`, list policies), create persistence (a new IAM user, access key, role trust policy, Lambda function, or OAuth app), turn off logging, and either steal data or deploy resources for cryptomining. Defence concentrates on identity: remove long-lived keys in favour of roles with short-lived credentials (SSO, OIDC for CI), enforce MFA, apply permission boundaries and SCPs, restrict who can create access keys and modify trust policies, protect the root account with hardware MFA and no keys, and keep audit logs in a separate account with immutability. Detective controls: GuardDuty or equivalent, alerts for `CreateAccessKey`, `AttachUserPolicy`, `StopLogging`, root usage, console login without MFA, API calls from new geographies, and budget alarms. Prepare an incident runbook to revoke sessions (IAM policy denying tokens issued before a time), rotate credentials and review all identities created.
+jcode: IAM guardrail snippets:
+```
+// Deny everything except a few actions when MFA is absent (for human users)
+{ "Effect":"Deny","NotAction":["iam:ListMFADevices","iam:EnableMFADevice","sts:GetSessionToken"],
+  "Resource":"*","Condition":{"BoolIfExists":{"aws:MultiFactorAuthPresent":"false"}} }
+
+// Alert rule (EventBridge pattern) on high-risk events
+{ "source":["aws.iam"], "detail-type":["AWS API Call via CloudTrail"],
+  "detail":{"eventName":["CreateAccessKey","AttachUserPolicy","PutUserPolicy","CreateLoginProfile"]} }
+```
+For CI use GitHub OIDC to assume a role with a trust condition on repository and branch instead of storing keys.
+steps: 1) In a sandbox account you own, enable CloudTrail and create a honeytoken IAM user with no permissions and an access key stored nowhere. 2) Alert when that key is used (CloudTrail event with the key's ID). 3) Configure OIDC role assumption for a GitHub repository, with trust limited to one repo and branch. 4) List all access keys older than 90 days with `aws iam generate-credential-report` and remove unused ones. 5) Write the revoke runbook for a compromised key. Expected outcome: a working alert, no static CI keys and a runbook.
+scen: GuardDuty reports instance credentials used from an unknown external IP. What do you do? || Disable or revoke the role session, snapshot the instance for forensics, identify how credentials leaked (SSRF or host compromise), rotate and review CloudTrail for actions taken.
+scen: A key leaked on GitHub two days ago. Is deleting the commit enough? || No; revoke and rotate the key, review CloudTrail for use, and remove from history for hygiene.
+scen: Finance sees a big spike for GPU instances in a region you never use. Hypothesis and action? || Compromise for cryptomining; terminate resources, revoke credentials, deny unused regions through SCP, and investigate access path.
+scen: Developers insist on long-lived keys for local scripts. Alternative? || SSO with short-lived credentials (CLI login), role assumption and tools that fetch temporary credentials.
+scen: Why log to a separate account? || Attackers with access to the workload account cannot delete or alter the audit trail.
+
+@+ CLD-03
+deep: A workload in the cloud obtains credentials from a local endpoint: AWS IMDS at `169.254.169.254`, Azure IMDS (with a required `Metadata: true` header), GCP metadata server (requires `Metadata-Flavor: Google`). IMDSv1 answered simple GET requests, so any SSRF that could request an arbitrary URL could read role credentials. IMDSv2 requires a PUT to get a session token with a TTL, then a header on the GET; simple SSRF through a GET-only fetcher fails, and the default hop limit of 1 stops containers on the host from relaying requests. Equally important is the credentials' scope: if the role has broad permissions, theft is catastrophic, so give each workload a minimal role. In Kubernetes use workload identity (IRSA, EKS Pod Identity, GKE Workload Identity) and block pod access to the node's metadata endpoint with NetworkPolicy. For serverless, the function's execution role and environment variables are the targets: keep secrets out of environment variables when possible (use a secrets manager with caching) and scope roles per function.
+jcode: Enforce IMDSv2 and a restrictive Kubernetes egress policy:
+```
+aws ec2 modify-instance-metadata-options --instance-id i-0abc... \
+    --http-tokens required --http-put-response-hop-limit 1 --http-endpoint enabled
+```
+```
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: block-metadata }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+  - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [169.254.169.254/32] } }]
+```
+steps: 1) On an EC2 instance in your own sandbox, query IMDS with and without a token (`curl` with `X-aws-ec2-metadata-token`). 2) Set `http-tokens required` and observe that a plain GET now fails. 3) Run a small container on the instance and try to reach metadata; set hop limit 1 and compare. 4) Check the instance role's permissions and cut them to the minimum. 5) Apply the NetworkPolicy in a kind cluster (note kind needs a CNI that enforces policy such as Calico) and verify blocking. Expected outcome: demonstrated IMDSv2 behaviour and a least-privilege role.
+scen: A pentest reports your web app can be made to fetch `http://169.254.169.254/latest/meta-data/iam/security-credentials/`. How do you fix it? || Fix the SSRF, require IMDSv2 with hop limit 1, reduce the role's permissions and monitor for unusual role use.
+scen: A Lambda function has `AdministratorAccess`. Why change it? || A compromise (dependency or injection) yields full account access; give least-privilege per function.
+scen: Secrets are in function environment variables. Concern? || They appear in configuration and sometimes logs or crash dumps; use a secrets manager with IAM-scoped access.
+scen: Pods in your cluster can reach the node's metadata endpoint. What risk? || Pods may obtain the node role's credentials; block with NetworkPolicy and use workload identity.
+scen: How do you detect stolen instance credentials? || CloudTrail events from the role session with source IPs outside your VPC or with unusual API calls, plus GuardDuty findings.
+
+@+ CNT-01
+deep: A container is a normal Linux process started with restrictions: namespaces (PID, network, mount, UTS, IPC, user, cgroup) restrict what it sees; cgroups limit CPU, memory and PIDs; capabilities and seccomp restrict what it can ask the kernel to do; and LSMs (AppArmor, SELinux) add mandatory policy. Because the kernel is shared, a kernel bug or a permissive setting is enough for escape. Dangerous settings: `--privileged` (all capabilities, devices, no seccomp), mounting `/var/run/docker.sock` (control the Docker daemon, equals root on the host), `hostPID`/`hostNetwork`/`hostPath` mounts to sensitive paths, `CAP_SYS_ADMIN`, and running as root inside the container when user namespaces are not used. Runtime bugs (runc CVE-2019-5736, CVE-2024-21626) and kernel flaws (Dirty Pipe CVE-2022-0847) have enabled escapes. Hardening: rootless containers, user namespaces, drop all capabilities and add back only needed ones, default seccomp, read-only root filesystem, no privilege escalation, minimal images, and stronger isolation (gVisor, Kata, Firecracker) for untrusted workloads.
+jcode: Hardened Dockerfile for a Spring Boot service and run flags:
+```
+FROM eclipse-temurin:21-jre-alpine
+RUN addgroup -S app && adduser -S app -G app
+USER app
+WORKDIR /app
+COPY --chown=app:app target/app.jar app.jar
+ENTRYPOINT ["java","-jar","/app/app.jar"]
+```
+```
+docker run --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+  --pids-limit 200 --memory 512m -p 8080:8080 myapp
+```
+Check: `docker inspect --format '{{.HostConfig.Privileged}}' <id>` must be false; run `docker scout` or `trivy image` on the image.
+steps: 1) In a VM start `docker run --rm -it alpine sh` and run `cat /proc/self/status | grep Cap`. 2) Repeat with `--privileged` and compare capabilities, `ls /dev` and mount options. 3) Build the hardened image above, run with the flags, and confirm the app works (add `--tmpfs` paths as needed). 4) Run `trivy image myapp` and fix high findings by updating the base image. 5) Document the settings you would enforce with Kubernetes Pod Security Admission restricted profile. Expected outcome: before and after capability sets and a hardened run profile.
+scen: A CI job mounts `/var/run/docker.sock` into build containers. What is the risk and alternative? || A compromised build gets host root via Docker; use rootless build tools (Kaniko, BuildKit rootless) or isolated runners.
+scen: A vendor demands `--privileged` for a monitoring agent. How do you handle it? || Ask for minimal required capabilities, isolate the node pool for that workload, review the vendor's security posture and restrict what runs there.
+scen: A new runc CVE for container escape is published. What do you do? || Patch the runtime and nodes, prioritise multi-tenant and internet-exposed nodes, and reduce exposure by restricting untrusted images.
+scen: Why run containers as non-root even when namespaces exist? || If an escape or mount bug occurs, root in the container can become root on the host; non-root reduces impact.
+scen: When are sandboxed runtimes worth the cost? || Running untrusted or multi-tenant code (customer-supplied functions, CI for external contributors).
+
+@+ CNT-02
+deep: In Kubernetes everything goes through the API server: authentication (certificates, tokens, OIDC), authorisation (RBAC), and admission control (validating and mutating). Risk areas: an API server reachable from the internet with anonymous access or a leaked kubeconfig; the kubelet API on nodes (port 10250) with anonymous access; the dashboard exposed without authentication; over-broad RBAC (`cluster-admin` bindings, wildcard verbs on `secrets`); workloads that can create pods (and thus mount host paths or run privileged); and service account tokens mounted into pods that carry more rights than needed. A common pivot: compromise an app pod, read its service account token, query the API for permissions, find the right to list secrets or create pods, then escalate. Cloud pivot: the node or pod identity accesses cloud APIs. Hardening: private control plane endpoint, no anonymous access, OIDC login for humans with short sessions, least-privilege Roles bound per namespace, `automountServiceAccountToken: false` where not needed, Pod Security Admission (restricted), admission policies (Kyverno/Gatekeeper), audit logging shipped off-cluster, etcd encryption at rest, secrets from an external manager, and regular `kube-bench`/`kubescape` scans.
+jcode: A minimal RBAC role for an app that only reads one ConfigMap, and a pod that does not mount a token:
+```
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: read-app-config, namespace: shop }
+rules:
+- apiGroups: [""]
+  resources: ["configmaps"]
+  resourceNames: ["app-config"]
+  verbs: ["get"]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: shop-app, namespace: shop }
+automountServiceAccountToken: false
+```
+Audit: `kubectl auth can-i --list --as=system:serviceaccount:shop:shop-app -n shop` and `kubectl get clusterrolebindings -o json | jq '.items[] | select(.roleRef.name=="cluster-admin") | .subjects'`.
+steps: 1) Create a kind cluster. 2) Deploy a sample Spring Boot app with the default service account and run `kubectl exec` into it; look for a token at `/var/run/secrets/kubernetes.io/serviceaccount` (if automount is on) and note its permissions with `kubectl auth can-i`. 3) Apply a deliberately wide RoleBinding then use `can-i --list` to see what an attacker could do. 4) Replace with the least-privilege Role and disable token automount. 5) Run `kube-bench` or `kubescape scan` and fix three findings. Expected outcome: demonstrated and then removed excess permissions.
+scen: Your dashboard is reachable from the internet and has a cluster-admin service account. What do you do? || Remove public exposure at once, require authentication, reduce the service account to minimum, review for cryptominers and unauthorised workloads.
+scen: A developer asks for `cluster-admin` to debug. Better approach? || Provide time-limited, namespace-scoped access with audit and break-glass workflows; use ephemeral debug containers.
+scen: How can a pod escalate to cluster compromise? || Use its service account to create privileged pods or read secrets, or escape to the node and use node credentials; restrict RBAC and pod security.
+scen: Which logs detect abuse? || API audit logs: `create pods` with privileged settings, secrets access, creation of ClusterRoleBindings, anonymous requests and exec into pods.
+scen: Why are Secrets "not secret" by default? || They are base64 encoded in etcd unless encryption at rest or an external KMS provider is configured; also readable by anyone with RBAC access.
+
+@+ CNT-03
+deep: A cluster baseline layers controls: build (minimal images, scan, sign, SBOM), deploy (admission policy: no privileged pods, trusted registries, required labels and resource limits, signed images), run (Pod Security restricted, read-only filesystems, seccomp default, non-root), network (default-deny NetworkPolicies, then explicit allows; mTLS in a service mesh for sensitive services), identity (workload identity, no static keys), data (secrets from vault or cloud KMS, etcd encryption), and detection (audit logs, Falco, runtime alerts). Operate with a patch cadence for nodes and control plane, separate node pools for sensitive or untrusted workloads, resource quotas to prevent noisy neighbour issues and DDoS-by-tenant, and a documented break-glass. Benchmarks: CIS Kubernetes Benchmark, NSA/CISA Kubernetes Hardening Guide, Pod Security Standards. The goal is not perfection but making each additional compromise step harder and noisier.
+jcode: Pod Security Admission labels and a Kyverno policy that blocks privileged pods:
+```
+kubectl label namespace shop pod-security.kubernetes.io/enforce=restricted pod-security.kubernetes.io/audit=restricted
+```
+```
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata: { name: disallow-privileged }
+spec:
+  validationFailureAction: Enforce
+  rules:
+  - name: no-privileged
+    match: { any: [{ resources: { kinds: [Pod] } }] }
+    validate:
+      message: "Privileged containers are not allowed."
+      pattern: { spec: { containers: [{ =(securityContext): { =(privileged): "false" } }] } }
+```
+steps: 1) In kind with Calico install Kyverno. 2) Apply the policy and try to run a privileged pod; confirm denial. 3) Label a namespace with Pod Security restricted and deploy your hardened Spring Boot image (adjust the securityContext until admitted). 4) Apply a default-deny NetworkPolicy and then allow only ingress from the ingress controller and egress to DNS and your database. 5) Install Falco and trigger the "terminal shell in container" rule on your own pod. Expected outcome: a layered baseline with working denial and detection.
+scen: A team wants to run a workload that needs host networking. How do you handle the exception? || Document and approve through a policy exception limited to a namespace and node pool, with compensating monitoring.
+scen: A scan finds a critical CVE in a base image used by 200 workloads. Plan? || Rebuild images on a patched base through CI, roll out in waves, use admission to block known-bad versions, track coverage.
+scen: A pod can talk to every other pod. How do you introduce NetworkPolicies without breaking production? || Observe flows first (CNI flow logs), write allow policies per app, test in staging, enable default deny per namespace progressively.
+scen: How do you detect a shell opened in a production container? || Falco or equivalent runtime rule alerting on interactive shells, plus audit logs of `kubectl exec`.
+scen: Who should be allowed to deploy to production clusters? || A CI/CD identity with constrained permissions; humans via approvals and break-glass, not by default.
+
+@+ OSA-01
+deep: Stack layout (simplified, x86-64): local variables sit below saved registers and the return address. A function that copies input into a local array without bounds checking can overwrite adjacent data, including the saved return address, so when the function returns the CPU jumps to an attacker-chosen location. Mitigations changed the game: stack canaries detect overwrites before return, non-executable stacks and heaps (NX/DEP) prevent injected code from running, ASLR randomises addresses, and control-flow integrity and shadow stacks restrict jumps. Attackers respond with information leaks (to defeat ASLR) and code-reuse techniques (ROP) that chain existing code. Heap bugs (use-after-free, double free, heap overflow) are now more common than classic stack smashing. Integer overflows can create undersized allocations that later overflow. Memory-safe languages (Java, Go, Rust, C# in safe code) eliminate most of these bugs, which is why governments recommend migration; in Java the risk resides in native code (JNI), native libraries (image, compression, crypto), and the JVM itself. As a Java developer you therefore keep native dependencies patched and avoid JNI where possible.
+jcode: Unsafe and safer C, and a sanitiser run (for learning in a VM):
+```
+// UNSAFE
+char buf[16]; strcpy(buf, argv[1]);
+// SAFER
+char buf[16]; snprintf(buf, sizeof buf, "%s", argv[1]);
+```
+```
+gcc -g -fsanitize=address,undefined -fstack-protector-strong -O1 vuln.c -o vuln
+./vuln AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA     # AddressSanitizer reports stack-buffer-overflow
+```
+Java side: check native dependencies with `mvn dependency:tree | grep -i native` and keep libraries such as `libwebp`, `zlib` and image libraries updated through OS/container patches.
+steps: 1) In a Linux VM write the small vulnerable C program above. 2) Compile with ASan and run with a long argument; read the report (which function, offset, stack frame). 3) Compile without ASan but with `-fstack-protector-strong` and observe "stack smashing detected". 4) Fix the code with bounds-checked functions and re-run. 5) Run a short AFL++ or libFuzzer session on a tiny parser you write to see crashes found automatically. Expected outcome: you can read a sanitiser report and explain what mitigations did.
+scen: A Java service uses a native image library that has a critical heap overflow CVE. What do you do? || Patch the library or container base, restrict untrusted file input, and run the converter in a sandboxed process with limits.
+scen: A team plans to rewrite a C parser in Rust. Justify? || Memory safety removes entire bug classes, reducing future vulnerabilities; manage migration risk and interop boundaries.
+scen: A crash dump shows a write to unexpected memory after an oversized request. What is your triage? || Treat as a potential memory corruption vulnerability, reproduce with sanitisers, assess exploitability, patch and consider reporting.
+scen: Why does ASLR not make overflows safe? || It raises difficulty but information leaks and partial overwrites can bypass it; fix the bug.
+scen: How do you incorporate fuzzing in CI? || Run short fuzz jobs on parsers on each change and longer jobs nightly; store corpora and triage crashes.
+
+@+ OSA-02
+deep: Post-exploitation checklists differ by OS, but root causes are few. Linux: kernel bugs; SUID/SGID binaries with escapes; `sudo` rules that allow shell escapes or use wildcards; writable cron jobs or systemd units; credentials in files and history; capabilities set on binaries (`cap_setuid`); Docker group membership (equals root); weak file permissions on service files. Windows: unpatched LPE bugs (PrintNightmare, token impersonation via SeImpersonatePrivilege), unquoted or writable service paths, AlwaysInstallElevated, DLL search-order hijacking, stored credentials, and misconfigured scheduled tasks. Common fix pattern: least privilege (services not as root or SYSTEM, `SeImpersonatePrivilege` only where required), file permissions, no shell escapes in sudoers, removal of unused services, patching, and application allow-listing. Detective: audit logs for sudo, new SUID files, new services and tasks, token manipulation. Enumeration tools (LinPEAS, WinPEAS, PrivescCheck, Lynis) are used by both testers and defenders to find weaknesses; use them only on your own systems.
+jcode: Sudoers hardening and a service unit:
+```
+# BAD: allows any command as root and wildcards
+deploy ALL=(ALL) NOPASSWD: ALL
+ops    ALL=(root) NOPASSWD: /usr/bin/systemctl restart *
+
+# BETTER: specific command, no wildcard
+ops    ALL=(root) NOPASSWD: /usr/bin/systemctl restart myapp.service
+```
+```
+# systemd unit: least privilege
+[Service]
+User=myapp
+NoNewPrivileges=true
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/myapp
+```
+Audit with `lynis audit system` and `sudo -l` for each account.
+steps: 1) Create a Linux VM with a low-privilege user. 2) Run `sudo -l`, `find / -perm -4000 -type f 2>/dev/null`, `getcap -r / 2>/dev/null`, and `crontab -l` as that user; interpret each result. 3) Run `lynis audit system` as root and list the top warnings. 4) Remove one risky permission (a wildcard sudo rule or an unneeded SUID bit) and rerun. 5) On a Windows VM run `whoami /priv` and `sc qc <service>`; identify unquoted paths. Expected outcome: a short hardening list with before and after outputs.
+scen: A developer's `sudo` rule allows `/usr/bin/vim` as root. Why is that dangerous? || Vim can spawn a shell, so it gives root; use specific, non-interactive commands or sudoedit.
+scen: A service runs as `LocalSystem` and has a writable binary path. Impact? || Any user who can write the path can run code as SYSTEM; fix permissions and run with a least-privileged service account.
+scen: A patch for a Linux LPE kernel bug is released but live patching is not available. How do you prioritise? || Multi-user and container hosts first, exposed systems and those running untrusted code, with reboot windows planned.
+scen: Which logs help detect privilege escalation? || Auth logs (sudo), auditd records for execve and permission changes, Windows 4672/4688/7045 events and EDR alerts.
+scen: Container processes run as root inside containers on shared nodes. Concern? || Container escape would give host root; use non-root, user namespaces and dropped capabilities.
+
+@+ OSA-03
+deep: Persistence mechanisms are places that run code automatically: Windows services, scheduled tasks, registry Run keys, WMI event subscriptions, startup folders; Linux cron, systemd units and timers, `~/.ssh/authorized_keys`, shell profiles, `ld.so.preload`; web shells on servers; cloud persistence through new access keys, roles, OAuth apps, and serverless functions. Lateral movement uses valid credentials and remote services: RDP, SMB with admin shares, WinRM, SSH, WMI, PsExec, and increasingly cloud APIs and management tools. The attacker needs credentials: stolen from memory (LSASS), from files and scripts, from browser stores, from Kerberos tickets, or by relaying authentication. The essential defender insight is that normal admin tools produce the same events as attacker use, so detection relies on context: who ran it, from which host, at what time, and whether it matches the admin's normal behaviour. Strong preventive controls: segmentation, tiered administration, LAPS to make local admin passwords unique, Credential Guard, MFA for remote admin, removal of local admin rights, and application control.
+jcode: Sigma-style rule and a simple correlation:
+```
+title: Remote Service Creation on Multiple Hosts
+logsource: { product: windows, service: system }
+detection:
+  selection: { EventID: 7045 }
+  condition: selection | count(host) by account > 5
+  timeframe: 15m
+level: high
+```
+Linux: audit new authorized_keys entries: `auditctl -w /home -p wa -k ssh_keys` and alert on writes to `authorized_keys`.
+steps: 1) Create a small lab domain (3 VMs) and install Sysmon with a community configuration (such as SwiftOnSecurity's). 2) Using an admin account you own, run `psexec \\target cmd` or `Invoke-Command` to a second host to simulate admin remote execution. 3) Collect Windows Security 4624 (logon type 3) and 4688/Sysmon 1 and 7045 events; build a timeline. 4) Write the Sigma rule above, convert and run it in your lab SIEM or with `chainsaw`/`hayabusa` on exported logs. 5) Deploy LAPS and check that local admin passwords differ per host. Expected outcome: a timeline and a working detection plus a preventive control.
+scen: Admin tool `psexec.exe` appears on a workstation for the first time at 3 am. What do you do? || Treat as suspicious, check the user and source host, review related logons and service creations, isolate if unexplained.
+scen: All servers share the same local admin password. Impact? || One compromised host provides access to all; use LAPS or unique credentials.
+scen: Security wants to block all remote admin tools. Is that practical? || Limit them to jump hosts and named admins with MFA and logging; blocking everything breaks operations.
+scen: A web server contains a new `.jsp` file not in the deployment. What is it and what next? || A likely web shell; isolate, capture evidence, find entry point and review other servers.
+scen: How do you spot new persistence in cloud accounts? || Alerts on creation of IAM users, keys, roles, trust policy changes, new OAuth consents and unexpected functions or scheduled jobs.
+
+@+ DBS-01
+deep: The database attack surface has layers: network (reachable ports, no TLS), authentication (default accounts, shared credentials, weak methods), authorisation (excess grants, `PUBLIC` privileges, roles), data (sensitive columns unencrypted, backups), application interface (SQL injection, ORMs misused), and operations (patching, logging, snapshots). Hardening with PostgreSQL as an example: bind to private interfaces; `pg_hba.conf` restricts hosts and requires `scram-sha-256`; `ssl=on`; separate roles for migrations (DDL) and the application (DML only); row-level security for multi-tenancy; revoke default `PUBLIC` privileges on schemas; use `pgaudit` for auditing; encrypt backups and restrict who may restore. For MySQL and others the principles are the same. In cloud-managed databases, enforce private endpoints, IAM authentication where available, automated patching, and encrypted snapshots with restricted sharing. Data minimisation helps: fewer sensitive columns means less to leak. Column-level protection (application encryption or tokenisation) protects against DBA-level or backup access but complicates querying.
+jcode: PostgreSQL least-privilege setup and Spring Boot usage:
+```
+CREATE ROLE app_rw LOGIN PASSWORD :'secret';
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO app_rw;
+GRANT SELECT, INSERT, UPDATE ON orders, order_items TO app_rw;     -- no DELETE, no DDL
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON orders USING (tenant_id = current_setting('app.tenant')::int);
+```
+```
+spring.datasource.url=jdbc:postgresql://db.internal:5432/shop?sslmode=verify-full
+spring.datasource.username=app_rw
+spring.datasource.password=${DB_PASSWORD}          # from a vault, never committed
+spring.flyway.user=app_migrate                      # separate DDL-capable account for migrations
+```
+steps: 1) Start PostgreSQL in Docker. 2) Create `app_migrate` (DDL) and `app_rw` (DML) roles as above. 3) Connect as `app_rw` and prove it cannot `DROP TABLE` or read tables it was not granted. 4) Enable `log_connections`, `log_disconnections` and `pgaudit` and view the logs. 5) Configure a Spring Boot app to use `sslmode=verify-full` and the separate migration user. Expected outcome: verified privilege separation and an audit trail.
+scen: A security scan finds MongoDB on a public IP with no authentication. Immediate actions? || Block access, check logs for access, enable authentication and TLS, assess exposure and notify if data was accessed, and move to a private network.
+scen: One shared DB account is used by all microservices. What do you change? || Per-service accounts with minimal grants and credentials from a vault, enabling attribution and limiting blast radius.
+scen: A DBA can read all customer data. Is that acceptable? || Limit by role, audit access, use break-glass and consider column encryption or tokenisation for the most sensitive fields.
+scen: Backups are stored in a bucket with broad read access. Fix? || Encrypt, restrict via IAM, enable versioning/immutability, and test restores.
+scen: How do you detect abnormal data export? || Database audit logs and monitoring for large result sets, unusual times, new client IPs and queries on sensitive tables.
+
+@+ INF-01
+deep: Misconfiguration is the most common finding in real assessments because systems have too many settings and defaults favour convenience. Examples by layer: network (management ports exposed, no segmentation, outdated protocols), host (default credentials, unnecessary services, weak permissions, no auto-updates), middleware (Tomcat manager application, directory listing, verbose errors, debug mode, `X-Powered-By` banners), application framework (Spring Boot Actuator exposure, H2 console enabled in production, `spring.devtools` in production), and cloud (see CLD-01). Defence is a combination of baselines (CIS Benchmarks, vendor hardening guides), automation (infrastructure as code, configuration management), and verification (authenticated vulnerability scans, external attack surface monitoring, regular configuration audits). Configuration also includes secrets management: properties files in repositories, `.env` files exposed by web servers, and `.git` directories left on web roots. Treat configuration changes as code changes: reviewed, tested and versioned.
+jcode: Spring Boot production hardening properties:
+```
+spring.profiles.active=prod
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=never
+server.error.include-message=never
+server.error.include-stacktrace=never
+server.servlet.session.cookie.secure=true
+spring.h2.console.enabled=false
+spring.devtools.restart.enabled=false
+server.tomcat.accesslog.enabled=true
+```
+Nginx basics: `server_tokens off; autoindex off; add_header X-Content-Type-Options nosniff;` and deny hidden files: `location ~ /\. { deny all; }`.
+steps: 1) Run `nmap -sV -p- 127.0.0.1` against your own lab VM and list services. 2) For each open port decide if it is needed and who should reach it. 3) Run OpenVAS/Greenbone or `trivy config .` against your Docker and Kubernetes files. 4) Request `/.git/HEAD`, `/.env` and `/actuator/env` on your own Spring Boot/nginx test deployment and fix anything that responds. 5) Write a baseline checklist for your stack with CIS references. Expected outcome: a closed-down lab host and a reusable checklist.
+scen: Your production app exposes `/actuator/heapdump`. What could an attacker obtain and what do you do? || Secrets and session data in memory; restrict Actuator, rotate any secrets potentially exposed, review access logs.
+scen: A pen test finds the Tomcat manager with default credentials on an internal server. Impact and fix? || Anyone with network access can deploy a WAR and run code; remove or secure the manager, change credentials, restrict network access.
+scen: A developer leaves `spring.h2.console.enabled=true` in production. Risk? || A database console accessible via web; disable it in production and test configuration in CI.
+scen: How do you maintain configuration baselines across 200 servers? || Configuration management (Ansible, Puppet), immutable images, drift detection and periodic CIS scans.
+scen: Why is the `.git` directory on a web server dangerous? || It can expose the source history and secrets; block hidden files and deploy artifacts only.
+
+@+ INF-02
+deep: The zero-day lifecycle: discovery (by researchers, attackers, or by accident), development of an exploit, optional private use (targeted), detection by defenders (a crash, anomaly or incident), vendor patch, public disclosure, and mass exploitation of the n-day within hours or days. Coordinated vulnerability disclosure gives vendors a time window (commonly 90 days) to fix; Google Project Zero's policy popularised it. Defenders cannot patch what is unknown, so the strategy is to make exploitation harder and detection likelier: reduce internet-exposed attack surface, keep edge devices (VPNs, firewalls, file transfer products) patched and monitored because attackers favour them, segment and apply least privilege to limit post-exploitation, log and alert on behaviours (web server spawning shells, new scheduled tasks, unusual outbound connections) and prepare emergency change procedures. For known exploited vulnerabilities, CISA KEV gives remediation due dates for US federal agencies; many organisations adopt similar short SLAs (days) for internet-facing KEV items. Vulnerability research basics (for context): code review, fuzzing, patch diffing, and variant analysis (find other places with the same bug pattern). Research against your own or authorised targets only.
+jcode: Patch SLA policy as code (illustrative) and a KEV check:
+```
+# KEV check in a pipeline: fail if a dependency CVE is in CISA KEV
+curl -s https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json -o kev.json
+jq -r '.vulnerabilities[].cveID' kev.json | sort > kev.txt
+grype sbom:bom.json -o json | jq -r '.matches[].vulnerability.id' | sort -u | comm -12 - kev.txt
+```
+Policy: internet-facing and in KEV: mitigate or patch within 72 hours; internet-facing critical: 7 days; others by risk.
+steps: 1) Choose one past zero-day case (MOVEit CVE-2023-34362 or Log4Shell). 2) Build a timeline: first exploitation, disclosure, patch date, mass exploitation, vendor and CISA advisories. 3) List the telemetry that could have shown exploitation before the patch (process, network, file events). 4) Run the KEV check on an SBOM of a sample project. 5) Write an emergency change procedure with roles and approvals. Expected outcome: a timeline, detection hypotheses and a documented emergency patch process.
+scen: A VPN appliance vendor announces a zero-day with no patch and active exploitation. What do you do today? || Apply vendor mitigations, restrict access (IP allow-lists, disable features), increase monitoring, hunt for indicators, prepare to patch and rotate credentials.
+scen: Developers want to delay a patch for two weeks due to a release freeze. Counter-argument? || For internet-facing KEV items the exploitation window is short; use emergency change, canary rollouts or mitigations to proceed safely.
+scen: You discover a vulnerability in a third-party product during work. What do you do? || Follow coordinated disclosure: report to the vendor or a CERT, do not publish exploit details or exploit beyond what authorisation allows.
+scen: How do you decide if you were exploited before the patch? || Hunt using vendor indicators and behaviour (web server child processes, webshells, unusual outbound traffic), review logs from before the disclosure and assess data access.
+scen: Are bug bounty programs useful? || Yes, they provide authorised external testing and incentives, but need triage capacity and a clear scope.

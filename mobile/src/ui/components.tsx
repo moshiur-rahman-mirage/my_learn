@@ -1,5 +1,9 @@
+import { reduceMotion } from '@/platform/motion'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native'
+import Ionicons from '@expo/vector-icons/Ionicons'
+import { haptic } from '@/platform/haptics'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, TextInput, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native'
 import { percentLabel } from '@/domain/progress'
 import type { Priority, Progress } from '@/domain/types'
 import { radius, space, type, useColors, useDesign } from './theme'
@@ -9,13 +13,18 @@ export function ProgressBar({ progress, height = 6 }: { progress: Progress; heig
   const c = useColors()
   const d = useDesign()
   const pct = progress.percent ?? 0
+  const [anim] = useState(() => new Animated.Value(pct))
+  useEffect(() => {
+    Animated.timing(anim, { toValue: pct, duration: reduceMotion() ? 0 : 450, useNativeDriver: false }).start()
+  }, [anim, pct])
+  const fill = anim.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'], extrapolate: 'clamp' })
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: progress.percent ?? undefined, text: percentLabel(progress) }}
       style={{ height, borderRadius: Math.min(height / 2, d.radius.pill), backgroundColor: c.track, overflow: 'hidden', opacity: progress.percent === null ? 0.5 : 1 }}
     >
-      <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.done }} />
+      <Animated.View style={{ width: fill, minWidth: pct > 0 ? height : 0, height: '100%', borderRadius: height / 2, backgroundColor: pct >= 100 ? c.done : c.primary }} />
     </View>
   )
 }
@@ -26,9 +35,10 @@ export function PriorityBadge({ priority }: { priority: Priority | null }) {
   if (!priority) return null
   const color = priority === 'MUST' ? c.must : priority === 'SHOULD' ? c.should : c.nice
   return (
-    <Text style={{ fontSize: 10, fontWeight: '700', color, backgroundColor: c.chipOn, borderRadius: d.radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
-      {priority === 'MUST' ? 'Must' : priority === 'SHOULD' ? 'Should' : 'Nice'}
-    </Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.chipOn, borderRadius: d.radius.pill, paddingHorizontal: 8, paddingVertical: 3 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      <Text style={{ fontSize: 10, fontWeight: '700', color }}>{priority === 'MUST' ? 'Must' : priority === 'SHOULD' ? 'Should' : 'Nice'}</Text>
+    </View>
   )
 }
 
@@ -53,13 +63,17 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
-      onPress={onPress}
+      onPress={() => {
+        haptic.tap()
+        onPress()
+      }}
       style={({ pressed }) => [
         {
+          transform: [{ scale: pressed ? 0.97 : 1 }],
           flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm,
           paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: d.radius.md, minHeight: 52,
           backgroundColor: bg, borderWidth: kind === 'primary' ? (d.shadow === 'hard' ? bw : 0) : bw, borderColor: kind === 'danger' ? c.danger : c.border,
-          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+          opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
         },
         style,
       ]}
@@ -77,12 +91,16 @@ export function Chip({ label, on, onPress }: { label: string; on: boolean; onPre
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
-      onPress={onPress}
+      onPress={() => {
+        haptic.tap()
+        onPress()
+      }}
       hitSlop={6}
-      style={{
+      style={({ pressed }) => ({
         paddingVertical: 8, paddingHorizontal: 14, borderRadius: d.radius.pill, borderWidth: d.borderWidth,
         borderColor: on ? c.primary : c.border, backgroundColor: on ? c.chipOn : 'transparent',
-      }}
+        transform: [{ scale: pressed ? 0.95 : 1 }],
+      })}
     >
       <Text style={{ color: c.text, fontSize: 13, fontWeight: on ? '600' : '400' }}>{label}</Text>
     </Pressable>
@@ -139,10 +157,15 @@ export function SectionHeader({ title, action }: { title: string; action?: { lab
   )
 }
 
-export function EmptyState({ title, message, action }: { title: string; message?: string; action?: ReactNode }) {
+export function EmptyState({ title, message, action, icon }: { title: string; message?: string; action?: ReactNode; icon?: keyof typeof Ionicons.glyphMap }) {
   const c = useColors()
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.sm }}>
+      {icon ? (
+        <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: c.chipOn, alignItems: 'center', justifyContent: 'center', marginBottom: space.xs }}>
+          <Ionicons name={icon} size={28} color={c.primary} />
+        </View>
+      ) : null}
       <Text style={{ color: c.text, fontSize: 17, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
       {message ? <Text style={{ color: c.muted, textAlign: 'center' }}>{message}</Text> : null}
       {action}
@@ -155,6 +178,7 @@ export function SkeletonBlock({ width, height, radius: r = 10, style }: { width:
   const c = useColors()
   const [pulse] = useState(() => new Animated.Value(0.5))
   useEffect(() => {
+    if (reduceMotion()) return // a still placeholder instead of a pulsing one
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(pulse, { toValue: 1, duration: 650, useNativeDriver: true }),
       Animated.timing(pulse, { toValue: 0.5, duration: 650, useNativeDriver: true }),
@@ -186,5 +210,119 @@ export function Loading() {
 export function ErrorText({ message }: { message: string | null }) {
   const c = useColors()
   if (!message) return null
-  return <Text selectable style={{ color: c.danger }}>{message}</Text>
+  return (
+    <View accessibilityRole="alert" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, padding: space.md, borderRadius: radius.md, borderLeftWidth: 3, borderLeftColor: c.danger, backgroundColor: c.chipOn }}>
+      <Ionicons name="alert-circle" size={18} color={c.danger} style={{ marginTop: 1 }} />
+      <Text selectable style={{ color: c.danger, flex: 1 }}>{message}</Text>
+    </View>
+  )
+}
+
+/** The one search field of the app (Plans, Books, Saved): a pill with a clear button. */
+export function SearchField({ value, onChangeText, placeholder, label, autoFocus }: {
+  value: string
+  onChangeText: (text: string) => void
+  placeholder: string
+  /** spoken name; defaults to the placeholder */
+  label?: string
+  autoFocus?: boolean
+}) {
+  const c = useColors()
+  const d = useDesign()
+  return (
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 46, backgroundColor: c.card, borderRadius: d.radius.pill, borderWidth: 1, borderColor: c.border, paddingHorizontal: space.lg }}>
+      <Ionicons name="search" size={18} color={c.muted} />
+      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={c.faint} autoFocus={autoFocus}
+        style={{ flex: 1, color: c.text, paddingVertical: 10, fontSize: 15 }} accessibilityLabel={label ?? placeholder} autoCorrect={false} returnKeyType="search" />
+      {value ? (
+        <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear search">
+          <Ionicons name="close-circle" size={18} color={c.faint} />
+        </Pressable>
+      ) : null}
+    </View>
+  )
+}
+
+/** A labelled header button: a clear target instead of a bare glyph. `primary` is the screen's main action. */
+export function HeaderAction({ icon, label, onPress, primary, accessibilityLabel }: {
+  icon: keyof typeof Ionicons.glyphMap
+  label: string
+  onPress: () => void
+  primary?: boolean
+  accessibilityLabel?: string
+}) {
+  const c = useColors()
+  const d = useDesign()
+  return (
+    <Pressable
+      onPress={() => {
+        haptic.tap()
+        onPress()
+      }}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 12, borderRadius: d.radius.pill,
+        backgroundColor: primary ? c.primary : 'transparent', borderWidth: primary ? 0 : 1, borderColor: c.border,
+        transform: [{ scale: pressed ? 0.96 : 1 }],
+      })}
+    >
+      <Ionicons name={icon} size={18} color={primary ? c.primaryText : c.text} />
+      <Text style={{ color: primary ? c.primaryText : c.text, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/**
+ * The top of both Library screens (Books and Articles): one layout, so switching between them does
+ * not make the title or the Add button jump. Extra icon buttons sit left of Add, which stays last.
+ */
+export function LibraryHeader({ title, active, onSwitch, onAdd, addLabel, extras }: {
+  title: string
+  active: 'books' | 'saved'
+  onSwitch: (to: 'books' | 'saved') => void
+  onAdd: () => void
+  addLabel: string
+  extras?: ReactNode
+}) {
+  const c = useColors()
+  const insets = useSafeAreaInsets()
+  return (
+    <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 }}>
+        <Text style={{ ...type.display, color: c.text, flex: 1 }} numberOfLines={1} accessibilityRole="header">{title}</Text>
+        {extras}
+        <HeaderAction icon="add" label="Add" accessibilityLabel={addLabel} primary onPress={onAdd} />
+      </View>
+      <LibrarySwitch active={active} onSwitch={onSwitch} />
+    </View>
+  )
+}
+
+/** Library = books and saved articles: a two-way switch shown at the top of both screens. */
+export function LibrarySwitch({ active, onSwitch }: { active: 'books' | 'saved'; onSwitch: (to: 'books' | 'saved') => void }) {
+  const c = useColors()
+  const d = useDesign()
+  const seg = (key: 'books' | 'saved', label: string, iconName: keyof typeof Ionicons.glyphMap) => {
+    const on = active === key
+    return (
+      <Pressable
+        key={key}
+        onPress={() => { if (!on) { haptic.tap(); onSwitch(key) } }}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40, borderRadius: d.radius.pill, backgroundColor: on ? c.card : 'transparent', elevation: on ? 1 : 0 }}
+      >
+        <Ionicons name={iconName} size={16} color={on ? c.primary : c.muted} />
+        <Text style={{ color: on ? c.text : c.muted, fontWeight: on ? '800' : '600', fontSize: 14 }}>{label}</Text>
+      </Pressable>
+    )
+  }
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', padding: 3, borderRadius: d.radius.pill, backgroundColor: c.track }}>
+      {seg('books', 'Books', 'bookmarks-outline')}
+      {seg('saved', 'Articles', 'newspaper-outline')}
+    </View>
+  )
 }

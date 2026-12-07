@@ -29,10 +29,11 @@ export default function SyncScreen() {
   const { data, error } = useQuery(async (d) => ({
     cfg: await readConfig(d),
     pending: await pendingCount(d),
-    connections: await readSavedConnections(d),
+    // a damaged list of saved connections must not keep the whole screen (and Unpair) from opening
+    connections: await readSavedConnections(d).catch(() => []),
   }), 'sync')
 
-  if (!data) return <Loading />
+  if (!data) return error ? <ErrorText message={error} /> : <Loading />
   const paired = !!data.cfg.token
 
   const activateConnection = async (connection: SavedConnection, discardUnsent = false) => {
@@ -48,7 +49,7 @@ export default function SyncScreen() {
           { text: 'Discard and switch', style: 'destructive', onPress: () => void activateConnection(connection, true) },
         ])
       } else {
-        Alert.alert('Could not connect', e instanceof Error ? e.message : String(e))
+        Alert.alert('Couldn’t connect', e instanceof Error ? e.message : String(e))
       }
     } finally {
       setSwitchingUrl(null)

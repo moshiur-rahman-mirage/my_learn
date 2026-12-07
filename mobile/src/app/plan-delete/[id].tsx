@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ScrollView, Text, TextInput } from 'react-native'
+import { Alert, ScrollView, Text, TextInput } from 'react-native'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
 import { getPlan } from '@/data/plans'
@@ -24,7 +24,13 @@ export default function DeletePlanScreen() {
 
   const remove = async () => {
     setBusy(true)
-    await deletePlan(db, data.id)
+    try {
+      await deletePlan(db, data.id)
+    } catch (e) {
+      setBusy(false)
+      Alert.alert('Couldn’t delete the plan', e instanceof Error ? e.message : String(e))
+      return
+    }
     bump()
     router.dismissAll()
     router.replace('/plans')

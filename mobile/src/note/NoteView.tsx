@@ -81,8 +81,9 @@ export function NoteView({
   onWikiLink?: (target: string) => void
   ref?: Ref<NoteViewHandle>
   minHeight?: number
-  /** 'page': fills its parent and scrolls itself (the reader); 'embedded': sized to the note */
-  mode?: 'embedded' | 'page'
+  /** 'page': fills its parent and scrolls itself (the reader); 'preview': a page in a small box
+   * (Settings), without the room the reader keeps for its bars; 'embedded': sized to the note */
+  mode?: 'embedded' | 'page' | 'preview'
   /** page mode: how far through the note (0..1) */
   onProgress?: (fraction: number) => void
   /** a tap on the text (not on a link) */
@@ -126,9 +127,9 @@ export function NoteView({
     const names = namesKey ? namesKey.split('\u0000') : []
     const payload = JSON.stringify({
       content, format, dark, names, mode, font, lineHeight,
-      fontScale: PixelRatio.getFontScale() * (mode === 'page' ? textScale : Math.min(textScale, 1.15)),
-      // embedded notes sit on the app's cards, so only the reader paints a reading background
-      readingTheme: mode === 'page' ? readingTheme : 'auto',
+      fontScale: PixelRatio.getFontScale() * (mode !== 'embedded' ? textScale : Math.min(textScale, 1.15)),
+      // embedded notes sit on the app's cards, so only the reader (and its preview) paints a reading background
+      readingTheme: mode !== 'embedded' ? readingTheme : 'auto',
     })
     web.current?.injectJavaScript(`window.renderNote(${payload}); true;`)
   }, [ready, content, format, dark, namesKey, mode, font, textScale, lineHeight, readingTheme])
@@ -185,7 +186,7 @@ export function NoteView({
 
   if (!uri || !source) return <ActivityIndicator style={{ height: minHeight }} />
   return (
-    <View style={mode === 'page' ? { flex: 1 } : { height }}>
+    <View style={mode !== 'embedded' ? { flex: 1 } : { height }}>
       <WebView
         ref={web}
         source={source}

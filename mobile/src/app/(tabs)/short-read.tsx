@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View, useWindowDimensio
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
-import { unreadAmong, type ShortReadKind } from '@/data/shortRead'
+import { readAmong, type ShortReadKind } from '@/data/shortRead'
 import type { ShortReadCandidate } from '@/domain/shortRead'
 import { useShortReadPicks } from '@/state/shortReadPicks'
 import { useQuery } from '@/state/useQuery'
@@ -38,7 +38,7 @@ export default function ShortReadScreen() {
 
   // which picks are still unread (three ids: cheap), so finished ones show a tick
   const ids = (picks ?? []).map((p) => p.itemId)
-  const { data: unread } = useQuery((d) => unreadAmong(d, ids), `short-read-unread:${ids.join(',')}`)
+  const { data: readIds } = useQuery((d) => readAmong(d, ids), `short-read-read:${ids.join(',')}`)
 
   const refresh = async () => {
     setRefreshing(true)
@@ -55,9 +55,10 @@ export default function ShortReadScreen() {
 
   if (!picks) return error ? <ErrorText message={error} /> : <Loading />
   const reviewing = kind === 'read'
-  const readCount = unread ? picks.filter((p) => !unread.has(p.itemId)).length : 0
+  const readCount = readIds ? picks.filter((p) => readIds.has(p.itemId)).length : 0
   const totalMinutes = picks.reduce((sum, p) => sum + p.minutes, 0)
-  const cardWidth = width - space.lg * 2
+  // the next card peeks in at the right edge, so it's clear there is more to swipe to
+  const cardWidth = width - space.lg * 2 - 28
   const gap = space.md
 
   return (
@@ -66,7 +67,7 @@ export default function ShortReadScreen() {
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={{ ...type.overline, color: c.primary }}>{reviewing ? 'READ AGAIN' : 'DAILY THREE'}</Text>
           <Text style={{ ...type.title, color: c.text }}>
-            {picks.length === 0 ? (reviewing ? 'Nothing read yet' : 'You’re all caught up') : `${totalMinutes} minutes of reading`}
+            {picks.length === 0 ? (reviewing ? 'Nothing read yet' : 'You’re all caught up') : `${picks.length} pick${picks.length === 1 ? '' : 's'} · about ${totalMinutes} min`}
           </Text>
           {picks.length > 0 ? (
             <Text style={{ ...type.caption, color: c.muted }}>{readCount} of {picks.length} read · swipe to browse</Text>
@@ -83,7 +84,7 @@ export default function ShortReadScreen() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: space.xs, marginHorizontal: space.lg, marginBottom: space.lg, padding: 4, borderRadius: radius.pill, backgroundColor: c.track }} accessibilityRole="radiogroup">
-        {([['unread', 'Unread'], ['read', 'Read before']] as const).map(([value, label]) => {
+        {([['unread', 'Unread'], ['read', 'Read']] as const).map(([value, label]) => {
           const on = kind === value
           return (
             <Pressable key={value} onPress={() => setKind(value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
@@ -97,7 +98,7 @@ export default function ShortReadScreen() {
       {picks.length === 0 ? (
         <View style={{ paddingHorizontal: space.lg }}>
           <Card style={{ padding: space.lg }}>
-            <EmptyState
+            <EmptyState icon="book-outline"
               title={reviewing ? 'No read notes yet' : 'Nothing unread'}
               message={reviewing ? 'Notes you finish reading will show up here.' : 'New or updated notes will appear here.'}
               action={<Ionicons name="checkmark-done" size={28} color={c.primary} />}
@@ -118,7 +119,7 @@ export default function ShortReadScreen() {
           >
             {picks.map((item, index) => (
               <PickCard key={item.itemId} item={item} index={index} count={picks.length} width={cardWidth}
-                read={unread ? !unread.has(item.itemId) : false} />
+                read={readIds ? readIds.has(item.itemId) : false} />
             ))}
           </ScrollView>
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: space.lg }} accessibilityLabel={`Card ${page + 1} of ${picks.length}`}>

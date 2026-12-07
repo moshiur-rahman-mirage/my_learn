@@ -35,6 +35,8 @@ public class PlanService {
     public PlanResponse create(CreatePlanRequest request) {
         LearningPlan plan = createEntity(request.name(), request.description());
         plan.setTargetDate(request.targetDate());
+        plan.setTag(PlanTag.normalize(request.tag()));
+        plans.saveAndFlush(plan); // so the response carries the real version
         return PlanResponse.from(plan, Progress.NONE, pace(plan, Progress.NONE, Map.of()));
     }
 
@@ -87,6 +89,7 @@ public class PlanService {
         plan.setDescription(blankToNull(request.description()));
         plan.setStatus(request.status());
         plan.setTargetDate(request.targetDate());
+        plan.setTag(PlanTag.normalize(request.tag()));
         // Flush now so the response carries the incremented version.
         plans.saveAndFlush(plan);
         return response(plan);

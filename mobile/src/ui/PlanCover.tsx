@@ -45,8 +45,12 @@ export function coverFor(name: string): { from: string; to: string; icon: keyof 
 }
 
 function initials(name: string): string {
-  const words = name.replace(/[-_]/g, ' ').split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w))
-  return (words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? '?').slice(0, 2)).toUpperCase()
+  const all = name.replace(/[-_]/g, ' ').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w))
+  // prefer words that start with a letter: "Odoo 19 Developer" is OD, not O1 (which reads as "01")
+  const lettered = all.filter((w) => /^\p{L}/u.test(w))
+  const words = lettered.length ? lettered : all
+  const first = (w: string) => Array.from(w)[0] ?? ''
+  return (words.length >= 2 ? first(words[0]) + first(words[1]) : Array.from(words[0] ?? '?').slice(0, 2).join('')).toUpperCase()
 }
 
 /** A generated "book cover" for a plan: gradient, icon and initials. */
@@ -54,7 +58,7 @@ export function PlanCover({ name, width = 64, height = 86 }: { name: string; wid
   const { from, to, icon } = coverFor(name)
   const id = `g${hashOf(name)}`
   return (
-    <View style={{ width, height, borderRadius: 12, overflow: 'hidden', elevation: 3 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ width, height, borderRadius: 12, overflow: 'hidden', elevation: 4, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={width} height={height} style={{ position: 'absolute' }}>
         <Defs>
           <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">

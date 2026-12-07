@@ -206,9 +206,10 @@ export default function ImportScreen() {
     if (!file || !preview || !canConfirm) return
     setImporting(true)
     try {
-      const hr = Number(headerRow)
+      // the header row the preview was built with, not a number typed but never applied
+      const hr = preview.headerRow
       const t: ImportTarget = target === 'existing' ? { kind: 'existing', planId: planId! } : target === 'allSheets' ? { kind: 'allSheets' } : { kind: 'new', name: newPlanName }
-      const result = await confirmImport(db, file.name, file.sheets, { sheet, headerRow: headerRow.trim() && hr > 0 ? hr : null, columnRoles: roles }, t, allowDuplicate)
+      const result = await confirmImport(db, file.name, file.sheets, { sheet, headerRow: hr > 0 ? hr : null, columnRoles: roles }, t, allowDuplicate)
       bump()
       const total = result.reduce((s, p) => s + p.itemsCreated, 0)
       Alert.alert('Imported', `${total} items into ${result.map((p) => `“${p.planName}”`).join(', ')}. They go to your computer with the next sync.`)
@@ -308,14 +309,14 @@ export default function ImportScreen() {
             >
               <Ionicons name="document-text-outline" size={32} color={c.faint} />
               <Text style={{ color: c.text, fontWeight: '600' }}>{reading ? 'Reading file…' : file ? file.name : 'Tap to choose a .csv or .xlsx file'}</Text>
-              <Text style={{ color: c.faint, fontSize: 12 }}>Up to 10 MB · from Files, Drive, Downloads…</Text>
+              <Text style={{ color: c.muted, fontSize: 12 }}>Up to 10 MB · from Files, Drive, Downloads…</Text>
             </Pressable>
           ) : (
             <View style={{ gap: space.xs }}>
               <TextInput value={pasteText} onChangeText={setPasteText} multiline textAlignVertical="top" autoCorrect={false} autoCapitalize="none"
                 spellCheck={false} placeholder={EXAMPLE} placeholderTextColor={c.faint} accessibilityLabel="CSV text"
                 style={[input, { minHeight: 180, fontFamily: 'monospace', fontSize: 12 }]} />
-              <Text style={{ color: c.faint, fontSize: 12 }}>CSV with a header row. Cells copied from Excel or Google Sheets work too. The preview updates as you type.</Text>
+              <Text style={{ color: c.muted, fontSize: 12 }}>CSV with a header row. Cells copied from Excel or Google Sheets work too. The preview updates as you type.</Text>
             </View>
           )}
         </Card>
@@ -357,7 +358,7 @@ export default function ImportScreen() {
                   <Pressable key={col.index} onPress={() => pickRole(col.index, col.header)} accessibilityRole="button"
                     accessibilityLabel={`Column ${col.index + 1}, ${col.header || 'no header'}, used as ${ROLES.find((r) => r.value === col.role)?.label}`}
                     style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
-                    <Text style={{ color: c.faint, fontFamily: 'monospace', width: 18 }}>{String.fromCharCode(65 + (col.index % 26))}</Text>
+                    <Text style={{ color: c.muted, fontFamily: 'monospace', width: 18 }}>{String.fromCharCode(65 + (col.index % 26))}</Text>
                     <Text style={{ color: c.text, flex: 1 }} numberOfLines={1}>{col.header || '—'}</Text>
                     <Text style={{ color: col.role === 'IGNORE' ? c.faint : c.primary, fontSize: 13 }}>{ROLES.find((r) => r.value === col.role)?.label}</Text>
                     <Ionicons name="chevron-down" size={14} color={c.faint} />
@@ -411,10 +412,10 @@ export default function ImportScreen() {
                     />
                     <Text style={{ color: c.text, fontSize: 13, flex: 1, fontWeight: node.type === 'MODULE' ? '600' : '400' }} numberOfLines={1}>{node.name}</Text>
                     {node.note !== null ? <Ionicons name="document-text-outline" size={12} color={c.faint} /> : null}
-                    {node.priority ? <Text style={{ color: c.faint, fontSize: 11 }}>{node.priority}</Text> : null}
+                    {node.priority ? <Text style={{ color: c.muted, fontSize: 11 }}>{node.priority}</Text> : null}
                   </View>
                 ))}
-                {totalNodes > tree.length ? <Text style={{ color: c.faint, fontSize: 12, padding: 4 }}>…and {totalNodes - tree.length} more</Text> : null}
+                {totalNodes > tree.length ? <Text style={{ color: c.muted, fontSize: 12, padding: 4 }}>…and {totalNodes - tree.length} more</Text> : null}
               </View>
             ) : null}
 

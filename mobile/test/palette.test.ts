@@ -48,6 +48,10 @@ describe('design palettes', () => {
         expect(contrast(c.text, c.card)).toBeGreaterThanOrEqual(7)
         expect(contrast(c.muted, c.card)).toBeGreaterThanOrEqual(4.5)
         expect(contrast(c.muted, c.bg)).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(c.faint, c.bg)).toBeGreaterThanOrEqual(3) // icons, placeholders: non-text 3:1
+        expect(contrast(c.faint, c.card)).toBeGreaterThanOrEqual(3)
+        expect(contrast(c.track, c.bg)).toBeGreaterThanOrEqual(1.25) // empty progress tracks stay visible
+        expect(contrast(c.track, c.card)).toBeGreaterThanOrEqual(1.25)
         expect(contrast(c.primaryText, c.primary)).toBeGreaterThanOrEqual(4.5)
         expect(contrast(c.primary, c.card)).toBeGreaterThanOrEqual(3)
         expect(contrast(c.heroText, c.hero)).toBeGreaterThanOrEqual(4.5)

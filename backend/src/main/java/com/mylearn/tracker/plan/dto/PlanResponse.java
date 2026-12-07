@@ -13,6 +13,7 @@ import java.time.LocalDate;
  * {@code updatedAt} is also bumped whenever one of the plan's items changes ("last activity").
  *
  * @param pace null when the plan has no target date
+ * @param tag  null when the plan has no tag
  */
 public record PlanResponse(
         Long id,
@@ -24,7 +25,8 @@ public record PlanResponse(
         Instant updatedAt,
         Progress progress,
         LocalDate targetDate,
-        Pace pace) {
+        Pace pace,
+        String tag) {
 
     public static PlanResponse from(LearningPlan plan, Progress progress) {
         return from(plan, progress, null);
@@ -33,6 +35,6 @@ public record PlanResponse(
     public static PlanResponse from(LearningPlan plan, Progress progress, Pace pace) {
         return new PlanResponse(plan.getId(), plan.getName(), plan.getDescription(), plan.getStatus(),
                 plan.getVersion(), plan.getCreatedAt(), plan.getUpdatedAt(), progress == null ? Progress.NONE : progress,
-                plan.getTargetDate(), pace);
+                plan.getTargetDate(), pace, plan.getTag());
     }
 }

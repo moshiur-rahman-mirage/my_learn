@@ -39,6 +39,16 @@ class PlanServiceIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void tagIsNormalisedAndInvalidTagRejected() {
+        PlanResponse plan = plans.create(new CreatePlanRequest("Tagged", null, null, " cs "));
+        assertThat(plan.tag()).isEqualTo("CS");
+        assertThatThrownBy(() -> plans.create(new CreatePlanRequest("Bad", null, null, "nope")))
+                .isInstanceOf(IllegalArgumentException.class);
+        PlanResponse cleared = plans.update(plan.id(), new UpdatePlanRequest("Tagged", null, PlanStatus.ACTIVE, plan.version(), null, ""));
+        assertThat(cleared.tag()).isNull();
+    }
+
+    @Test
     void duplicateNameIsRejectedIgnoringCase() {
         plans.create(new CreatePlanRequest("Core Java", null));
 

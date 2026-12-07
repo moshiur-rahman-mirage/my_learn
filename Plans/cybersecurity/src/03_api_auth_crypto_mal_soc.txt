@@ -1,0 +1,465 @@
+#MODULE API Security Attacks
+@ API-01 | - | 2 | API Security Fundamentals and the OWASP API Top 10 | MUST | 50 | WEB-01, FND-07
+desc: Describe how APIs differ from web pages in risk and map the OWASP API Security Top 10 to design choices.
+def: API security protects programmatic interfaces (REST, GraphQL, gRPC) that expose objects and functions directly to clients, including mobile apps and partners.
+why: APIs expose business logic and data identifiers without a UI to constrain use, so authorisation and resource limits must be enforced by the server for every call.
+how: 1) Client calls an endpoint with an object ID and token. 2) Server authenticates the token. 3) Server must authorise access to that specific object and field. 4) Server limits request rate and size. 5) Responses should contain only the needed fields.
+cls: OWASP API Top 10 (2023): API1 Broken Object Level Authorization, API2 Broken Authentication, API3 Broken Object Property Level Authorization, API4 Unrestricted Resource Consumption, API5 Broken Function Level Authorization, API6 Unrestricted Access to Sensitive Business Flows, API7 SSRF, API8 Security Misconfiguration, API9 Improper Inventory Management, API10 Unsafe Consumption of APIs.
+int: OpenAPI schemas, OAuth 2.0 scopes, API gateways, GraphQL introspection and query depth, versioning and shadow or zombie APIs.
+ex: [Documented] 2018 USPS "Informed Visibility" API exposure allowed any authenticated user to query other users' data, reported by KrebsOnSecurity; the lesson is object-level authorisation.
+imp: Mass data exposure, account takeover, fraud, service exhaustion.
+det: API gateway analytics, per-token request patterns, sequential ID enumeration, schema-violation logs.
+prev: Central authentication, object and function level authorisation, schema validation, rate limits, inventory of all endpoints, retire old versions.
+code: OpenAPI with `additionalProperties: false` on request bodies, and gateway-enforced `maxLength` and rate limits per client.
+lab: Deploy OWASP crAPI locally (docker compose) and list its endpoints; map each to an API Top 10 category without exploiting yet.
+rel: API-02, API-03, AUT-05, WEB-07.
+mis: "Authentication equals security." "Mobile API is hidden so safe."
+key: APIs are the attack surface; enforce authorisation per object, per property, per function, with limits.
+q: What is API1? || Broken Object Level Authorization.
+q: What are zombie APIs? || Old, forgotten versions still running.
+q: Why limit response fields? || Prevent excessive data exposure.
+q: Tool to inventory APIs? || Gateway and OpenAPI definitions.
+q: Is hiding an endpoint security? || No.
+ref: OWASP API Security Top 10 2023 https://owasp.org/API-Security/editions/2023/en/0x00-header/ ; OWASP crAPI https://owasp.org/www-project-crapi/
+
+@ API-02 | API-01 | 2 | Broken Object Level Authorization and IDOR | MUST | 50 | API-01, AUT-05
+desc: Explain insecure direct object references and implement ownership checks.
+def: IDOR/BOLA (CWE-639) occurs when an application uses a client-supplied identifier to fetch an object without checking that the caller may access that object.
+why: Developers verify that the user is logged in but forget to verify the relationship between the user and the requested object.
+how: 1) User A requests `/orders/1001`. 2) The server fetches order 1001. 3) User A changes the ID to 1002. 4) The server returns another user's order since no ownership check exists.
+cls: Horizontal (same role other user), vertical (access to admin objects), via file names, via GraphQL node IDs, via indirect references in bodies or headers.
+int: Predictable sequential IDs versus random UUIDs (UUIDs are not authorisation), policy enforcement points, multi-tenant filters, row-level security.
+ex: [Documented] 2019 First American Financial exposed about 885 million document records reachable by incrementing a document ID in a URL (reported by Krebs, later SEC and NYDFS actions).
+imp: Mass data disclosure, tampering of others' data, regulatory penalty.
+det: One token requesting many sequential IDs, 403/404 ratio bursts, access outside owned tenant, automated enumeration patterns.
+prev: Always authorise by ownership or policy on each object access; query with tenant/user in the WHERE clause; deny by default; use unguessable IDs as extra layer only; automated authorisation tests.
+code: SQL: `SELECT * FROM orders WHERE id=? AND user_id=?` using the authenticated user's ID. Spring: `@PreAuthorize("@orderPolicy.canView(#id, principal)")`.
+lab: In OWASP crAPI or Juice Shop, view your own object, then analyse (without touching others' real data) how the server decides ownership; write a failing test that requests another test user's object.
+rel: AUT-05, API-01, API-03, WEB-01.
+mis: "UUIDs fix IDOR." "Hiding IDs in the UI is enough."
+key: Authorise every object access server-side; identifiers are never permissions.
+q: CWE for IDOR? || CWE-639.
+q: Are UUIDs sufficient? || No; they only hinder guessing.
+q: Where to put the ownership check? || In the data access or policy layer on every request.
+q: Horizontal vs vertical? || Same privilege level other user vs higher privilege.
+q: Detection signal? || Sequential ID enumeration from one token.
+ref: OWASP API1:2023 https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/ ; CWE-639 https://cwe.mitre.org/data/definitions/639.html ; OWASP IDOR cheat sheet https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html
+
+@ API-03 | API-02 | 2 | Excessive Data Exposure, Mass Assignment and Resource Abuse | SHOULD | 50 | API-01
+desc: Prevent over-sharing of fields, binding of unintended properties, and unbounded resource use in APIs.
+def: Excessive data exposure returns more fields than the client needs; mass assignment (CWE-915) binds request fields to internal object properties, letting clients set protected fields; unrestricted resource consumption lets clients exhaust CPU, memory, SMS or payment budgets.
+why: Frameworks automatically serialise whole objects and bind JSON to models for developer convenience.
+how: 1) Client sends `{"name":"x","role":"admin"}`. 2) Framework binds all fields onto the user object. 3) The role changes. Separately: API returns the full user object including hash fields and the client filters them.
+cls: Property-level authorisation failures, GraphQL deep-query abuse, batching abuse, expensive endpoints without limits, business-flow abuse (ticket scalping).
+int: DTOs and explicit allow-lists, serialisation annotations, query cost analysis, pagination limits, quotas per key.
+ex: [Documented] 2012 GitHub mass assignment incident (Egor Homakov demonstrated adding his key to the Rails organisation) led to wide adoption of strong parameters.
+imp: Privilege escalation, data leakage, cost explosion.
+det: Unexpected fields in requests, role changes outside admin flows, large response sizes, high cost per API key.
+prev: Use DTOs with allow-listed fields; return only needed fields; schema validation; pagination and max sizes; GraphQL depth and cost limits; per-client quotas and spend alarms.
+code: Rails strong params: `params.require(:user).permit(:name, :email)`. Spring: bind into a `UpdateProfileRequest` record, not the `User` entity.
+lab: In a toy app, add a `role` field to a PATCH body to confirm it is ignored after you switch to a DTO; add a rate limit and verify HTTP 429.
+rel: API-02, NET-04, WEB-10.
+mis: "The client hides unneeded fields." "Rate limits only stop DDoS."
+key: Allow-list inbound and outbound fields; cap everything that costs resources.
+q: What is mass assignment? || Binding client fields onto protected model properties.
+q: Best structural fix? || DTOs with explicit allow-lists.
+q: What does HTTP 429 mean? || Too many requests.
+q: Why GraphQL depth limits? || Prevent expensive nested queries.
+q: Who should filter sensitive fields? || The server.
+ref: OWASP API3:2023 https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/ ; OWASP Mass Assignment Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html ; CWE-915 https://cwe.mitre.org/data/definitions/915.html
+
+#MODULE Authentication and Authorization Attacks
+@ AUT-01 | - | 2 | Password Storage and Offline Cracking | MUST | 50 | FND-08, FND-07
+desc: Explain why password hash choice determines breach impact and implement slow salted hashing.
+def: Passwords must be stored as salted, slow, memory-hard hashes so that a stolen database cannot be reversed cheaply. Offline cracking is guessing candidate passwords against stolen hashes.
+why: Databases leak. Users reuse and choose predictable passwords; fast hashes allow billions of guesses per second.
+how: 1) On registration the server derives a hash from the password and a unique salt using Argon2id, scrypt or bcrypt. 2) On login the same derivation is repeated and compared in constant time. 3) If hashes leak, attackers guess candidates from wordlists; slow hashing multiplies their cost.
+cls: Plaintext, unsalted fast hashes (MD5, SHA-1), salted fast hashes, adaptive hashes. Attacks: dictionary, rule-based, brute force, rainbow tables.
+int: Work factors, memory hardness, pepper in HSM/KMS, password policy per NIST SP 800-63B (length over composition, check breach lists).
+ex: [Documented] LinkedIn 2012 breach: roughly 6.5 million (later 100M+) unsalted SHA-1 hashes were leaked and widely cracked.
+imp: Credential reuse across other services (see AUT-02), account takeover.
+det: Breach monitoring for your domain, k-anonymity checks against known-breached passwords at registration, alerts on bulk DB reads.
+prev: Argon2id or bcrypt with tuned cost, unique salts, optional pepper, blocklist of breached passwords, MFA.
+code: Spring: `new Argon2PasswordEncoder(16,32,1,65536,3)` or `BCryptPasswordEncoder(12)`. Verify: `encoder.matches(raw, stored)`.
+lab: Benchmark MD5 versus bcrypt hashing in Python for 100k candidates on your own machine to see the cost difference; do not attack real hashes.
+rel: AUT-02, AUT-03, FND-08.
+mis: "Hashing makes any password safe." "Complex rules are best" (length and blocklists are better).
+key: Slow salted hashes, breached-password checks and MFA limit damage from leaks.
+q: Why salt? || Unique hashes per user and no rainbow tables.
+q: Recommended algorithms? || Argon2id, scrypt, bcrypt.
+q: What is a pepper? || A secret key added outside the database.
+q: NIST view of composition rules? || Prefer length and blocklists over forced complexity.
+q: Why not SHA-256 alone? || Too fast for guessing.
+ref: OWASP Password Storage Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html ; NIST SP 800-63B https://pages.nist.gov/800-63-4/sp800-63b.html
+
+@ AUT-02 | AUT-01 | 2 | Credential Stuffing | MUST | 45 | AUT-01
+desc: Explain how reused leaked credentials are replayed at scale and how to detect and stop automated login abuse.
+def: Credential stuffing automates login attempts using username-password pairs leaked from other breaches, relying on password reuse.
+why: People reuse passwords and attackers have billions of leaked pairs; login endpoints are public.
+how: 1) Attacker obtains a combo list. 2) Uses automation with proxies to try each pair against a target's login. 3) Successful logins are collected and monetised (resale, fraud, loyalty points).
+cls: Pure stuffing, low-and-slow distributed attempts, headless-browser attacks defeating simple bot checks, API-based stuffing against mobile endpoints.
+int: Login success rate baseline (stuffing typically yields about 0.1 to 2 percent), IP reputation, device fingerprint, rate limiting by account and IP, breached-password APIs.
+ex: [Documented] 2023 23andMe: attackers used credential stuffing to access about 14,000 accounts, then abused the DNA Relatives feature to expose data on millions more (company statements and regulatory filings).
+imp: Account takeover, fraud, privacy loss, support costs.
+det: Spike in failed logins across many accounts, many accounts per IP/device, low success ratio, impossible travel, unusual user agents.
+prev: MFA (preferably phishing resistant), breached-password checks, adaptive rate limiting and bot defence, CAPTCHA as a friction layer, notify users on new device login, passkeys.
+code: Pseudo-rule: block when `failed_logins(ip, 5min) > 20 OR distinct_accounts(ip, 5min) > 10` and require step-up verification.
+lab: In a toy login service you own, generate synthetic failed-login logs and write a query that spots many accounts per source IP.
+rel: AUT-01, AUT-03, AUT-04, SOC-03.
+mis: "Our database was not breached so we are safe." "Lockouts alone solve it" (they enable denial of service on accounts).
+key: Reuse is the enabler; MFA, bot defence and breach checks cut success.
+q: What fuels credential stuffing? || Password reuse and leaked lists.
+q: Typical signal? || High failure rate across many accounts.
+q: Best user-side defence? || MFA, passkeys, unique passwords.
+q: Why not rely only on lockout? || Attackers can lock real users out.
+q: Difference from spraying? || Stuffing uses known pairs; spraying tries few passwords on many accounts.
+ref: OWASP Credential Stuffing Prevention Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html ; MITRE ATT&CK T1110.004 https://attack.mitre.org/techniques/T1110/004/
+
+@ AUT-03 | AUT-02 | 2 | Password Spraying and Brute Force | MUST | 40 | AUT-01
+desc: Distinguish brute force, spraying and stuffing and design lockout and monitoring that resist them.
+def: Brute force tries many passwords against one account; password spraying tries one or a few common passwords against many accounts to stay under lockout thresholds.
+why: Accounts with weak passwords exist at scale; per-account lockouts do not see distributed low-rate attempts.
+how: 1) Attacker enumerates valid usernames (email format, error differences). 2) Tries a common password (for example seasonal) on every account. 3) Waits to avoid lockout windows. 4) Repeats with the next password.
+cls: Online versus offline, vertical (one user), horizontal (spraying), reverse brute force. ATT&CK T1110.001 to .004.
+int: Lockout policies, smart lockout, identity provider sign-in logs, username enumeration via timing or message differences.
+ex: [Documented] Microsoft's 2024 disclosure of the Midnight Blizzard intrusion described password spraying against a legacy non-production test tenant account lacking MFA as the initial access step.
+imp: Account compromise leading to email access, lateral movement and data theft.
+det: Many accounts with one failed attempt from the same sources, failures followed by a success, sign-ins from legacy protocols.
+prev: MFA everywhere including test tenants, disable legacy authentication, uniform error messages, smart lockout, banned password lists, monitor sign-in logs.
+code: KQL example idea: group `SigninLogs` failures by `IPAddress` and count distinct `UserPrincipalName` over 1h; alert above a threshold.
+lab: Using synthetic logs, write a detection that distinguishes spraying (many users, few attempts) from brute force (one user, many attempts).
+rel: AUT-02, IAM-02, APT-01.
+mis: "Strong lockout stops all guessing." "Test accounts do not matter."
+key: Detect by pattern across accounts, enforce MFA everywhere, remove legacy auth.
+q: What does spraying avoid? || Per-account lockout thresholds.
+q: ATT&CK ID for password spraying? || T1110.003.
+q: Why uniform error messages? || Prevent username enumeration.
+q: Key control? || MFA on all accounts including non-production.
+q: Detection pivot? || Count distinct users per source IP.
+ref: MITRE ATT&CK T1110 https://attack.mitre.org/techniques/T1110/ ; Microsoft Security Blog on Midnight Blizzard (Jan 2024) https://msrc.microsoft.com/blog/2024/01/microsoft-actions-following-attack-by-nation-state-actor-midnight-blizzard/
+
+@ AUT-04 | AUT-02 | 2 | Session Management and Session Hijacking | MUST | 50 | FND-04, FND-07
+desc: Explain session fixation, theft and replay and implement secure session lifecycle management.
+def: Session hijacking is the takeover of an authenticated session by obtaining or predicting its identifier or token (CWE-384 for fixation, CWE-613 for insufficient expiration).
+why: HTTP is stateless; whoever presents the session token is treated as the user.
+how: 1) User logs in and receives a token. 2) Attacker obtains the token by network sniffing, XSS, malware, a leaked log, or by fixing a known ID before login. 3) Attacker replays it. 4) Server treats the attacker as the user.
+cls: Theft (XSS, MITM, malware, adversary-in-the-middle phishing proxies stealing post-MFA cookies), fixation, prediction, session riding (CSRF). Token theft (pass-the-cookie) bypasses MFA.
+int: Cookie flags, session ID entropy (at least 64 bits), rotation at login, idle and absolute timeouts, device binding, refresh-token rotation.
+ex: [Documented] Firesheep (2010) popularised sidejacking over open Wi-Fi when only login pages used TLS. Stolen session cookies sold by infostealer malware are documented as a way to bypass MFA; Microsoft described this "token theft" pattern in its 2022 and 2023 guidance.
+imp: Full account access without the password, including after MFA.
+det: Same session from two IPs or user agents, sudden geo changes, token reuse after logout, anomalous sensitive actions.
+prev: TLS everywhere, Secure/HttpOnly/SameSite cookies, regenerate session ID at login and privilege change, short lifetimes, server-side logout invalidation, bind sessions to risk signals, phishing-resistant MFA.
+code: Spring Security: `http.sessionManagement(s -> s.sessionFixation().migrateSession())`. Cookie: `Set-Cookie: sid=..; Secure; HttpOnly; SameSite=Lax; Max-Age=3600`.
+lab: In Juice Shop dev tools, examine the token, note its expiry and storage location, and write the hardening changes you would apply.
+rel: WEB-05, WEB-06, AUT-05, SOC-02.
+mis: "MFA makes stolen cookies useless." "Logging out always kills the session" (only if server-side invalidated).
+key: Protect, rotate and expire tokens; detect reuse; use phishing-resistant authentication.
+q: What is session fixation? || Forcing a known session ID before login.
+q: Why regenerate ID at login? || Defeats fixation.
+q: Can token theft bypass MFA? || Yes, post-authentication.
+q: Cookie flag blocking script access? || HttpOnly.
+q: Detection signal? || Session used from new IP and device combination.
+ref: OWASP Session Management Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html ; MITRE ATT&CK T1539 https://attack.mitre.org/techniques/T1539/ ; CWE-384 https://cwe.mitre.org/data/definitions/384.html
+
+@ AUT-05 | AUT-04 | 2 | Broken Access Control and Privilege Escalation in Applications | MUST | 55 | FND-07, WEB-01
+desc: Identify missing function-level and object-level checks and implement centralised deny-by-default authorisation.
+def: Broken access control (OWASP A01) lets users act outside their intended permissions: viewing other users' data, calling admin functions, or modifying roles.
+why: Authorisation logic is scattered across code; each endpoint must remember to check. UI hiding is mistaken for enforcement.
+how: 1) User finds an admin URL or function. 2) Server checks only authentication. 3) Request succeeds. Or: user changes a role parameter, uses forced browsing, or manipulates a token claim.
+cls: Vertical privilege escalation, horizontal escalation, forced browsing, missing function-level access control, CORS misconfiguration, metadata manipulation (JWT, hidden fields).
+int: RBAC and ABAC models, policy engines (OPA, Cedar), framework annotations, centralised middleware, test matrices of role versus endpoint.
+ex: [Documented] 2021 Parler data scrape exploited sequential IDs and lack of access control to retrieve public and deleted posts; and the 2019 First American case in API-02.
+imp: Data disclosure, fraud, administrative takeover.
+det: 403 and 401 patterns, access to admin routes by non-admin users, role change audit events.
+prev: Deny by default, enforce on server for each request, centralise policy, log denials, role-by-endpoint automated tests, minimise CORS origins, short tokens with server-verified claims.
+code: Spring: `@PreAuthorize("hasRole('ADMIN')")` on admin controllers and `http.authorizeHttpRequests(a -> a.requestMatchers("/admin/**").hasRole("ADMIN").anyRequest().authenticated())`.
+lab: Build a role-by-endpoint matrix for Juice Shop's admin and user features; write automated tests that call each endpoint as each role and assert 200 or 403.
+rel: API-02, AUT-06, IAM-01, OSA-02.
+mis: "Hidden menus are access control." "Frontend checks are enough."
+key: Enforce authorisation server-side, centrally, deny by default, test it.
+q: Which OWASP rank is access control? || A01 in 2021.
+q: What is forced browsing? || Guessing URLs not linked in the UI.
+q: Where must checks run? || Server side.
+q: Test approach? || Role-by-endpoint matrix.
+q: Policy engine example? || Open Policy Agent.
+ref: OWASP A01:2021 https://owasp.org/Top10/A01_2021-Broken_Access_Control/ ; OWASP Authorization Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+
+@ AUT-06 | AUT-05 | 3 | Token Attacks: JWT and OAuth Misuse | SHOULD | 55 | FND-07, AUT-05
+desc: Explain JWT validation flaws and OAuth redirect and consent abuse and how to validate tokens correctly.
+def: JWTs are signed (and optionally encrypted) claims carried by clients; OAuth 2.0 delegates access with tokens obtained through redirects and consent. Attacks exploit weak validation or flawed flows.
+why: Tokens move trust to the client; if verification or flow checks are incomplete, forged or stolen tokens are accepted.
+how: 1) Server accepts a token with `alg: none` or confuses RS256/HS256 key use. 2) Weak HMAC secrets are guessed offline. 3) Missing `aud`, `iss` or `exp` checks allow token replay across services. 4) In OAuth, an open redirect_uri or missing `state`/PKCE lets an attacker capture authorisation codes or force account linking.
+cls: Algorithm confusion, weak secret, missing claim validation, token leakage (logs, URLs), consent phishing, redirect_uri manipulation, refresh-token theft.
+int: JWS structure (header.payload.signature), JWKS key rotation, PKCE (RFC 7636), `state` and `nonce`, OAuth 2.0 Security BCP (RFC 9700).
+ex: [Documented] 2022 and 2023 reports of OAuth misconfiguration included Microsoft Azure AD multi-tenant app issues (for example "BingBang", Wiz 2023) where improper tenant validation exposed Bing content management.
+imp: Impersonation, privilege escalation, account takeover, persistent access via refresh tokens.
+det: Tokens with unexpected issuer or algorithm, tokens used from new IPs, spikes in invalid-signature errors, new OAuth app consents.
+prev: Pin accepted algorithms, validate iss, aud, exp, nbf and signature using a vetted library, strong random secrets or asymmetric keys, short TTL with refresh rotation, exact redirect_uri matching, PKCE and state, admin-controlled app consent.
+code: Java (nimbus/spring): `NimbusJwtDecoder.withJwkSetUri(uri).jwsAlgorithm(SignatureAlgorithm.RS256).build()` with `JwtValidators.createDefaultWithIssuer(iss)`.
+lab: In Juice Shop or PortSwigger JWT labs, decode tokens at jwt.io style tools locally, list which claims the server verifies, then implement a decoder that rejects `alg: none`.
+rel: AUT-04, IAM-01, API-01, FND-08.
+mis: "JWT payload is encrypted." "OAuth is authentication" (it is authorisation; OIDC adds authentication).
+key: Verify every claim and algorithm, use PKCE and exact redirects, keep tokens short lived.
+q: What does JWT signature give? || Integrity, not confidentiality.
+q: Purpose of PKCE? || Protect authorisation code from interception.
+q: Which claim limits token audience? || aud.
+q: What is algorithm confusion? || Tricking verifier into using the wrong algorithm or key type.
+q: OAuth vs OIDC? || OAuth authorises; OIDC adds identity.
+ref: RFC 9700 OAuth 2.0 Security BCP https://www.rfc-editor.org/rfc/rfc9700 ; RFC 7519 https://www.rfc-editor.org/rfc/rfc7519 ; OWASP JWT Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+
+#MODULE Identity and Access Management Attacks
+@ IAM-01 | - | 2 | IAM Fundamentals and Identity Attack Surface | MUST | 45 | FND-07
+desc: Describe directory services, SSO, federation and privileged accounts and why identities are the new perimeter.
+def: Identity and access management creates, authenticates and authorises identities (people, services, devices) and governs their lifecycle and privileges.
+why: Applications and cloud services are reachable from anywhere; the identity decides access, so identity compromise bypasses network controls.
+how: 1) Identity provider stores accounts and groups. 2) SSO issues assertions (SAML) or tokens (OIDC) to applications. 3) Roles and policies grant rights. 4) Joiner-mover-leaver processes update access. 5) Logs record use.
+cls: Human, service and machine identities; standing versus just-in-time privileges; federation trust; secrets and API keys as identities.
+int: LDAP, Kerberos, SAML, OIDC, SCIM provisioning, group nesting, conditional access, service account hygiene.
+ex: [Documented] 2022 Uber: an attacker used stolen contractor credentials plus repeated MFA push prompts, then found hard-coded privileged credentials in scripts, giving broad access (Uber security update).
+imp: One identity can unlock many systems; stale and over-privileged accounts widen blast radius.
+det: Impossible travel, new admin role grants, dormant account use, service accounts logging in interactively.
+prev: SSO with phishing-resistant MFA, least privilege and access reviews, remove standing admin, rotate and vault secrets, lifecycle automation.
+code: Conditional-access style policy: require compliant device and phishing-resistant MFA for admin roles; deny legacy protocols.
+lab: Create a small test directory (such as Keycloak in Docker), define roles, and document who can reach what; remove one over-broad group.
+rel: IAM-02, AUT-03, CLD-02, SOC-03.
+mis: "Network firewalls cover identity risk." "Service accounts do not need review."
+key: Identities are the perimeter; govern lifecycle, privilege and secrets.
+q: What does SSO reduce? || Password sprawl and entry points.
+q: What is JIT access? || Temporary elevated rights granted when needed.
+q: Why review service accounts? || They are often over-privileged and unmonitored.
+q: What protocol sends SAML assertions? || Browser redirects/POST between IdP and SP.
+q: SCIM is for? || Automated user provisioning.
+ref: NIST SP 800-63 https://pages.nist.gov/800-63-4/ ; CISA Zero Trust Maturity Model https://www.cisa.gov/zero-trust-maturity-model
+
+@ IAM-02 | IAM-01 | 3 | Active Directory and Kerberos Attack Concepts | SHOULD | 60 | IAM-01, AUT-01
+desc: Explain Kerberoasting, credential relay and delegation abuse at a conceptual level and how to harden and detect them.
+def: Active Directory (AD) is Microsoft's directory service for Windows domains; Kerberos is its default authentication protocol. Attacks abuse protocol design and weak configuration to steal or forge credentials and move laterally.
+why: AD trusts many legacy protocols and powerful default behaviours; service accounts often have weak passwords and high privileges.
+how: 1) Any domain user can request a service ticket for a service account (SPN); the ticket is encrypted with that account's secret, so a weak password can be cracked offline (Kerberoasting). 2) NTLM authentication can be relayed to another server if signing is not enforced. 3) Excessive delegation or ACL rights allow privilege paths to Domain Admin, which tools such as BloodHound visualise for defenders.
+cls: Kerberoasting (T1558.003), AS-REP roasting, pass-the-hash and pass-the-ticket, NTLM relay, DCSync, unconstrained delegation, ADCS misconfiguration, Golden Ticket.
+int: TGT and service tickets, KRBTGT secret, SPNs, NTLM challenge-response, SMB and LDAP signing, tiered administration, gMSA accounts.
+ex: [Documented] The 2021 Microsoft and CISA advisories on PetitPotam NTLM relay against AD Certificate Services (KB5005413) and SolarWinds-era intrusions using forged SAML tokens (Golden SAML) document identity-infrastructure abuse.
+imp: Domain-wide compromise, ransomware deployment at scale.
+det: Event ID 4769 with RC4 encryption for service tickets, unusual DCSync replication requests (4662), logons from unexpected hosts, honey SPN accounts.
+prev: Long random passwords or gMSA for service accounts, AES-only Kerberos, SMB/LDAP signing and channel binding, disable NTLM where possible, tiered admin model, LAPS, patch ADCS, protect KRBTGT with rotation.
+code: PowerShell audit of SPN accounts you own: `Get-ADUser -Filter {ServicePrincipalName -ne "$null"} -Properties PasswordLastSet,ServicePrincipalName`. Review old passwords.
+lab: In an isolated AD lab (Windows evaluation VMs, host-only network) run BloodHound collection against your own lab domain to view attack paths, then remove one path and re-collect.
+rel: IAM-01, AUT-03, OSA-02, OSA-03, APT-01.
+mis: "Only domain admins matter." "Kerberos is unbreakable."
+key: Harden service accounts, signing and delegation, and monitor ticket and replication events.
+q: What is Kerberoasting? || Offline cracking of service tickets' encryption using a weak service account password.
+q: Key mitigation? || Long random or managed service account passwords (gMSA).
+q: What does SMB signing prevent? || NTLM relay.
+q: What event ID signals service ticket requests? || 4769.
+q: What is DCSync? || Abusing replication rights to pull password data from a DC.
+ref: MITRE ATT&CK T1558.003 https://attack.mitre.org/techniques/T1558/003/ ; Microsoft AD security best practices https://learn.microsoft.com/windows-server/identity/ad-ds/plan/security-best-practices/best-practices-for-securing-active-directory ; CISA AA21-008A https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-008a
+
+#MODULE Cryptographic Attacks
+@ CRY-01 | - | 2 | Cryptographic Failures: Weak Algorithms, Keys and Randomness | MUST | 50 | FND-08
+desc: Recognise common cryptographic implementation failures and apply safe defaults.
+def: Cryptographic failures (OWASP A02) include use of deprecated algorithms, hard-coded or reused keys, poor randomness, missing encryption and incorrect modes.
+why: Cryptography is easy to misuse; defaults and examples online often show insecure patterns.
+how: 1) Developers choose an outdated cipher or ECB mode. 2) Keys are hard-coded in source or reused. 3) Predictable random generators produce guessable tokens. 4) Attackers recover plaintext, forge tokens or decrypt traffic.
+cls: Deprecated algorithms (DES, RC4, MD5, SHA-1 for signatures), insecure modes, key mismanagement, nonce reuse, weak PRNG, missing certificate validation.
+int: CSPRNG sources (`/dev/urandom`, `SecureRandom`), GCM nonce reuse catastrophe, key hierarchies and envelope encryption, KMS and HSM, crypto agility.
+ex: [Documented] Debian OpenSSL bug (CVE-2008-0166, 2006 to 2008) reduced random key space so SSH and TLS keys were predictable; Adobe 2013 breach stored passwords with reversible 3DES in ECB mode.
+imp: Total loss of the protection the crypto was supposed to provide.
+det: Crypto discovery scanning, SAST for deprecated APIs, secrets scanning, TLS configuration scans.
+prev: Use vetted libraries and high-level APIs, AES-GCM or ChaCha20-Poly1305, SecureRandom, KMS for keys, rotate, never hard-code, plan for post-quantum migration (NIST FIPS 203/204).
+code: Java: `SecureRandom r=new SecureRandom(); byte[] iv=new byte[12]; r.nextBytes(iv);` with `Cipher.getInstance("AES/GCM/NoPadding")`.
+lab: Run `semgrep --config p/security-audit` on a sample project and list every crypto finding, then replace one insecure use.
+rel: FND-08, AUT-01, CRY-02, DSO-02.
+mis: "Custom obfuscation counts as encryption." "Encoding (Base64) is encryption."
+key: Use standard authenticated crypto, strong randomness, and managed keys.
+q: Why is ECB bad? || Identical blocks produce identical ciphertext.
+q: Which RNG for tokens? || A CSPRNG.
+q: Danger of nonce reuse in GCM? || Reveals plaintext relations and allows forgery.
+q: Where to store keys? || KMS/HSM, not in code.
+q: Is Base64 encryption? || No.
+ref: OWASP A02:2021 https://owasp.org/Top10/A02_2021-Cryptographic_Failures/ ; NIST PQC standards https://csrc.nist.gov/projects/post-quantum-cryptography ; CVE-2008-0166 https://nvd.nist.gov/vuln/detail/CVE-2008-0166
+
+@ CRY-02 | CRY-01 | 3 | TLS Attacks: Downgrade, Heartbleed and Certificate Abuse | SHOULD | 55 | FND-04, CRY-01
+desc: Study protocol downgrade, implementation bugs and certificate PKI failures in TLS and how to configure TLS safely.
+def: TLS attacks undermine confidentiality or authenticity of encrypted channels through protocol downgrade, implementation vulnerabilities or PKI compromise.
+why: TLS evolved over decades with backward compatibility, optional features and complex implementations.
+how: 1) Downgrade: an on-path attacker forces weaker versions or export ciphers if clients fall back (POODLE, FREAK, Logjam). 2) Implementation bug: Heartbleed let a malformed heartbeat read up to 64 KB of server memory per request. 3) PKI: mis-issued or stolen certificates enable impersonation.
+cls: Version/cipher downgrade, padding oracle (POODLE, Lucky13), compression side channels (CRIME, BREACH), implementation flaws, certificate mis-issuance, expired or unvalidated certs.
+int: Handshake negotiation, cipher suites, forward secrecy, OCSP stapling, certificate transparency, TLS 1.3 removal of legacy features.
+ex: [Documented] Heartbleed (CVE-2014-0160), disclosed April 2014: OpenSSL missing bounds check leaked memory including private keys and session data; response required patching and key rotation.
+imp: Traffic decryption, impersonation, key compromise.
+det: TLS scanning of own endpoints (testssl.sh, SSL Labs), IDS signatures for malformed heartbeat, CT monitoring.
+prev: TLS 1.2 minimum (prefer 1.3), disable legacy protocols and weak suites, patch libraries, rotate keys after exposure, OCSP stapling, HSTS.
+code: nginx: `ssl_protocols TLSv1.2 TLSv1.3; ssl_prefer_server_ciphers off; ssl_stapling on;`. Verify with `testssl.sh your-host`.
+lab: Run testssl.sh against a local nginx container and fix every finding below grade A.
+rel: FND-04, NET-02, CRY-01, CRY-03.
+mis: "A valid certificate means a secure server." "Heartbleed was a protocol design flaw."
+key: Reduce supported options, patch libraries, monitor certificates.
+q: What was Heartbleed? || OpenSSL bounds-check bug leaking memory.
+q: What does downgrade attack do? || Forces weaker protocol versions.
+q: Why TLS 1.3? || Removes legacy ciphers and simplifies handshake.
+q: Tool to test TLS config? || testssl.sh or SSL Labs.
+q: Why rotate keys after Heartbleed? || Private keys may have leaked.
+ref: CVE-2014-0160 https://nvd.nist.gov/vuln/detail/CVE-2014-0160 ; NIST SP 800-52 Rev. 2 https://csrc.nist.gov/pubs/sp/800/52/r2/final ; Mozilla TLS config https://wiki.mozilla.org/Security/Server_Side_TLS
+
+@ CRY-03 | CRY-02 | 3 | Padding Oracle and Side-Channel Attacks | NICE | 50 | CRY-01, FND-08
+desc: Explain how error messages and timing leak secrets and how constant-time and authenticated designs prevent it.
+def: A padding oracle reveals through observable behaviour whether decrypted padding was valid, allowing ciphertext decryption without the key. Side-channel attacks infer secrets from timing, power, cache or other physical or microarchitectural behaviour.
+why: Unauthenticated CBC decryption processes data before verifying integrity, and many implementations differ in time or error depending on secret data.
+how: 1) Application decrypts attacker-supplied ciphertext. 2) It responds differently when padding is invalid. 3) By modifying blocks and watching responses, the attacker learns plaintext bytes. For timing: comparing secrets with early-exit `==` leaks the matching prefix length.
+cls: Padding oracle (CBC), timing attacks on comparisons, cache attacks (Spectre/Meltdown family), power analysis on devices, compression oracles.
+int: CBC mode and PKCS#7 padding, MAC-then-encrypt versus encrypt-then-MAC, constant-time comparison, microarchitectural speculation.
+ex: [Documented] Vaudenay (2002) padding oracle; ASP.NET padding oracle (CVE-2010-3332) allowed decrypting view-state and forging cookies; Spectre and Meltdown (2018, CVE-2017-5753/5754/5715).
+imp: Secret or plaintext disclosure, token forgery, cross-tenant leakage in shared hardware.
+det: Many requests with slightly modified ciphertexts and varied error responses, high-rate decryption failures.
+prev: Authenticated encryption (AES-GCM), uniform generic errors, constant-time compare (`hmac.compare_digest`), patch microcode and OS mitigations, isolate sensitive workloads.
+code: Python: `hmac.compare_digest(a, b)` instead of `a == b` for tokens and MACs.
+lab: In a toy script, time naive string compare versus compare_digest over repeated runs on your machine and plot the difference.
+rel: CRY-01, CRY-02, FND-08, OSA-01.
+mis: "Side channels need physical access" (many are software remote).
+key: Authenticate before decrypting, give no oracle, compare in constant time.
+q: What leaks in a padding oracle? || Whether padding was valid.
+q: Best fix? || Authenticated encryption.
+q: Why constant-time compare? || Prevent timing leaks.
+q: Example speculative-execution attack? || Spectre.
+q: Should errors differ by failure cause? || No; keep them uniform.
+ref: CVE-2010-3332 https://nvd.nist.gov/vuln/detail/CVE-2010-3332 ; Spectre/Meltdown https://meltdownattack.com/ ; OWASP Cryptographic Storage https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+
+#MODULE Malware and Ransomware
+@ MAL-01 | - | 2 | Malware Taxonomy, Lifecycle and Safe Analysis | MUST | 55 | FND-06, FND-03
+desc: Classify malware families and describe the infection lifecycle and defensive static/dynamic analysis workflow.
+def: Malware is software designed to harm, steal or gain unauthorised control. Families include viruses, worms, trojans, ransomware, spyware, rootkits, loaders and RATs.
+why: Attackers need repeatable ways to execute code, persist, communicate and monetise access.
+how: 1) Delivery (phishing, drive-by download, exploit, USB, supply chain). 2) Execution. 3) Persistence. 4) Privilege escalation and discovery. 5) Command and control. 6) Objective (theft, encryption, destruction). Defenders analyse samples safely in isolation to extract indicators.
+cls: By propagation (worm, virus), by function (stealer, RAT, wiper), by delivery (dropper, loader), fileless and living-off-the-land.
+int: PE and ELF formats, imports, strings, sandbox detonation, YARA rules, hashes (SHA-256), network indicators, ATT&CK mapping.
+ex: [Documented] Morris worm (1988) exploited known Unix flaws and weak passwords, infecting a notable portion of the internet and prompting CERT/CC creation; WannaCry (2017) combined ransomware with the EternalBlue SMB exploit.
+imp: Data theft, outages, financial and safety effects.
+det: EDR alerts, behaviour monitoring, YARA and hash matching, DNS and network beacons, persistence checks.
+prev: Patching, application allow-listing, email filtering, EDR, least privilege, backups, user training.
+code: YARA rule skeleton: `rule Suspicious_Strings { strings: $a="cmd.exe /c" ascii; condition: $a }` used on samples in an isolated lab.
+lab: Use a malware-analysis VM with no network (or a host-only network), analyse a harmless EICAR test file and a public training sample from a reputable course; record hash, strings and observed behaviour. Never analyse unknown samples on your main machine.
+rel: MAL-02, MAL-03, OSA-03, SEC-02.
+mis: "Antivirus detects everything." "Malware needs an executable file" (fileless exists).
+key: Know the lifecycle to spot where to detect and break it; analyse only in isolation.
+q: What is a loader? || Component that fetches and runs the main payload.
+q: What is a worm? || Self-propagating malware.
+q: Purpose of YARA? || Pattern matching to classify samples.
+q: Why analyse in isolation? || Prevent infection and leakage.
+q: What is fileless malware? || Runs in memory or with built-in tools without dropping files.
+ref: MITRE ATT&CK https://attack.mitre.org/ ; NIST SP 800-83 Rev. 1 https://csrc.nist.gov/pubs/sp/800/83/r1/final ; EICAR test file https://www.eicar.org/download-anti-malware-testfile/
+
+@ MAL-02 | MAL-01 | 2 | Ransomware: Attack Lifecycle, Impact and Recovery | MUST | 60 | MAL-01, IAM-01
+desc: Explain the ransomware kill chain, double extortion and the controls and recovery plans that limit impact.
+def: Ransomware encrypts or locks data and systems and demands payment; modern groups also steal data first (double extortion) and sometimes threaten DDoS or contact victims' customers.
+why: Disrupting availability creates direct pressure to pay; cybercrime-as-a-service (access brokers, affiliates) lowers the skill barrier.
+how: 1) Initial access (phishing, exposed RDP or VPN, stolen credentials, vulnerable edge device). 2) Discovery and privilege escalation to domain admin. 3) Lateral movement and data exfiltration. 4) Backup deletion and security tool tampering. 5) Mass encryption, typically after hours. 6) Ransom note and negotiation.
+cls: Crypto ransomware, locker, double or triple extortion, ransomware-as-a-service, wipers disguised as ransomware (NotPetya).
+int: Hybrid encryption (symmetric file keys protected by attacker public key), shadow copy deletion, Group Policy or PsExec-style mass deployment, immutable backups.
+ex: [Documented] Colonial Pipeline (May 2021): DarkSide ransomware via a compromised VPN account without MFA; operations were halted voluntarily and a ransom of about 75 BTC was paid (partially recovered by DOJ). NotPetya (2017) caused billions in damage via a hijacked software update.
+imp: Operational shutdown, data leak, legal and regulatory exposure, recovery costs far above the ransom.
+det: Mass file renames, high entropy writes, shadow copy deletion commands, new admin accounts, large outbound transfers, EDR canary files.
+prev: MFA on remote access, patch edge devices, network segmentation, tiered admin, EDR with tamper protection, offline immutable 3-2-1 backups with tested restores, incident response plan, application allow-listing, email security.
+code: Backup posture check: S3 Object Lock in compliance mode `aws s3api put-object-lock-configuration ...` so backups cannot be deleted by a compromised admin.
+lab: Tabletop exercise: use CISA's ransomware tabletop package to walk through a scenario; separately restore a VM from backup and record the recovery time.
+rel: MAL-01, IAM-01, IAM-02, SEC-03, SOC-01, CLD-01.
+mis: "Paying guarantees recovery." "Backups alone are enough" (data theft remains).
+key: Stop initial access, limit lateral movement, keep immutable tested backups, rehearse response.
+q: What is double extortion? || Encrypting and threatening to leak stolen data.
+q: Key preventive control for Colonial's entry? || MFA on VPN.
+q: What backup property resists ransomware? || Immutability and isolation.
+q: Typical pre-encryption step? || Deleting backups and shadow copies.
+q: Does paying guarantee recovery? || No.
+ref: CISA #StopRansomware Guide https://www.cisa.gov/stopransomware/ransomware-guide ; CISA AA21-131A DarkSide https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-131a ; NIST IR 8374 https://csrc.nist.gov/pubs/ir/8374/final
+
+@ MAL-03 | MAL-01 | 3 | Botnets, Command and Control and Mirai | SHOULD | 50 | MAL-01, NET-04
+desc: Explain botnet architecture, command-and-control channels and detection and takedown strategies.
+def: A botnet is a network of compromised devices controlled remotely through command-and-control (C2) infrastructure, used for DDoS, spam, proxying and fraud.
+why: Large numbers of poorly secured, internet-reachable devices provide cheap, distributed capacity.
+how: 1) Malware spreads (scanning for default credentials or exploiting a bug). 2) Infected device contacts a C2 server (HTTP, DNS, peer-to-peer). 3) Operator issues commands. 4) Bots act in concert. 5) Operators rent capacity.
+cls: Centralised, peer-to-peer, domain generation algorithm (DGA) C2, fast-flux, IoT botnets, residential proxy botnets.
+int: C2 beacons, jitter, DNS usage, DGA seeds, takedown via sinkholing and registrar cooperation.
+ex: [Documented] Mirai (Sept to Oct 2016): scanned for IoT devices with a small list of default Telnet credentials and drove record DDoS including the attack on Dyn DNS, which disrupted major websites (US-CERT TA16-288A).
+imp: Large DDoS capability, spam and fraud, infected owners' devices degrade.
+det: Periodic outbound beacons, DGA-like NXDOMAIN bursts, connections to known C2 lists, outbound scanning from devices.
+prev: Change default credentials, patch firmware, segment IoT, egress filtering, DNS filtering, ISP-level notifications.
+code: DNS RPZ or Pi-hole style rule blocking known C2 domains; flow alert for IoT VLAN hosts initiating outbound Telnet/23 scans.
+lab: Analyse a public capture of beaconing (training pcaps) and compute inter-arrival times in Zeek to spot periodicity.
+rel: NET-04, IOT-01, NET-05, APT-01.
+mis: "Only PCs get botnetted."
+key: Defaults and exposure build botnets; egress and DNS visibility reveal them.
+q: What is C2? || Infrastructure used to control compromised devices.
+q: What did Mirai exploit? || Default credentials on IoT devices.
+q: What is a DGA? || Algorithm generating many domain names for C2 resilience.
+q: How are botnets disrupted? || Sinkholing and takedown of C2.
+q: What traffic pattern indicates beacons? || Regular periodic connections.
+ref: CISA TA16-288A https://www.cisa.gov/news-events/alerts/2016/10/31/heightened-ddos-threat-posed-mirai-and-other-botnets ; MITRE ATT&CK TA0011 https://attack.mitre.org/tactics/TA0011/
+
+#MODULE Social Engineering Attacks
+@ SOC-01 | - | 2 | Phishing: Mechanisms and Defences | MUST | 50 | FND-04, FND-05
+desc: Explain phishing variants and implement email authentication, user reporting and phishing-resistant MFA.
+def: Phishing deceives people into disclosing credentials or running malicious content, usually via email that impersonates a trusted sender.
+why: Humans are the easiest-to-reach control; email is open and spoofable by default.
+how: 1) Attacker researches a target and crafts a message with urgency and a link or attachment. 2) Victim clicks and lands on a lookalike login page or opens a malicious file. 3) Credentials or session tokens are captured, or malware runs. 4) Attacker uses access for fraud or intrusion.
+cls: Mass phishing, spear phishing, whaling, smishing, vishing, QR phishing (quishing), adversary-in-the-middle phishing kits, OAuth consent phishing, callback phishing.
+int: SMTP lacks sender authentication; SPF, DKIM and DMARC authenticate domains; lookalike domains and homoglyphs; reverse proxy kits relay real login pages and steal cookies.
+ex: [Documented] 2020 Twitter intrusion: attackers phoned employees (vishing) and used the access to hijack high-profile accounts for a bitcoin scam (NYDFS report).
+imp: Credential theft, malware infection, fraud, initial access for ransomware and APTs.
+det: DMARC reports, user reports, URL detonation, new lookalike domains, sign-ins following suspicious emails.
+prev: SPF/DKIM/DMARC at p=reject, mail filtering, FIDO2 passkeys, link rewriting and sandboxing, simple report button, regular simulations paired with training.
+code: DNS: `_dmarc.example.com TXT "v=DMARC1; p=reject; rua=mailto:dmarc@example.com"` after SPF and DKIM alignment.
+lab: Analyse a sample phishing email in a lab: inspect headers (Received, Authentication-Results), extract URLs without clicking, check domain age with whois.
+rel: SOC-02, SOC-03, AUT-04, MAL-02.
+mis: "Only gullible people fall for it." "MFA stops phishing" (not AitM or push fatigue).
+key: Authenticate domains, deploy phishing-resistant MFA, make reporting easy.
+q: Which records authenticate email domains? || SPF, DKIM, DMARC.
+q: Spear phishing? || Targeted at a specific person or group.
+q: Why FIDO2 helps? || Bound to the real domain, so lookalikes fail.
+q: What is quishing? || Phishing using QR codes.
+q: Header showing authentication result? || Authentication-Results.
+ref: CISA Phishing Guidance https://www.cisa.gov/resources-tools/resources/phishing-guidance-stopping-attack-cycle-phase-one ; RFC 7489 DMARC https://www.rfc-editor.org/rfc/rfc7489 ; NYDFS report on the July 2020 Twitter incident (URL not confirmed, search "NYDFS Twitter investigation report")
+
+@ SOC-02 | SOC-01 | 2 | Business Email Compromise (BEC) | MUST | 45 | SOC-01
+desc: Explain BEC fraud patterns and the financial and technical controls that stop fraudulent payments.
+def: BEC is fraud in which attackers impersonate or compromise a trusted email identity (executive, vendor, attorney) to trick staff into transferring money or sensitive data.
+why: Email approvals drive payments, and attackers exploit authority and urgency without needing malware.
+how: 1) Attacker compromises a mailbox or spoofs a lookalike domain. 2) Studies invoices and approval flows. 3) Sends changed bank details or an urgent payment request. 4) Finance pays. 5) Funds are moved quickly through mule accounts.
+cls: CEO fraud, vendor email compromise, payroll diversion, attorney impersonation, gift-card scams, thread hijacking.
+int: Mailbox inbox rules (hidden forwarding), OAuth app persistence, display name spoofing, lookalike domains, payment rails and recall windows.
+ex: [Documented] FBI IC3 reports BEC as one of the costliest cybercrime categories (billions of USD in annual reported losses); Ubiquiti disclosed a roughly 46.7 million USD BEC loss in 2015 (SEC filing).
+imp: Direct financial loss, often unrecoverable after the first hours.
+det: New inbox forwarding rules, impossible-travel logins, vendor bank detail change requests, DMARC failures, near-lookalike domains.
+prev: Out-of-band verification (call known number) for changes to payment details, dual approval, MFA on mailboxes, DMARC, disable external auto-forwarding, rapid fund-recall procedure with the bank.
+code: Microsoft 365 policy idea: block automatic external forwarding via outbound spam policy and alert on `New-InboxRule` with forwarding or delete actions.
+lab: Write a finance workflow runbook: for each bank-detail change request define who verifies, how and with which contact source. Run a tabletop with a fake invoice scenario.
+rel: SOC-01, AUT-04, IAM-01.
+mis: "BEC needs hacking skills." "Spam filters block it" (often no malicious links).
+key: Control the payment process, not just the inbox; verify out-of-band.
+q: Key BEC control? || Out-of-band verification of payment changes.
+q: Common persistence in mailbox? || Hidden forwarding rules.
+q: Why speed matters after fraud? || Banks can sometimes recall funds quickly.
+q: Where to report in US? || FBI IC3.
+q: Does BEC need malware? || Often not.
+ref: FBI IC3 Annual Report https://www.ic3.gov/ ; FBI BEC PSA https://www.ic3.gov/PSA/2022/PSA220504 ; Ubiquiti Networks Form 8-K (Aug 2015) on SEC EDGAR (URL not confirmed; the loss figure is from that filing as I recall it)
+
+@ SOC-03 | SOC-01 | 2 | MFA Fatigue, Vishing and Help-Desk Social Engineering | SHOULD | 45 | AUT-04, IAM-01
+desc: Explain push-bombing, voice-based pretexting and help-desk reset abuse and how to harden recovery processes.
+def: These attacks manipulate people or recovery processes rather than technology: repeated MFA push requests until approval, phone calls impersonating staff, and persuading support to reset credentials or MFA.
+why: Account recovery and push approval are designed for convenience; staff are trained to be helpful.
+how: 1) Attacker has a valid password. 2) Sends repeated push prompts or calls the victim posing as IT. 3) Victim approves to stop the noise or reads out a code. Or the attacker calls help-desk with stolen personal data and requests an MFA reset.
+cls: MFA push bombing, SIM swapping, vishing, help-desk impersonation, pretexting, consent phishing.
+int: Number-matching push, FIDO2 binding, identity proofing at help-desk, caller verification, SIM swap protections.
+ex: [Documented] Uber (2022) MFA fatigue and social engineering (see IAM-01); MGM Resorts (2023) intrusion reportedly began with a vishing call to the help desk, attributed to Scattered Spider (CISA/FBI advisory AA23-320A).
+imp: Account takeover despite MFA, followed by ransomware or data theft.
+det: Many MFA denials followed by approval, resets of MFA shortly after password reset, help-desk tickets from unusual numbers, new device registrations.
+prev: Number matching or FIDO2, rate-limit pushes, strong help-desk identity verification (video, manager call-back), restricted privileges for help-desk, alert on MFA changes for admins, educate staff to report unexpected prompts.
+code: Policy idea: require re-proofing and a secondary approver before resetting MFA for any privileged account; log and alert each reset.
+lab: Write a help-desk verification script with three escalating checks and role-play it with a colleague using fictional personas.
+rel: AUT-04, SOC-01, IAM-01, IAM-02.
+mis: "MFA alone makes us safe." "Training can't help."
+key: Harden recovery workflows and use phishing-resistant factors.
+q: What is push bombing? || Repeated prompts until the user approves.
+q: Better factor? || FIDO2 or number matching.
+q: Weak point in MGM case? || Help-desk verification.
+q: Detection signal? || MFA reset soon after password reset.
+q: Who is Scattered Spider? || Cybercrime group in CISA advisory AA23-320A.
+ref: CISA AA23-320A https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a ; MITRE ATT&CK T1621 https://attack.mitre.org/techniques/T1621/

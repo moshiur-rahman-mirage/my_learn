@@ -94,6 +94,8 @@ export interface Plan {
   description: string | null
   status: PlanStatus
   targetDate: string | null
+  /** chosen subject; null = not chosen (the map then guesses from the name) */
+  tag: import('./planTags').PlanTag | null
   version: number
   createdAt: string
   updatedAt: string

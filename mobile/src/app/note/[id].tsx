@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
 import { getItemDetail } from '@/data/itemDetail'
@@ -93,8 +93,14 @@ export default function NoteEditor() {
     }
   }, [db, itemId, bump])
 
-  // save when leaving the screen
+  // save when leaving the screen, and when the app is sent to the background (it may be killed there)
   useEffect(() => () => void flush(), [flush])
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void flush()
+    })
+    return () => sub.remove()
+  }, [flush])
 
   const onChange = (value: string) => {
     setText(value)
@@ -119,7 +125,10 @@ export default function NoteEditor() {
       const md = await viewer.current.toMarkdown(htmlSource)
       if (!mounted.current) return
       setHtmlSource(null)
-      onChange(md)
+      // shown for editing, but stored only once you change something (as the screen promises)
+      setText(md)
+      latest.current = md
+      saved.current = md
     } catch (e) {
       if (mounted.current) setError(e instanceof Error ? e.message : String(e))
     }

@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, usePathname, type Href } from 'expo-router'
 import { togglePlay, unloadAudio, useAudio } from '@/data/audioPlayer'
+import { haptic } from '@/platform/haptics'
 import { formatLeft } from '@/domain/audio'
 import { radius, space, type, useColors } from './theme'
 
@@ -24,7 +25,7 @@ export function MiniPlayer() {
   return (
     <View style={{ backgroundColor: c.card, borderTopWidth: 1, borderTopColor: c.border }}>
       <View accessibilityRole="progressbar" accessibilityLabel="Audiobook progress" accessibilityValue={{ min: 0, max: 100, now: pct }} style={{ height: 2, backgroundColor: c.track }}>
-        <View style={{ height: 2, width: `${pct}%`, backgroundColor: c.primary }} />
+        <View style={{ height: 2, width: `${pct}%`, backgroundColor: c.primary, borderTopRightRadius: 2, borderBottomRightRadius: 2 }} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
         <Pressable onPress={() => router.push(`/audio/${bookId}` as Href)} accessibilityRole="button" accessibilityLabel={`Now playing ${title}. Open the player`}
@@ -37,7 +38,8 @@ export function MiniPlayer() {
             <Text numberOfLines={1} style={{ ...type.caption, color: c.muted }}>{formatLeft(left)}</Text>
           </View>
         </Pressable>
-        <Pressable onPress={togglePlay} hitSlop={8} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}>
+        <Pressable onPress={() => { haptic.tap(); togglePlay() }} hitSlop={8} accessibilityRole="button" accessibilityLabel={playing ? 'Pause' : 'Play'}
+          style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.9 : 1 }] })}>
           <Ionicons name={playing ? 'pause-circle' : 'play-circle'} size={38} color={c.primary} />
         </Pressable>
         <Pressable onPress={unloadAudio} hitSlop={8} accessibilityRole="button" accessibilityLabel="Stop and close the player">

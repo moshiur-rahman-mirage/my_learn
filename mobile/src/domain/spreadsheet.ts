@@ -10,6 +10,9 @@ import type { SheetData } from './importParser'
 
 export class SpreadsheetError extends Error {}
 
+/** One part of a workbook may not unpack to more than this (a crafted file could otherwise exhaust memory). */
+const MAX_XLSX_PART_BYTES = 64 * 1024 * 1024
+
 export function readSpreadsheet(fileName: string, bytes: Uint8Array): SheetData[] {
   const lower = fileName.toLowerCase()
   try {
@@ -76,6 +79,7 @@ export function parseCsv(text: string, delimiter: string): string[][] {
       started = true
     }
   }
+  if (inQuotes) throw new SpreadsheetError('A quoted value is never closed (a stray " in the file). Fix or remove it and try again.')
   if (started || field !== '') {
     row.push(javaTrim(field))
     rows.push(row)
@@ -167,7 +171,7 @@ function baseName(fileName: string): string {
 // --- XLSX ----------------------------------------------------------------------------------------
 
 function readXlsx(bytes: Uint8Array): SheetData[] {
-  const files = unzipSync(bytes, { filter: (f) => f.name.startsWith('xl/') && f.name.endsWith('.xml') || f.name.endsWith('.rels') })
+  const files = unzipSync(bytes, { filter: (f) => (f.name.startsWith('xl/') && f.name.endsWith('.xml') || f.name.endsWith('.rels')) && f.originalSize <= MAX_XLSX_PART_BYTES })
   const text = (path: string): string | null => (files[path] ? strFromU8(files[path]) : null)
   const workbook = text('xl/workbook.xml')
   if (!workbook) throw new Error('not an Excel workbook (xl/workbook.xml missing)')

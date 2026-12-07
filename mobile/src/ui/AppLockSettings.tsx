@@ -104,7 +104,7 @@ export function AppLockSettings() {
         </>
       ) : null}
 
-      <Text style={{ color: c.faint, fontSize: 12 }}>{HELP}</Text>
+      <Text style={{ color: c.muted, fontSize: 12 }}>{HELP}</Text>
 
       {flow ? (
         <PinFlow

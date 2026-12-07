@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { AppState } from 'react-native'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
 import type { Db } from '@/db/types'
@@ -6,7 +7,8 @@ import { initializeDailyReminderNotifications, refreshDailyReminderSchedule } fr
 import { refreshBackupReminderSchedule } from '@/data/backupReminder'
 
 /**
- * Schedules reminders once at start-up (Settings reschedules after a change) and routes
+ * Schedules reminders at start-up and when the app is left (at most hourly; Settings reschedules
+ * after a change), and routes
  * notification taps to their Short Read topic. It doesn't reschedule after every write: that
  * meant reading notes after every tick.
  */
@@ -59,6 +61,14 @@ export function useDailyReminder(db: Db, navigationReady: boolean): void {
     }
 
     const responseSubscription = Notifications.addNotificationResponseReceivedListener(handleResponse)
+    // reminders are picked days ahead: when you leave the app (at most hourly), pick again, so they
+    // don't name notes you have read or deleted since
+    let lastRefresh = Date.now()
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state !== 'background' || Date.now() - lastRefresh < 3_600_000) return
+      lastRefresh = Date.now()
+      void refresh()
+    })
     void (async () => {
       await initializeDailyReminderNotifications()
       if (!active) return
@@ -72,6 +82,7 @@ export function useDailyReminder(db: Db, navigationReady: boolean): void {
     return () => {
       active = false
       responseSubscription.remove()
+      appState.remove()
     }
   }, [db, navigationReady])
 }

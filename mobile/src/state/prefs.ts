@@ -70,7 +70,7 @@ const KEY = 'pref_'
 
 export function parse(key: keyof Prefs, raw: string): Prefs[keyof Prefs] | undefined {
   const d = DEFAULT_PREFS[key]
-  if (key === 'speechVoice') return /^[\w .:@/+-]{0,160}$/.test(raw) ? raw : undefined
+  if (key === 'speechVoice') return /^[\w .:@/+#-]{0,160}$/.test(raw) ? raw : undefined
   if (typeof d === 'number') {
     const n = Number(raw)
     return Number.isFinite(n) && n > 0 ? n : undefined

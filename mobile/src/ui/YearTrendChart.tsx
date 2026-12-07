@@ -29,7 +29,7 @@ export function TrendSummary({ trend }: { trend: Trend }) {
         <View key={label} style={{ flex: 1, backgroundColor: c.chipOn, borderRadius: radius.md, padding: space.sm, gap: 1 }}>
           <Text style={{ color: c.muted, fontSize: 11 }}>{label}</Text>
           <Text style={{ color: c.text, fontSize: 20, fontWeight: '800' }}>{value}</Text>
-          <Text style={{ color: c.faint, fontSize: 11 }} numberOfLines={1}>{sub}</Text>
+          <Text style={{ color: c.muted, fontSize: 11 }} numberOfLines={1}>{sub}</Text>
         </View>
       ))}
     </View>

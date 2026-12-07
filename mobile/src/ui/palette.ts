@@ -11,8 +11,8 @@ const lightBase = {
   border: '#e9e4da',
   text: '#1c1a17',
   muted: '#6b645a',
-  faint: '#a39b8f',
-  track: '#ece7dd',
+  faint: '#968d80',
+  track: '#e0d8c8',
   danger: '#c62828',
   warn: '#b45309',
   link: '#047857',
@@ -34,7 +34,7 @@ const darkBase: typeof lightBase = {
   text: '#ece8e1',
   muted: '#a8a196',
   faint: '#79736a',
-  track: '#2d2b28',
+  track: '#34312e',
   danger: '#f87171',
   warn: '#fbbf24',
   link: '#34d399',
@@ -66,7 +66,7 @@ export const ACCENTS: Record<Accent, { label: string; light: AccentShades; dark:
     dark: { primary: '#96b5ff', primaryText: '#101d38', chipOn: '#1b2b47' },
   },
   green: {
-    label: 'Green - Desktop',
+    label: 'Green',
     light: { primary: '#047857', primaryText: '#ffffff', chipOn: '#d1fae5' },
     dark: { primary: '#10b981', primaryText: '#062e1b', chipOn: '#064e3b' },
   },
@@ -107,7 +107,7 @@ function mk(base: typeof lightBase, x: AccentShades & { done: string; heroAccent
 const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark: Colors }> = {
   aurora: {
     light: mk({
-      bg: '#f3f1ff', card: '#ffffff', border: '#dcd8f5', text: '#1a1838', muted: '#5c5a85', faint: '#8f8cb5', track: '#e6e2fa',
+      bg: '#f3f1ff', card: '#ffffff', border: '#dcd8f5', text: '#1a1838', muted: '#5c5a85', faint: '#8a87b2', track: '#d7d1f7',
       danger: '#c62850', warn: '#b45309', link: '#5a3fd6', must: '#c62850', should: '#b45309', nice: '#0369a1',
       hero: '#4631c9', heroText: '#ffffff', heroMuted: '#d0c9f5',
     }, {
@@ -116,7 +116,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
       tiles: [{ bg: '#ebe6ff', fg: '#5b3fd6' }, { bg: '#e0ecff', fg: '#2a5bc4' }, { bg: '#dff5f7', fg: '#0e7490' }],
     }),
     dark: mk({
-      bg: '#0a0b1a', card: '#14162e', border: '#262a52', text: '#eceefc', muted: '#9aa0c8', faint: '#6e749c', track: '#232648',
+      bg: '#0a0b1a', card: '#14162e', border: '#262a52', text: '#eceefc', muted: '#9aa0c8', faint: '#6e749c', track: '#272b51',
       danger: '#ff7a93', warn: '#fbbf24', link: '#8fbaff', must: '#ff7a93', should: '#fbbf24', nice: '#7fd0ff',
       hero: '#3a2c9e', heroText: '#ffffff', heroMuted: '#c4c0f0',
     }, {
@@ -127,7 +127,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
   },
   sage: {
     light: mk({
-      bg: '#f4f1e9', card: '#ffffff', border: '#e6e1d4', text: '#26302b', muted: '#5f6b64', faint: '#94a099', track: '#e8e4d8',
+      bg: '#f4f1e9', card: '#ffffff', border: '#e6e1d4', text: '#26302b', muted: '#5f6b64', faint: '#808e86', track: '#dbd4c2',
       danger: '#b93b3b', warn: '#a8560f', link: '#3f7a57', must: '#b93b3b', should: '#a8560f', nice: '#2b6f8f',
       hero: '#3d6350', heroText: '#fbf8ef', heroMuted: '#c8d8cd',
     }, {
@@ -136,7 +136,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
       tiles: [{ bg: '#fde6d6', fg: '#9a4a1c' }, { bg: '#e7e2f8', fg: '#5a49a8' }, { bg: '#d8efe2', fg: '#2f6b4a' }],
     }),
     dark: mk({
-      bg: '#121a16', card: '#1b2520', border: '#2a3730', text: '#e8efe9', muted: '#a2b2a8', faint: '#74857b', track: '#2a3730',
+      bg: '#121a16', card: '#1b2520', border: '#2a3730', text: '#e8efe9', muted: '#a2b2a8', faint: '#74857b', track: '#2c3a33',
       danger: '#f08a8a', warn: '#f0b45a', link: '#8fc4a3', must: '#f08a8a', should: '#f0b45a', nice: '#7cc0dc',
       hero: '#2d4a3b', heroText: '#f2f7f3', heroMuted: '#b5c9bc',
     }, {
@@ -147,7 +147,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
   },
   playful: {
     light: mk({
-      bg: '#fffaf0', card: '#ffffff', border: '#161616', text: '#161616', muted: '#5a5348', faint: '#8f8778', track: '#efe6d2',
+      bg: '#fffaf0', card: '#ffffff', border: '#161616', text: '#161616', muted: '#5a5348', faint: '#8f8778', track: '#e8dcbf',
       danger: '#c8102e', warn: '#a8560f', link: '#1f5fd6', must: '#c8102e', should: '#a8560f', nice: '#1f5fd6',
       hero: '#ffd23f', heroText: '#161616', heroMuted: '#4a4230',
     }, {
@@ -156,7 +156,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
       tiles: [{ bg: '#ffd23f', fg: '#161616' }, { bg: '#ff8fb1', fg: '#161616' }, { bg: '#8ecbff', fg: '#161616' }],
     }),
     dark: mk({
-      bg: '#1a1612', card: '#26201a', border: '#f3e9d2', text: '#f6efe0', muted: '#b8ad98', faint: '#8a8070', track: '#3a3228',
+      bg: '#1a1612', card: '#26201a', border: '#f3e9d2', text: '#f6efe0', muted: '#b8ad98', faint: '#8a8070', track: '#3c3329',
       danger: '#ff7a8a', warn: '#ffb347', link: '#8ecbff', must: '#ff7a8a', should: '#ffb347', nice: '#8ecbff',
       hero: '#ffd23f', heroText: '#161616', heroMuted: '#4a4230',
     }, {
@@ -167,7 +167,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
   },
   editorial: {
     light: mk({
-      bg: '#fafaf8', card: '#fafaf8', border: '#e4e4df', text: '#111111', muted: '#5b5b55', faint: '#8d8d86', track: '#e8e8e3',
+      bg: '#fafaf8', card: '#fafaf8', border: '#e4e4df', text: '#111111', muted: '#5b5b55', faint: '#8d8d86', track: '#dcdcd5',
       danger: '#b3261e', warn: '#a8560f', link: '#d93a18', must: '#b3261e', should: '#a8560f', nice: '#1f5f8b',
       hero: '#111111', heroText: '#fafaf8', heroMuted: '#b5b5ae',
     }, {
@@ -176,7 +176,7 @@ const DESIGN_PALETTES: Record<Exclude<Design, 'classic'>, { light: Colors; dark:
       tiles: [{ bg: '#f6e3de', fg: '#d93a18' }, { bg: '#f6e3de', fg: '#d93a18' }, { bg: '#f6e3de', fg: '#d93a18' }],
     }),
     dark: mk({
-      bg: '#0d0d0c', card: '#0d0d0c', border: '#2b2b28', text: '#f2f2ee', muted: '#a3a39b', faint: '#76766f', track: '#262624',
+      bg: '#0d0d0c', card: '#0d0d0c', border: '#2b2b28', text: '#f2f2ee', muted: '#a3a39b', faint: '#76766f', track: '#292926',
       danger: '#ff8a80', warn: '#f0b45a', link: '#ff6a4a', must: '#ff8a80', should: '#f0b45a', nice: '#7cb8e0',
       hero: '#1a1a18', heroText: '#f2f2ee', heroMuted: '#a3a39b',
     }, {

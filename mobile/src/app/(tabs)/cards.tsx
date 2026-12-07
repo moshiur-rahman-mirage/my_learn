@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Animated, PanResponder, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
+import { Alert, Animated, PanResponder, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,8 +9,9 @@ import { NoteView } from '@/note/NoteView'
 import { haptic } from '@/platform/haptics'
 import { useDataVersion } from '@/state/stores'
 import { useQuery } from '@/state/useQuery'
-import { Button, Chip, ErrorText, Loading } from '@/ui/components'
+import { Button, ErrorText, Loading } from '@/ui/components'
 import { StatusBarShade } from '@/ui/dashboard'
+import { ActionSheet } from '@/ui/ActionSheet'
 import { radius, SERIF, space, type, useColors } from '@/ui/theme'
 
 /** "Java · 5 due · 20 new": what a plan has waiting. */
@@ -65,6 +66,7 @@ export default function CardsScreen() {
   const [queue, setQueue] = useState<DueCard[] | null>(null)
   const [source, setSource] = useState<typeof batch>()
   const [shown, setShown] = useState(false)
+  const [deckOpen, setDeckOpen] = useState(false)
   const [doneCount, setDoneCount] = useState(0)
   const [rememberedCount, setRememberedCount] = useState(0)
 
@@ -99,15 +101,32 @@ export default function CardsScreen() {
     setDoneCount(0)
     setRememberedCount(0)
   }
+  const selected = plans?.find((p) => p.id === selectedPlanId)
+  // a dropdown, not a row of chips: with long plan names only one chip fit and the others hid off-screen
   const planSelector = plans?.length ? (
-    <View style={{ gap: space.sm }}>
-      <Text style={{ ...type.overline, color: c.muted }}>CHOOSE A PLAN</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-        {plans.map((plan) => (
-          <Chip key={plan.id} label={chipLabel(plan)} on={plan.id === selectedPlanId} onPress={() => choosePlan(plan.id)} />
-        ))}
-      </ScrollView>
-    </View>
+    <>
+      <Pressable
+        onPress={() => setDeckOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`Deck: ${selected ? chipLabel(selected) : 'none chosen'}. Change deck`}
+        style={({ pressed }) => ({
+          flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, paddingHorizontal: space.lg, borderRadius: radius.pill,
+          borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.chipOn : c.card,
+        })}
+      >
+        <Ionicons name="albums-outline" size={18} color={c.primary} />
+        <Text style={{ color: c.muted, fontSize: 13, fontWeight: '700' }}>Deck</Text>
+        <Text style={{ flex: 1, color: c.text, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>{selected ? chipLabel(selected) : 'Choose a plan'}</Text>
+        {plans.length > 1 ? <Text style={{ color: c.muted, fontSize: 12 }}>{plans.length} decks</Text> : null}
+        <Ionicons name="chevron-down" size={18} color={c.muted} />
+      </Pressable>
+      <ActionSheet
+        visible={deckOpen}
+        onClose={() => setDeckOpen(false)}
+        title="Study which plan?"
+        actions={plans.map((plan) => ({ label: chipLabel(plan), icon: plan.id === selectedPlanId ? 'checkmark-circle' : 'albums-outline', onPress: () => choosePlan(plan.id) }))}
+      />
+    </>
   ) : null
 
   const reveal = () => {
@@ -121,6 +140,7 @@ export default function CardsScreen() {
   }
 
   const commit = (remembered: boolean) => {
+    answering.current = false
     if (!card) return
     if (remembered) haptic.success()
     else haptic.soft()
@@ -132,11 +152,15 @@ export default function CardsScreen() {
     drag.setValue({ x: 0, y: 0 })
     reviewCard(db, card.id, remembered)
       .then(() => bump())
-      .catch((e: unknown) => Alert.alert('Could not save the review', e instanceof Error ? e.message : String(e)))
+      .catch((e: unknown) => Alert.alert('Couldn’t save the review', e instanceof Error ? e.message : String(e)))
   }
 
+  // one answer per card: a second tap during the 200 ms fly-out would review the same card twice
+  // and skip the next one
+  const answering = useRef(false)
   const answer = (remembered: boolean) => {
-    if (!card || !shown) return
+    if (!card || !shown || answering.current) return
+    answering.current = true
     Animated.timing(drag, { toValue: { x: (remembered ? 1 : -1) * width * 1.2, y: 0 }, duration: 200, useNativeDriver: true })
       .start(() => commit(remembered))
   }
@@ -171,7 +195,7 @@ export default function CardsScreen() {
           setShown(false)
           retireCard(db, card.id)
             .then(() => bump())
-            .catch((e: unknown) => Alert.alert('Could not retire card', e instanceof Error ? e.message : String(e)))
+            .catch((e: unknown) => Alert.alert('Couldn’t hide this card', e instanceof Error ? e.message : String(e)))
         },
       },
     ])
@@ -252,9 +276,9 @@ export default function CardsScreen() {
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.lg }}>
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <Text style={{ ...type.display, fontSize: 28, color: c.text }}>Flashcards</Text>
+          <Text style={{ ...type.display, color: c.text }} accessibilityRole="header">Flashcards</Text>
           <Text style={{ ...type.caption, color: c.muted }}>
-            <Text style={{ color: c.primary, fontWeight: '800' }}>{doneCount}</Text> done · {queue.length.toLocaleString()} left
+            <Text style={{ color: c.primary, fontWeight: '800' }}>{doneCount}</Text> done · {queue.length.toLocaleString()} left in this deck
           </Text>
         </View>
         <View style={{ height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
@@ -285,14 +309,19 @@ export default function CardsScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <Pressable onPress={() => router.push({ pathname: '/item/[id]', params: { id: String(card.itemId) } })} accessibilityRole="link" hitSlop={8} style={{ flex: 1 }}>
-                <Text style={{ ...type.overline, color: c.primary }} numberOfLines={1}>{card.planName.toUpperCase()} › {card.itemName.toUpperCase()}</Text>
+                <Text style={{ color: c.primary, fontSize: 13, fontWeight: '700' }} numberOfLines={2}>{card.itemName}</Text>
               </Pressable>
-              <Text style={{ ...type.overline, color: card.isNew ? c.faint : c.warn }}>{card.isNew ? 'NEW' : 'REVIEW'}</Text>
+              <Text style={{ ...type.overline, color: card.isNew ? c.muted : c.warn }}>{card.isNew ? 'NEW' : 'REVIEW'}</Text>
+              <Pressable onPress={retire} hitSlop={10} accessibilityRole="button" accessibilityLabel="Card options: stop reviewing this card"
+                style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center', marginRight: -8 }}>
+                <Ionicons name="ellipsis-vertical" size={18} color={c.muted} />
+              </Pressable>
             </View>
 
             {shown ? (
               <>
-                <Text selectable style={{ fontFamily: SERIF, fontSize: 17, lineHeight: 23, color: c.muted }}>{card.question}</Text>
+                <Text selectable style={{ fontFamily: SERIF, fontSize: 17, lineHeight: 23, color: c.text }}>{card.question}</Text>
+                <Text style={{ ...type.overline, color: c.muted, marginBottom: -space.sm }}>ANSWER</Text>
                 <View style={{ height: 1, backgroundColor: c.border }} />
                 <View style={{ flex: 1 }}>
                   {/* answers are Markdown in Markdown notes; HTML notes' answers are plain lines */}
@@ -306,7 +335,7 @@ export default function CardsScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                   <Ionicons name="sync-outline" size={14} color={c.faint} />
-                  <Text style={{ ...type.caption, color: c.faint }}>Tap to flip</Text>
+                  <Text style={{ ...type.caption, color: c.muted }}>Tap to flip</Text>
                 </View>
               </>
             )}
@@ -341,9 +370,6 @@ export default function CardsScreen() {
           <Text style={{ color: c.primaryText, fontWeight: '800', fontSize: 16 }}>Show answer</Text>
         </Pressable>
       )}
-      <Pressable onPress={retire} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center' }}>
-        <Text style={{ ...type.caption, color: c.faint }}>Don’t show this card again</Text>
-      </Pressable>
       <StatusBarShade />
     </View>
   )

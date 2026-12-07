@@ -33,7 +33,7 @@ const days = computed(() => {
 
 <template>
   <span v-if="pace" class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium" :class="look.cls" :title="`Target: ${dayLabel(pace.targetDate)}`">
+    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium ring-1 ring-inset ring-current/15" :class="look.cls" :title="`Target: ${dayLabel(pace.targetDate)}`">
       <CalendarClock class="size-3" /> {{ look.text }}
     </span>
     <span class="muted">{{ days }}</span>

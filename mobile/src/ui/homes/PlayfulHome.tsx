@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, type Href } from 'expo-router'
+import { regionStats } from '@/domain/regions'
 import { Button } from '../components'
 import { coverFor } from '../PlanCover'
 import { space, type, useColors, useDesign } from '../theme'
@@ -43,6 +44,11 @@ export function PlayfulHome(p: HomeViewProps) {
   const lvl = s.level
   const xpPct = lvl.span > 0 ? Math.min(100, Math.round((lvl.into / lvl.span) * 100)) : 100
   const [t0, t1, t2] = c.tiles
+
+  const mapStats = regionStats(plans)
+  const mapTotal = mapStats.reduce((a, r) => a + r.topics, 0)
+  const mapDone = mapStats.reduce((a, r) => a + r.done, 0)
+  const mapSub = `${mapTotal > 0 ? Math.round((mapDone / mapTotal) * 100) : 0}% of your active plans · see how they connect`
 
   const segs = Math.min(10, Math.max(1, s.goal))
   const filled = Math.min(segs, s.actionsToday)
@@ -166,6 +172,20 @@ export function PlayfulHome(p: HomeViewProps) {
             })
           )}
           <ShelfToggle shelf={shelf} color={c.primary} />
+          {plans.length > 0 ? (
+            <Pressable onPress={() => router.push('/knowledge-map' as Href)} accessibilityRole="button" accessibilityLabel={`Knowledge map, ${mapSub}`}>
+              <Block bg={t1.bg}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, minHeight: 44 }}>
+                  <Ionicons name="git-network-outline" size={24} color={t1.fg} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: d.headFont, fontSize: 15, color: c.text }}>Knowledge map</Text>
+                    <Text style={{ ...type.caption, color: c.text }}>{mapSub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={c.text} />
+                </View>
+              </Block>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 

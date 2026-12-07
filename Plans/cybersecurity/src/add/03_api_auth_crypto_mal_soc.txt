@@ -1,0 +1,409 @@
+@+ API-01
+deep: Two ideas separate API security from page security. First, the client is untrusted code you do not control, so hiding a button or field in the UI protects nothing; every authorisation and validation rule must exist on the server. Second, APIs expose objects and functions directly, so the common bugs are object-level (can I read order 1002), property-level (can I set `role`), and function-level (can a normal user call `DELETE /admin/users/5`). Design patterns that help: a schema-first contract (OpenAPI) validated at the gateway and the app, one authorisation layer applied consistently (policy per resource), and an inventory of every deployed API version and environment. Rate limits and quotas guard availability and business flows, for example SMS sending or coupon creation. GraphQL adds introspection, deep queries, batching and field-level authorisation as extra risks.
+jcode: Contract and authorisation together in Spring Boot:
+```
+@RestController @RequestMapping("/api/v1/orders")
+class OrderController {
+  @GetMapping("/{id}")
+  @PreAuthorize("@orderPolicy.canView(#id, authentication)")        // object level
+  OrderView get(@PathVariable long id) { return service.view(id); }  // returns a view DTO, not the entity
+
+  @DeleteMapping("/{id}")
+  @PreAuthorize("hasRole('SUPPORT')")                                // function level
+  void cancel(@PathVariable long id) { service.cancel(id); }
+}
+```
+OpenAPI request validation: reject bodies with unknown properties (`additionalProperties: false`) and set `maxLength`, `minimum`, `maximum`.
+steps: 1) Start OWASP crAPI with Docker Compose (local only). 2) Register a user and note each endpoint your browser calls (dev tools network tab). 3) Build a table: endpoint, object identifier used, which role may call it, which API Top 10 risk applies. 4) Read crAPI's challenge list (without solving yet) and map three challenges to API1, API3 and API5. 5) Write the authorisation rule you would enforce for each. Expected outcome: a documented API inventory with authorisation rules per endpoint.
+scen: A partner portal exposes `/api/v1` and `/api/v2`; v1 lacks the new authorisation checks and is still live. What risk and action? || Improper inventory management; retire or patch v1, and block it at the gateway.
+scen: A mobile app hides the "delete user" button for normal users. A user calls the endpoint directly and it works. Which class and fix? || Broken function-level authorisation; enforce roles on the server.
+scen: The API returns the full user entity including internal flags and the UI shows only some fields. Concern? || Excessive data exposure; return view DTOs with only necessary fields.
+scen: The SMS-OTP endpoint has no rate limit and costs money per message. What attack results? || Resource and business flow abuse (cost, harassment); add per-user and per-IP limits, CAPTCHA and monitoring.
+scen: GraphQL introspection is enabled in production. What do you consider? || It reveals the schema to attackers; disable or restrict in production and enforce depth, cost limits and field-level authorisation.
+
+@+ API-02
+deep: IDOR/BOLA arises because identifiers appear in paths, query strings, JSON bodies and headers, and every place they appear needs an access check. Typical pitfalls: checking the role but not the owner; checking on read but not on update or delete; trusting identifiers from related objects (an `orderId` inside a payment request); and indirect leaks via search, export or bulk endpoints. Multi-tenant systems must apply a tenant filter to every query; relying on each developer to add `WHERE tenant_id = ?` is error-prone, so use a central mechanism such as Hibernate filters, PostgreSQL row-level security, or a repository base class. Random UUIDs make enumeration harder but are not authorisation: an ID leaked in a log, email or referrer is still usable. Test automatically: for every endpoint with an identifier, run the test as user A against user B's object and assert 403 or 404.
+jcode: Ownership enforced in the query and in a policy bean:
+```
+// repository: tenant and owner in the query
+@Query("select o from Order o where o.id = :id and o.ownerId = :uid")
+Optional<Order> findOwned(@Param("id") long id, @Param("uid") long uid);
+
+// service
+Order get(long id, long uid) { return repo.findOwned(id, uid).orElseThrow(NotFoundException::new); }
+
+// parameterised cross-user test
+@Test void userCannotReadOthersOrder() throws Exception {
+  mvc.perform(get("/api/orders/{id}", ORDER_OF_BOB).with(user("alice")))
+     .andExpect(status().isNotFound());
+}
+```
+Returning 404 instead of 403 avoids confirming that the object exists.
+steps: 1) Run crAPI locally and create two accounts, A and B, with one vehicle or post each. 2) Using only your own two accounts, call an endpoint that returns B's resource while authenticated as A and record the response. 3) Read the code or API documentation to find what check is missing. 4) Reproduce the pattern in a small Spring Boot app with a `GET /orders/{id}` endpoint lacking an owner check. 5) Write the failing cross-user test, then add the owner-scoped query and make it pass. Expected outcome: a reusable cross-user test pattern for every identifier endpoint.
+scen: An admin export endpoint takes `customerId` and returns all invoices. A support user can call it for any customer. Is that BOLA? || It is a missing authorisation rule: define who may export which customers and check it per request, with auditing.
+scen: Your URLs use UUIDs and the team says IDOR cannot happen. How do you respond? || UUIDs hinder guessing but IDs leak; ownership checks are still required.
+scen: A GraphQL query lets a user request `user(id: 42) { email }`. Where do you enforce access? || In the resolver or data layer for each field and object, not only at the top-level query.
+scen: A bulk endpoint accepts a list of order IDs. A user includes one that is not theirs. Expected behaviour? || Reject the whole request or omit unauthorised items consistently; check every ID in the list.
+scen: How do you find BOLA across 300 endpoints? || Inventory endpoints with identifiers, generate cross-user tests (two test accounts), run them in CI and add policy checks in code review.
+
+@+ API-03
+deep: Spring MVC binds request parameters and JSON to objects. If the bound object is a JPA entity with fields such as `role`, `isAdmin` or `balance`, a client can send them. Jackson ignores nothing by default for known properties, so an extra `"role":"ADMIN"` is accepted if there is a setter or field. Defences: separate input DTOs from entities; use records with only editable fields; configure Jackson to fail on unknown properties; and use `@JsonIgnore`/`@JsonProperty(access = READ_ONLY)` for sensitive fields. For output, avoid returning entities directly: use response DTOs, or Jackson views, so new columns do not silently appear in API responses. Resource consumption covers payload size, pagination (`size=1000000`), file size, expensive filters, GraphQL depth, batch size and the number of calls to paid third-party services; protect each with a hard limit and, where costly, a per-user quota.
+jcode: Spring Boot DTO and limits:
+```
+record UpdateProfile(@Size(max=80) String displayName, @Pattern(regexp="[0-9+ -]{6,20}") String phone) {}
+
+@PatchMapping("/me")
+UserView update(@Valid @RequestBody UpdateProfile in, @AuthenticationPrincipal User u) {
+  u.setDisplayName(in.displayName()); u.setPhone(in.phone());     // explicit mapping, no role field
+  return UserView.of(repo.save(u));
+}
+// application.properties
+spring.jackson.deserialization.fail-on-unknown-properties=true
+spring.servlet.multipart.max-file-size=2MB
+spring.data.web.pageable.max-page-size=100
+```
+steps: 1) Create a User entity with a `role` field and a PATCH endpoint that binds directly to `User`. 2) Write a MockMvc test sending `{"displayName":"x","role":"ADMIN"}` and show the role changes. 3) Replace the entity binding with the `UpdateProfile` record, turn on fail-on-unknown-properties, and run the test to see a 400. 4) Request `?size=100000` on a list endpoint and see the heavy query, then cap page size. 5) Run OWASP crAPI's mass assignment related lab (read first) and compare. Expected outcome: a before-and-after test pair and sensible resource caps.
+scen: A password hash field appears in your user JSON because the entity is returned directly. Fix and process improvement? || Return view DTOs, add a contract test that checks fields against an allow-list, and review serialization defaults.
+scen: Customers can raise their own credit limit by sending `creditLimit` in a profile update. Root cause? || Mass assignment from an entity or permissive DTO; accept only editable fields and enforce business rules server-side.
+scen: A search endpoint allows `pageSize=100000` and times out the DB. Fix? || Cap page size, add indexes and query timeouts, and cache.
+scen: An image upload accepts 2 GB files and the service is saturated. Controls? || Size limits at proxy and app, streaming to storage, async processing and quotas.
+scen: A paid SMS gateway is used in a "send invite" API without limits. What do you add? || Per-user and per-day quotas, verification before sending, alerts on spend, and CAPTCHA for anonymous callers.
+
+@+ AUT-01
+deep: A password hash function must be slow and use memory so that guesses are costly for attackers. MD5 and SHA-256 run billions of times per second on a GPU, so a leaked table of them is quickly cracked. bcrypt has a cost factor (work factor) and limits input to 72 bytes; scrypt and Argon2id add memory hardness; PBKDF2 is acceptable when FIPS compliance is required with a high iteration count. A salt is a unique random value per password stored next to the hash; it prevents precomputed tables and makes identical passwords differ. A pepper is an additional secret key stored outside the database (in a vault) that is applied (for example HMAC) before hashing. The `DelegatingPasswordEncoder` in Spring stores an algorithm id in the hash (`{bcrypt}...`), allowing algorithm upgrades without breaking old users: on login you re-hash with the newer algorithm if `upgradeEncoding` returns true. Also check new passwords against breach lists (the k-anonymity range API of Have I Been Pwned) and do not impose arbitrary composition rules.
+jcode: Spring Security with upgrade on login:
+```
+@Bean PasswordEncoder encoder() {
+  Map<String,PasswordEncoder> m = new HashMap<>();
+  m.put("argon2", Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8());
+  m.put("bcrypt", new BCryptPasswordEncoder(12));
+  return new DelegatingPasswordEncoder("argon2", m);          // new hashes use argon2
+}
+// on successful login
+if (encoder.upgradeEncoding(user.getPassword())) {
+  user.setPassword(encoder.encode(rawPassword)); repo.save(user);
+}
+```
+Compare cost in a test: time 1,000 `MessageDigest.getInstance("SHA-256")` hashes versus 10 bcrypt hashes at cost 12.
+steps: 1) Write a small Java or Python benchmark comparing SHA-256 (1,000,000 hashes) with bcrypt cost 12 (about 10 hashes) and print hashes per second. 2) Create a table with a user whose password is stored as unsalted MD5 and one with `{bcrypt}`; look up a well-known password hash and note how quickly a dictionary lookup finds it (use only your own sample data). 3) Implement the delegating encoder with upgrade on login in a Spring Boot demo. 4) Add a check against the HIBP range API in a test environment (sending only the first 5 hex characters of the SHA-1). 5) Write the incident plan: what you would do if this table leaked. Expected outcome: measured cost difference and a working upgrade path.
+scen: Your database still holds unsalted SHA-1 hashes from 2010. How do you migrate without forcing resets? || Wrap: store `bcrypt(oldHash)` for all users now, then upgrade to a fresh hash on next login; also encourage password change and MFA.
+scen: An attacker steals the database but not the application secrets. How does a pepper help? || Offline cracking needs the pepper too, so hashes are not testable without it; keep it in a vault.
+scen: A developer wants to "limit password length to 12 characters" for the database column. Response? || Do not truncate; allow long passphrases (at least 64 characters) and store the fixed-length hash.
+scen: Users complain about complex composition rules. What does NIST suggest? || Prefer length (minimum 8, recommend longer), no forced composition or rotation without cause, check against breach lists and allow paste.
+scen: A breach is announced for another website; your users reuse passwords. What do you do proactively? || Monitor breach feeds, force resets for matched credentials, require MFA and detect credential stuffing.
+
+@+ AUT-02
+deep: Credential stuffing is economic: attackers buy or collect leaked pairs, automate logins through proxy networks and monetise accounts (gift cards, loyalty points, resale of access, fraud). Low success rates (often under about 2 percent) are enough at scale. Defence has to separate attackers from users using many signals: IP reputation, device and browser fingerprint, velocity per account and per IP, ratio of failures across many accounts, headless browser indicators, known-breached credential matches, and behavioural anomalies after login. Rate limiting alone fails against distributed residential proxies. Account lockout can be turned into denial of service, so prefer progressive delays and step-up checks. The strongest controls are phishing-resistant MFA and passkeys, and notifying users on new device logins. APIs and mobile endpoints are frequent targets because they lack the web bot defences.
+jcode: Spring Boot login throttling by account and by source (Bucket4j or Redis counters), as the principle:
+```
+@EventListener void on(AbstractAuthenticationFailureEvent e) {
+  String user = e.getAuthentication().getName();
+  failures.increment("u:" + user);               // per account
+  failures.increment("ip:" + currentIp());       // per source
+}
+boolean blocked(String user, String ip) {
+  return failures.get("u:"+user) > 10 || failures.get("ip:"+ip) > 50;
+}
+```
+Add a risk check: a successful login from a new device and country triggers an email and a step-up challenge. Log `distinct_accounts_per_ip` for alerts.
+steps: 1) In a Spring Boot demo with 100 fake users, generate a synthetic log of login attempts (random failures from a few IPs, plus a stuffing pattern with 1 failure per account from 5 IPs). 2) Write a query or script that detects "many accounts per IP" and "low success ratio overall". 3) Add the throttle above and unit test it. 4) Add a "new device" notification email (mock sender). 5) Evaluate false positives for a corporate NAT with 500 users. Expected outcome: a detection rule, a throttle and a note on trade-offs.
+scen: Failed logins triple overnight, spread over 20,000 IPs, one or two attempts per account. Is lockout effective? || No, per-account lockout and IP limits do not trigger; use global anomaly detection, breached-password checks, bot defence and MFA.
+scen: A support agent asks you to enable "unlimited tries" for a VIP. What is your answer? || No; use MFA or support-assisted reset instead; do not weaken controls for individuals.
+scen: Your mobile API login has no CAPTCHA and is hammered. What options exist? || Device attestation, rate limits, behavioural signals, proof-of-work, and token-binding, plus monitoring.
+scen: After stuffing, which signals indicate takeovers rather than failed attempts? || Successful logins followed by email or password change, new payment methods, unusual order patterns, new device and location.
+scen: How do you measure success of defences? || Credential stuffing success rate, blocked attempts, account takeover rate, customer friction, and time to detect.
+
+@+ AUT-03
+deep: The attack economics differ from stuffing: the attacker knows usernames (from LinkedIn, email formats or enumeration) but guesses passwords like `Spring2026!` or `Welcome1` across many accounts, staying below per-account lockout. Detection needs aggregation: group failures by source and by password attempt time across accounts, and by user agent or legacy protocol (IMAP, POP, SMTP AUTH, EWS) that bypass MFA. In identity providers such as Entra ID or Okta, tune "smart lockout" so that attacker traffic is separated from legitimate users, and block legacy authentication through conditional access. Username enumeration: different messages or timings between "no such user" and "wrong password", account registration checks, and password reset responses; fix with uniform messages and equal work (compare against a dummy hash). Strong controls: MFA everywhere (including service and test accounts), banned-password lists with local terms, and monitoring for success after multiple failures from one source.
+jcode: Constant-behaviour login in Spring (avoid enumeration):
+```
+@Override public Authentication authenticate(Authentication a) {
+  User u = repo.findByEmail(a.getName()).orElse(null);
+  String hash = (u != null) ? u.getPasswordHash() : DUMMY_HASH;       // always do the work
+  boolean ok = encoder.matches(a.getCredentials().toString(), hash) && u != null;
+  if (!ok) throw new BadCredentialsException("Invalid credentials");  // same message
+  return new UsernamePasswordAuthenticationToken(u, null, u.getAuthorities());
+}
+```
+A detection rule in pseudo-SQL: `SELECT src_ip, COUNT(DISTINCT user) u, COUNT(*) n FROM auth WHERE result='fail' AND ts > now()-1h GROUP BY src_ip HAVING u > 20 AND n/u < 3`.
+steps: 1) With 50 synthetic users, write a script that simulates 1 attempt per user from one IP, and 50 attempts against one user from another. 2) Write the two detection queries (many users few attempts, few users many attempts) and test them on your log. 3) Measure login response time for existing versus non-existing users in a demo app and fix any difference with the dummy-hash approach. 4) Draft a conditional access policy (document) that blocks legacy protocols and requires MFA. 5) List which of your accounts are service or test accounts and whether they have MFA. Expected outcome: two working detections, no timing difference, and a list of exceptions to close.
+scen: A test tenant without MFA is compromised by guessing a weak password. Lessons? || Apply the same baseline controls to non-production and legacy accounts and monitor them; attackers choose the weakest account.
+scen: Your logs show a single IP attempting `Summer2026!` against 5,000 accounts once each. Next action? || Block or challenge the source, check for any successes and reset those accounts, notify, and add the pattern to banned passwords.
+scen: Users in a large office share one egress IP. How do you avoid blocking them while detecting spraying? || Use account-centric and password-pattern signals plus device and user-agent info instead of IP only; apply allow-lists for known corporate ranges.
+scen: IMAP login continues to work without MFA. Fix? || Disable legacy authentication or use modern auth with conditional access.
+scen: A sales tool reveals "account does not exist" on its signup page. Risk? || User enumeration; prefer generic responses and email-based confirmation.
+
+@+ AUT-04
+deep: A session token is a bearer credential: whoever holds it acts as the user. Hijack paths: network capture (no TLS), XSS reading non-HttpOnly cookies, malware or infostealers copying browser cookie stores, leaked tokens in URLs or logs, predictable IDs, and adversary-in-the-middle phishing proxies that capture the cookie after the victim completes MFA. Because the token is the proof, MFA does not protect an already-issued session. Controls: transport security and HSTS; cookie flags; long random IDs (at least 128 bits); rotate the ID at login and privilege change (prevents fixation); idle and absolute timeouts; revoke server-side on logout and password change; bind sessions to signals (a coarse fingerprint, device-bound credentials) and re-authenticate for sensitive actions; for tokens (JWT) keep access tokens short and rotate refresh tokens with reuse detection, and prefer phishing-resistant MFA that binds to the origin. Do not put session IDs in URLs.
+jcode: Spring Boot session and cookie configuration:
+```
+server.servlet.session.cookie.secure=true
+server.servlet.session.cookie.http-only=true
+server.servlet.session.cookie.same-site=lax
+server.servlet.session.timeout=20m
+```
+```
+http.sessionManagement(s -> s
+    .sessionFixation(f -> f.migrateSession())
+    .maximumSessions(3));
+http.logout(l -> l.invalidateHttpSession(true).deleteCookies("JSESSIONID"));
+```
+Alert rule: same session ID observed from two countries within 10 minutes, or a high-risk action immediately after IP change.
+steps: 1) Run Juice Shop locally and log in; in dev tools find the session token location (cookie or storage) and its flags. 2) Write down what an XSS bug could steal in each case. 3) In your own Spring Boot demo apply the configuration above and compare the `Set-Cookie` header before and after. 4) Test that logging out invalidates the old cookie by replaying it (your own session only). 5) Add a step-up re-authentication for "change email". Expected outcome: documented token handling and tests that old tokens fail.
+scen: Your SPA stores a JWT in `localStorage`. What is the risk and an alternative? || XSS can read it; use HttpOnly SameSite cookies with CSRF protection or short-lived tokens in memory with refresh rotation.
+scen: After a password change, existing sessions on other devices stay active. Impact? || A stolen session survives the reset; revoke all sessions on credential changes.
+scen: An analyst sees a logged-in session suddenly accessing from a new country with a different user agent. First actions? || Terminate the session, require re-authentication, review actions taken and check for token theft or malware.
+scen: A site accepts a session ID in the URL `;jsessionid=...`. Why bad? || IDs leak in logs, referrers and sharing and enable fixation; disable URL rewriting.
+scen: A phishing kit proxied your login and captured the cookie after MFA. What stops this? || Phishing-resistant FIDO2 (origin-bound), device-bound tokens and anomaly detection of new sessions.
+
+@+ AUT-05
+deep: Broken access control has four recurring shapes: missing function-level checks (any user can call an admin function), missing object-level checks (see API-02), parameter or token tampering (changing `role`, `isAdmin`, hidden fields, JWT claims in unsigned or weakly verified tokens), and misconfiguration (open CORS, directory listing, default admin paths). The remedy is architectural: choose a model (RBAC for coarse roles, ABAC or relationship-based rules for resource-level decisions), implement it in one place (policy enforcement point) and default to deny. In Spring, combine URL rules for coarse access with method security for domain rules, and keep the domain policy in a testable bean. Avoid "security by routing" (assuming a path is safe because it is not linked). Horizontal privilege escalation moves sideways to another user's data; vertical escalation moves up to admin functions. Both should be covered by automated tests derived from a role-by-endpoint matrix. Log denials, because spikes of 403 are an early sign of probing.
+jcode: URL and method security with a testable policy:
+```
+http.authorizeHttpRequests(a -> a
+    .requestMatchers("/admin/**").hasRole("ADMIN")
+    .requestMatchers(HttpMethod.GET, "/api/reports/**").hasAnyRole("ANALYST","ADMIN")
+    .anyRequest().authenticated());
+
+@Component("docPolicy") class DocPolicy {
+  boolean canEdit(long docId, Authentication a) {
+    return docs.ownerOf(docId).equals(a.getName()) || a.getAuthorities().stream().anyMatch(g -> g.getAuthority().equals("ROLE_ADMIN"));
+  }
+}
+@PreAuthorize("@docPolicy.canEdit(#id, authentication)") void update(@PathVariable long id, ...) {...}
+```
+Matrix test (parameterised): for each (role, method, path) assert expected status 200 or 403.
+steps: 1) Create a spreadsheet with rows for each endpoint of a small app and columns anonymous, user, support, admin. 2) Fill in the expected result (allow or deny) from the business rules. 3) Implement the matrix as a JUnit `@ParameterizedTest` using MockMvc and `@WithMockUser(roles=...)`. 4) Introduce a deliberate bug (remove one rule) and see the test fail. 5) Add logging for denied requests and review it. Expected outcome: an executable authorisation matrix that fails when someone loosens a rule.
+scen: A user changes `/account?id=5` to `id=6` and sees another account; who is responsible for the fix and where? || The service or data layer must enforce ownership for every request; add centralized policy and tests.
+scen: The login response contains `"role":"user"` and the UI uses it to show the admin menu; an attacker edits it. Does anything break? || If the server trusts the client's role, yes; the server must derive roles from its own session or verified token.
+scen: A new endpoint `/internal/export` is not linked anywhere and has no authentication. Why is that a problem? || Hidden paths are discoverable; default-deny rules should protect it automatically.
+scen: How should you handle a support role needing temporary access to customer data? || Time-bound, logged just-in-time access with approval and customer-visible audit trail.
+scen: Which metric shows access control regressions? || Test failures in the authorisation matrix and spikes in 403/401 patterns after releases.
+
+@+ AUT-06
+deep: JWT: a base64url header, payload and signature. The server must verify the signature with a key it chooses (not the one named in the token header), pin the allowed algorithm, and check `iss`, `aud`, `exp` and `nbf`. Common flaws: accepting `alg: none`; RS256 to HS256 confusion (using the public key as an HMAC secret); weak HS256 secrets brute-forced offline; trusting `kid` or `jku` headers that point at attacker-controlled keys; no expiry or revocation; sensitive data in the payload (it is only encoded). OAuth 2.0: the authorisation code flow with PKCE is the standard for browsers and mobile apps; the implicit flow is deprecated. Security checks: exact `redirect_uri` match, a random `state` (CSRF defence), `nonce` for OIDC, `aud` checks for access tokens, minimal scopes, short lifetimes, refresh token rotation and sender-constrained tokens where possible. Consent phishing tricks users into authorising a malicious app that then holds a legitimate token.
+jcode: Spring Security resource server validation:
+```
+spring.security.oauth2.resourceserver.jwt.issuer-uri=https://idp.example.com/realms/corp
+```
+```
+@Bean JwtDecoder decoder() {
+  NimbusJwtDecoder d = NimbusJwtDecoder.withJwkSetUri(jwks).jwsAlgorithm(SignatureAlgorithm.RS256).build();
+  OAuth2TokenValidator<Jwt> v = new DelegatingOAuth2TokenValidator<>(
+      JwtValidators.createDefaultWithIssuer(issuer),
+      new JwtClaimValidator<List<String>>("aud", aud -> aud != null && aud.contains("orders-api")));
+  d.setJwtValidator(v); return d;
+}
+```
+For OAuth clients use Authorization Code with PKCE, and register exact redirect URIs only.
+steps: 1) Decode a JWT from your local Keycloak or Juice Shop with `base64` and `jq` (header and payload). 2) List which claims the server should verify. 3) In a Spring Boot resource server, send a token with a wrong audience and a token signed with `alg: none` (use a library to craft it in your own lab) and confirm both are rejected. 4) Configure an OAuth client using authorization code and PKCE against Keycloak. 5) Try a `redirect_uri` that is not registered and confirm Keycloak rejects it. Expected outcome: tests proving strict validation and a working PKCE flow.
+scen: Your API accepts any valid token from your IdP regardless of audience. What attack does this allow? || A token issued for another application can be used against your API (confused deputy); validate `aud` or scope.
+scen: A developer verifies tokens by decoding the payload and checking `exp` only. Problem? || No signature check, so anyone can forge tokens; use a verified decoder.
+scen: An OAuth app registers `https://app.example.com/*` as a redirect. Risk? || A wildcard enables open redirect or token capture; register exact URIs.
+scen: A user is tricked into granting an app "read mail" permissions. How do you reduce this? || Admin consent policies, restrict user consent to verified publishers, monitor new app grants.
+scen: Refresh tokens are long-lived and not rotated. What if one is stolen? || The attacker retains access; use rotation with reuse detection, bind to device where possible and allow revocation.
+
+@+ IAM-01
+deep: Think of identity as a lifecycle plus a set of trust relationships. Lifecycle: joiner (provision with minimum roles), mover (change roles and remove old rights), leaver (disable promptly and revoke tokens and keys). Failures here create orphaned accounts and privilege creep. Trust relationships: an IdP asserts identity to many applications (SSO), directories hold groups, cloud roles let a workload assume permissions, and service accounts and API keys represent machines. Machine identities usually outnumber human ones and often have broad permissions and no MFA, so inventory, rotate and scope them. Privileged access management (PAM) reduces standing admin rights with just-in-time elevation, approval and session recording. Zero trust expresses the same idea: do not grant access because of network location; evaluate identity, device health and context per request. Conditional access policies are the practical tool: require MFA, a compliant device, and block risky sign-ins.
+jcode: A least-privilege cloud role (AWS IAM policy snippet) and a quick review script idea:
+```
+{ "Version":"2012-10-17",
+  "Statement":[{ "Effect":"Allow",
+    "Action":["s3:GetObject"],
+    "Resource":"arn:aws:s3:::reports-bucket/finance/*",
+    "Condition":{"Bool":{"aws:SecureTransport":"true"}} }] }
+```
+Review: `aws iam get-credential-report` and list users with keys older than 90 days or console users without MFA.
+steps: 1) Create a Keycloak realm in Docker and add three roles (user, support, admin). 2) Create two users and assign roles; configure a client (a small Spring Boot app) to use OIDC login. 3) Document a joiner, mover and leaver process for these users, including what happens to tokens on leaver (disable and revoke sessions). 4) List all service accounts or API keys in a project you own and note owner, scope and rotation date. 5) Identify one standing privilege you can replace with a time-bound one. Expected outcome: a working SSO demo and an identity lifecycle checklist.
+scen: A contractor leaves but their VPN, Git access and cloud keys remain active. What process fails and what do you build? || Offboarding; automate deprovisioning from the HR or IdP source of truth and rotate shared secrets.
+scen: A CI service account has `AdministratorAccess`. Why change it? || Compromise of the pipeline becomes full account takeover; scope to the minimum deploy permissions and use short-lived credentials.
+scen: Developers share one admin account to "save time". What control do you introduce? || Individual accounts with PAM and audit, break-glass account with strong controls and alerting.
+scen: Why does a "dormant account used at 3 am" matter? || It can indicate compromised credentials; alert on dormant account activity and disable unused accounts.
+scen: What is the difference between authentication at the IdP and authorisation in the application? || The IdP proves who the user is; each application still decides what they may do (roles, ownership).
+
+@+ IAM-02
+deep: Kerberos in one picture: the user authenticates to the Key Distribution Center (KDC, on the domain controller) and receives a Ticket-Granting Ticket (TGT); to use a service the client presents the TGT and gets a service ticket encrypted with the service account's key. Any domain user can request a service ticket for any service principal name (SPN), so an attacker with one low-privilege account can obtain tickets for service accounts and try to crack them offline (Kerberoasting) - which succeeds only if the service account's password is weak. NTLM relay abuses challenge-response authentication by forwarding a victim's authentication to another server that does not require signing. DCSync uses replication permissions to request password data from a domain controller. ADCS (certificate services) misconfigurations can allow certificate requests that impersonate high-privilege users. Defensive themes: managed or very long service-account passwords (gMSA), AES-only Kerberos, SMB and LDAP signing and channel binding, restricting who has replication or certificate template rights, tiered administration (no domain admin logons on workstations), and strong monitoring of the domain controllers.
+jcode: Defensive PowerShell for your own lab domain:
+```
+# service accounts with SPNs and password age
+Get-ADUser -Filter 'ServicePrincipalName -like "*"' -Properties ServicePrincipalName,PasswordLastSet,msDS-SupportedEncryptionTypes |
+  Select Name,PasswordLastSet,@{n='SPNs';e={$_.ServicePrincipalName -join ';'}}
+# who can replicate directory changes (DCSync rights)
+(Get-Acl "AD:DC=lab,DC=local").Access | Where-Object { $_.ObjectType -in '1131f6aa-9c07-11d1-f79f-00c04fc2dcd2','1131f6ad-9c07-11d1-f79f-00c04fc2dcd2' }
+```
+Detection: alert on event 4769 with ticket encryption type 0x17 (RC4) to service accounts and on 4662 replication access by non-DC accounts.
+steps: 1) Build a lab with one Windows Server evaluation VM as a domain controller and one Windows client, on an isolated host-only network. 2) Create a service account with an SPN and a weak password in the lab only. 3) Run BloodHound collection (SharpHound) as a lab user and view attack paths in BloodHound. 4) Change the service account to a gMSA or a 25+ character random password and collect again. 5) Review security event logs on the DC for 4769 events and write a Sigma rule for RC4 ticket requests. Expected outcome: before and after attack graphs and one detection rule.
+scen: Security reports 3,000 service ticket requests with RC4 from a single workstation. What do you investigate? || Possible Kerberoasting; identify the user and host, contain, reset affected service account passwords and review for follow-on activity.
+scen: A legacy application needs NTLM. How do you reduce relay risk? || Enable SMB and LDAP signing, EPA channel binding, restrict NTLM to specific servers, and segment the legacy system.
+scen: Domain admins log on interactively to regular workstations. Why is it a problem? || Credentials can be harvested from those machines; use tiered admin model and privileged access workstations.
+scen: A service account for a Java application has Domain Admin "to avoid permission errors". Fix? || Grant only the rights the app needs, use gMSA or Kerberos delegation constraints, and remove admin membership.
+scen: How would you detect a DCSync attempt? || Monitor directory replication requests (event 4662 with the replication GUIDs) from non-domain-controller accounts.
+
+@+ CRY-01
+deep: Cryptographic failures cluster around five mistakes: wrong primitive (hashes used for encryption, encryption used without integrity), wrong mode (ECB, CBC without MAC), key handling (hard-coded in source or config, shared across environments, never rotated), randomness (using `java.util.Random` or timestamps for tokens, keys or IVs), and protocol misconfiguration (TLS validation disabled, old versions). In Java: use `SecureRandom` for security values, `AES/GCM/NoPadding` for encryption, `Signature` with modern algorithms, keep keys in a KMS or keystore, and use Google Tink for safe defaults. Data-at-rest design: classify data, decide what must be encrypted, use envelope encryption, and ensure that backups and logs follow the same rules. Post-quantum: NIST finalised ML-KEM (FIPS 203) and ML-DSA (FIPS 204) in 2024; plan crypto agility (centralised crypto API, algorithm identifiers in stored data) rather than rushing a migration.
+jcode: Insecure versus safer token and secret handling:
+```
+// WRONG: predictable token
+String token = Long.toHexString(new Random().nextLong());
+// WRONG: secret in source
+private static final String KEY = "mySuperSecretKey123";
+
+// BETTER
+byte[] b = new byte[32]; new SecureRandom().nextBytes(b);
+String token = Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+// key loaded from environment/vault at runtime
+SecretKey key = new SecretKeySpec(Base64.getDecoder().decode(System.getenv("APP_ENC_KEY")), "AES");
+```
+Scan for these patterns: `semgrep --config p/java` and `gitleaks detect`.
+steps: 1) Grep a codebase you own for `new Random(`, `MD5`, `SHA1`, `"AES"` (default ECB), `DES`, `TrustAll`. 2) Triage each finding by whether it protects security-relevant data. 3) Fix one by moving to `SecureRandom` or GCM. 4) Run `gitleaks detect` on the repo and rotate anything found. 5) Draft a key management note: where each key lives, who can read it, rotation interval. Expected outcome: a short list of fixed crypto issues and a key inventory.
+scen: Your app uses `Cipher.getInstance("AES")` and the pentester sees repeated ciphertext blocks. What happened and what is the fix? || The default for "AES" in many providers is ECB, which leaks patterns; use AES-GCM with unique nonces.
+scen: An API key for a payment provider is committed in the repo. What do you do? || Revoke and rotate immediately, remove from history if needed, move to a vault, add secret scanning to CI.
+scen: A team plans to "encrypt the database" using one key kept in the same server. Value? || Limited: a server compromise exposes key and data; use KMS or HSM with separate access and audit.
+scen: A token generator uses `System.currentTimeMillis()`. How can an attacker exploit it? || Tokens are guessable by trying nearby timestamps; use a CSPRNG.
+scen: How would you prepare for post-quantum change? || Inventory algorithms and key lengths, centralise crypto in libraries, use algorithm identifiers in data, and track NIST guidance.
+
+@+ CRY-02
+deep: TLS attack history teaches design lessons. Downgrade attacks (FREAK, Logjam, POODLE) exploited support for old export-grade or SSL 3.0 options; removing legacy options from servers and clients is the fix, and TLS 1.3 removed the vulnerable features. Padding oracles and compression side channels (BEACON, CRIME, BREACH) arose from combining encryption with other behaviours that leak lengths or errors. Heartbleed was a missing bounds check in OpenSSL's heartbeat implementation, which returned up to 64 KB of process memory per request, possibly including private keys; the correct response was patch, revoke and reissue certificates, and rotate secrets. PKI risks: a compromised or careless CA, weak validation by clients, expired certificates causing outages, and private keys left on shared hosts. Mitigations include Certificate Transparency monitoring, short-lived certificates with automated renewal (ACME), OCSP stapling, key protection in HSMs, and mutual TLS between services. For Java clients, always use the default `SSLContext`, enable hostname verification and manage the truststore (`cacerts` or a custom one).
+jcode: Strict TLS settings in Spring Boot and a Java client check:
+```
+server.ssl.enabled-protocols=TLSv1.3,TLSv1.2
+server.ssl.ciphers=TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+# mutual TLS between services
+server.ssl.client-auth=need
+server.ssl.trust-store=classpath:truststore.p12
+```
+```
+SSLParameters p = new SSLParameters(); p.setEndpointIdentificationAlgorithm("HTTPS");   // verify hostname
+```
+Test your endpoint: `testssl.sh --severity MEDIUM https://localhost:8443`.
+steps: 1) Run nginx or a Spring Boot app with TLS in Docker on localhost. 2) Scan it with `testssl.sh` and record protocols, ciphers and findings. 3) Change the configuration to allow only TLS 1.2 and 1.3 with strong suites and rescan. 4) Generate a private CA and a leaf certificate with `openssl`, and configure client authentication; verify that a request without a client certificate fails. 5) Review your certificate inventory and list expiry dates. Expected outcome: a before-and-after scan and a working mutual TLS example.
+scen: After a Heartbleed-class disclosure, what is your response checklist? || Patch libraries, restart services, revoke and reissue certificates, rotate secrets and session keys, and review logs for abnormal heartbeat or large responses.
+scen: A partner requires TLS 1.0 for compatibility. How do you handle it? || Segregate that endpoint, compensate with network controls, set an end date and encourage upgrade; do not weaken the main service.
+scen: An expired certificate on an internal API breaks production at night. What is the systemic fix? || Automated issuance and renewal, expiry monitoring and alerts, and ownership for each certificate.
+scen: A mobile app uses certificate pinning with one pinned certificate. What can go wrong? || Rotation breaks the app; pin multiple keys or the CA public key and have an update path.
+scen: Why is mutual TLS useful inside a service mesh? || It authenticates both services and encrypts traffic, reducing lateral movement and impersonation risk.
+
+@+ CRY-03
+deep: A padding oracle exists when decryption of attacker-supplied ciphertext reveals, through an error message, status code or timing, whether the padding was valid. In CBC mode, modifying the previous block alters the decrypted next block predictably, so an attacker can test guesses and recover plaintext one byte at a time without the key. The root cause is decrypting before authenticating; the fix is authenticated encryption (AES-GCM) or encrypt-then-MAC with verification first, and identical errors. Timing side channels arise when comparisons or operations take data-dependent time (early-exit string comparison of MACs or tokens). In Java use `MessageDigest.isEqual` or Spring's `constantTimeEquals` for secrets. Microarchitectural side channels (Spectre and Meltdown) exploit speculative execution and caches; they matter mainly for shared hardware (cloud tenants) and are mitigated by OS, hypervisor and microcode updates and by isolating sensitive workloads. Learn the principle: any observable difference that depends on a secret is a potential leak.
+jcode: Constant-time comparison and uniform errors:
+```
+// WRONG: early exit leaks how many leading bytes matched
+if (providedToken.equals(expectedToken)) { ... }
+// RIGHT
+boolean ok = MessageDigest.isEqual(provided.getBytes(UTF_8), expected.getBytes(UTF_8));
+// Uniform error for decrypt failure
+try { return decryptAndVerify(blob); } catch (GeneralSecurityException e) { throw new BadRequestException("Invalid request"); }
+```
+Prefer HMAC-verified signed tokens (Spring Security's `Jwt` or `Mac` API) rather than hand-rolled ones.
+steps: 1) Write a small benchmark that compares a secret against many guesses with `String.equals` and with `MessageDigest.isEqual`, measuring nanoseconds; observe variance (note that noise on a laptop can hide small differences, which is why remote exploitation needs many samples). 2) Read the Vaudenay paper abstract or a good summary and write the three-sentence explanation of the oracle. 3) Search your code for `AES/CBC` and check for a MAC. 4) Replace a CBC usage with GCM in a demo and verify that tampering causes a uniform error. 5) Check your cloud VM types for current Spectre mitigations in the provider documentation. Expected outcome: a clear explanation and one concrete fix.
+scen: An app returns "Invalid padding" for malformed cookies and "Invalid user" for modified ones. What is the issue? || Distinguishable errors form an oracle; use authenticated encryption and a single generic error.
+scen: A webhook verifies `X-Signature` with `==`. Risk and fix? || Timing leak; use constant-time comparison.
+scen: A shared server hosts multiple tenants' workloads. How do you mitigate speculative execution leaks? || Keep OS, hypervisor and microcode updated, use dedicated hosts for sensitive workloads, and apply recommended mitigations.
+scen: How do you validate that error handling is uniform? || Write tests that submit different malformed inputs and assert identical status codes, bodies and similar timings.
+scen: Why can side channels be exploited remotely despite noise? || Attackers can average many measurements to filter noise; low-level timing differences are enough.
+
+@+ MAL-01
+deep: Malware is code plus behaviour; to understand it analysts ask four questions: how does it arrive (delivery), what does it do on the host (execution, persistence, privilege), how does it communicate (command and control, exfiltration) and what is its goal. Static analysis inspects the file without running it: hashes, strings, imports, packing, embedded resources. Dynamic analysis runs it in an isolated sandbox with monitoring of processes, files, registry and network. Indicators of compromise (IOCs) such as hashes and IPs are fragile; behaviours (TTPs) are stronger because attackers must change tools but not what they need to do. As a developer, your relevant malware exposures are malicious dependencies, compromised build tools, and malware reaching servers through upload features or remote management. Defence in depth for endpoints: patching, application allow-listing, least privilege, EDR with behaviour detection, email and web filtering, and tested backups.
+jcode: A tiny YARA rule and a SHA-256 allow-list check for build artifacts:
+```
+rule Suspicious_PowerShell_Download {
+  strings: $a = "DownloadString" ascii nocase  $b = "-enc" ascii nocase
+  condition: all of them
+}
+```
+```
+# CI step: verify the artifact matches the expected checksum before deploy
+echo "${EXPECTED_SHA256}  app.jar" | sha256sum -c -
+```
+steps: 1) Build an isolated analysis VM with no shared folders, snapshots enabled and a host-only network. 2) Download the EICAR test string file (harmless) and observe antivirus detection. 3) Use `sha256sum`, `strings` and `file` on a benign program and on EICAR to compare. 4) Write the YARA rule above and run `yara rule.yar sample` against a text file containing both strings. 5) Map a famous worm (Morris or WannaCry) to the lifecycle stages in a table. Expected outcome: a safe analysis workflow and a lifecycle table; no live malware needed.
+scen: A developer's laptop shows unknown outbound connections every 5 minutes after installing an npm package. Steps? || Isolate the laptop, preserve evidence, inspect the package and install scripts, rotate credentials the laptop could access, and report the package.
+scen: A server upload feature scans files with antivirus, yet a webshell is later found. Why might AV miss it? || Webshells are small scripts that evade signatures; also prevent execution of uploaded files and restrict file types and locations.
+scen: Why prefer behavioural detections to hash-only matching? || Attackers change hashes trivially, while behaviours like credential dumping or mass encryption are harder to avoid.
+scen: Should you run a suspicious sample on your work laptop to "see what it does"? || No; use an isolated lab VM with snapshots and no access to credentials or networks.
+scen: A report lists IOCs from a campaign. How do you use them best? || Search logs for matches, block where appropriate, but also build detections for the behaviours described.
+
+@+ MAL-02
+deep: The ransomware kill chain mirrors an enterprise breach: access (phishing, exposed remote access, stolen credentials, edge device exploits, access brokers), reconnaissance, credential theft, privilege escalation, lateral movement, defence evasion (disable security tools, delete backups), data exfiltration for extortion, then encryption using hybrid cryptography (a fast symmetric key per file, wrapped by the attacker's public key). Recovery depends on three things you control before the attack: immutable offline backups tested for restore, a clear map of dependencies (what must be restored first: identity, DNS, core data), and practised decision making (who can isolate segments, who talks to regulators and customers). Do not pay by default: payment does not guarantee decryption, may be unlawful with sanctioned actors, and funds crime; but it is a legal and business decision to take with advisers and law enforcement. For developers: protect CI/CD and cloud accounts too, because attackers delete cloud backups and snapshots, and keep deployment pipelines able to rebuild from known good source.
+jcode: Backup immutability on AWS (S3 Object Lock compliance mode) and a restore test checklist:
+```
+aws s3api put-bucket-versioning --bucket my-backups --versioning-configuration Status=Enabled
+aws s3api put-object-lock-configuration --bucket my-backups \
+  --object-lock-configuration '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"COMPLIANCE","Days":30}}}'
+```
+(Object Lock requires versioning; check current AWS documentation for how to enable it on existing buckets. In compliance mode a retention period cannot be shortened by any user, including the account root user.)
+Detection idea (Sigma-style): process `vssadmin.exe delete shadows` or `wmic shadowcopy delete` executed by a non-backup account.
+steps: 1) Download CISA's ransomware tabletop exercise (CISA Tabletop Exercise Packages) and assemble 3 colleagues, or play it alone with role cards. 2) List your top five critical services and what each needs to restart (identity, DNS, database, secrets). 3) Perform a real restore of one VM or database from backup into an isolated network and record the time taken. 4) Write the first-hour checklist: isolate, preserve evidence, notify, decide on communications. 5) Check whether your backup credentials are separate from production admin credentials. Expected outcome: measured restore time and a gap list.
+scen: Encryption starts at 02:00 on file servers. What are the first three actions? || Isolate affected hosts and segments, disable compromised accounts and preserve evidence (memory and logs), and activate the incident response plan.
+scen: Backups are on a network share mounted on the domain servers. Why risky? || Ransomware reaches and encrypts or deletes them; use offline or immutable backups with separate credentials.
+scen: Attackers claim to have stolen 500 GB and threaten to publish it. How does it change your response compared with pure encryption? || You must assess data breach notification duties, engage legal and communications, and plan for leak monitoring even if you restore from backups.
+scen: A vendor in your supply chain is hit by ransomware. What do you do? || Assess connectivity and shared credentials, rotate secrets, monitor for abnormal activity and review contractual notification duties.
+scen: Which developer-facing assets are attractive to ransomware operators? || CI/CD servers, artifact repositories, cloud admin credentials, backups and source repositories; protect with MFA, least privilege and separate accounts.
+
+@+ MAL-03
+deep: A botnet needs three elements: recruitment (scanning for exposed devices with default credentials or exploiting a vulnerability, or distributing a malware package), command and control (C2) and a use (DDoS, spam, credential stuffing, proxying, cryptomining). Early botnets used IRC; modern ones use HTTPS, DNS, peer-to-peer or abuse of legitimate services (cloud storage, social networks) to hide. Domain generation algorithms (DGAs) create many candidate domains so takedowns of a few do not stop the network; defenders can predict the domains and register or sinkhole them. Mirai (2016) was notable for simplicity: it scanned for devices with Telnet and a hard-coded list of default credentials, ran in memory, and used the devices for large UDP and HTTP floods. Source code was published, spawning many variants. For defenders, the detection surface is outbound: devices talking to unknown hosts at regular intervals, DNS bursts and failures, unusual scanning from your IoT segment.
+jcode: A Zeek script idea or a Suricata rule skeleton for outbound telnet scanning from an IoT VLAN:
+```
+alert tcp $IOT_NET any -> $EXTERNAL_NET 23 (msg:"Possible IoT telnet scanning"; flow:to_server; threshold:type both, track by_src, count 50, seconds 60; sid:1000001; rev:1;)
+```
+Firewall policy: IoT VLAN default deny; allow only DNS to your resolver and HTTPS to the vendor's cloud addresses.
+steps: 1) Create a VLAN or Docker network for "IoT" devices in a lab. 2) Add the Suricata rule and replay a pcap of port scanning from your own lab (generate with `nmap` against a lab VM). 3) Check that the alert fires. 4) Capture DNS from a smart device on your home network and list the domains it contacts; compare to the vendor's documentation. 5) Write a short policy of what an IoT device should be allowed to do. Expected outcome: a working detection and a documented baseline for one device class.
+scen: Your ISP warns that a camera on your network participates in DDoS. What do you do? || Isolate the device, update or factory reset with a unique password, check exposure (UPnP, port forwards) and replace if unsupported.
+scen: A server shows a process connecting to a new domain every few seconds with random names. What does it suggest? || DGA-based C2; capture the process and traffic, block the domains, investigate persistence and compromise path.
+scen: A vendor ships IoT devices with one default admin password. What do you demand? || Unique per-device credentials, forced change at setup, signed updates and a disclosure process (ETSI EN 303 645 and NIST IR 8259 principles).
+scen: How do takedowns of botnets work in practice? || Collaboration between law enforcement, registrars and providers to seize or sinkhole C2 domains and servers, sometimes with court orders.
+scen: Why does outbound filtering help against botnets? || It blocks C2 callbacks and scanning, limiting both control and propagation.
+
+@+ SOC-01
+deep: Phishing succeeds because it combines a believable context with urgency and a low-friction action (click, enter credentials, open file). Technical email controls address spoofing of your domain: SPF lists the servers allowed to send for a domain, DKIM signs messages, and DMARC tells receivers what to do when SPF or DKIM alignment fails (none, quarantine, reject) and provides reports. These do not stop lookalike domains or compromised legitimate accounts, so layered controls are needed: URL rewriting and detonation, attachment sandboxing, display-name and new-domain warnings, and user reporting. For credential theft the strongest control is phishing-resistant MFA (FIDO2/WebAuthn passkeys) because the browser binds the credential to the real origin; one-time codes and push approvals can be relayed by adversary-in-the-middle kits. Training works best when short, frequent and paired with an easy "report" button and non-punitive culture. As a developer you can reduce phishing risk in your own applications by not sending links that ask for credentials, using clear sender domains, and supporting passkeys.
+jcode: DNS records for email authentication (replace example.com) and a Spring Boot passkey direction:
+```
+example.com.            TXT "v=spf1 include:_spf.mailprovider.example -all"
+sel1._domainkey.example.com. TXT "v=DKIM1; k=rsa; p=<public key>"
+_dmarc.example.com.     TXT "v=DMARC1; p=quarantine; rua=mailto:dmarc-reports@example.com; adkim=s; aspf=s"
+```
+Move from `p=none` to `quarantine` to `reject` after reading the aggregate reports. For passkeys in Java, use a maintained WebAuthn library (for example Yubico's `java-webauthn-server` or Spring Security's WebAuthn support in current releases) rather than implementing it yourself.
+steps: 1) Check a domain you own with `dig TXT example.com`, `dig TXT _dmarc.example.com` and a DKIM selector; record its SPF, DKIM and DMARC state. 2) Take a sample phishing email from a public training set (for example phishing awareness sample emails from reputable vendors) and read its raw headers; find `Received`, `Authentication-Results`, `Return-Path` versus `From`. 3) Extract URLs and check them in a safe way using a URL scanner or by decoding (do not click). 4) Write a one-page reporting procedure. 5) Enable a FIDO2 key or passkey on one of your accounts and note what changes when you visit a lookalike domain. Expected outcome: a header analysis and a reporting procedure.
+scen: Employees receive an email appearing to be from your CEO with a link to "view the payroll update". It passes SPF. How? || The attacker may have used a lookalike domain or compromised account where SPF passes for their own domain; DMARC alignment and display-name checks help.
+scen: After a campaign, five users entered credentials into a fake page. What do you do? || Reset passwords and revoke sessions, review sign-in logs and mailbox rules, block the domain, search for other recipients and report.
+scen: Management asks for phishing simulations with names of "failing" users shared widely. Your advice? || Use simulations for learning, not punishment; report aggregated metrics and focus on reporting rates.
+scen: A QR code in a poster leads to a login lookalike. Which control addresses it? || User awareness, mobile device protections and phishing-resistant passkeys that will not authenticate on the wrong origin.
+scen: Why is DMARC `p=reject` not enough? || It protects your exact domain from spoofing, but not lookalike domains, compromised accounts or attacks on your partners.
+
+@+ SOC-02
+deep: BEC is a fraud with technical and process components. The attacker's goal is a payment diversion (invoice fraud), gift cards, payroll changes or W-2 theft. Technical enablers: a compromised mailbox (via phishing or credential reuse), mailbox rules that hide replies, OAuth app access, or lookalike domains registered for the occasion. Compromise of a real supplier mailbox (vendor email compromise) makes the fraud especially convincing because the thread and style are genuine. The best controls are procedural: independent verification of any change to bank details using a known phone number, dual approval above thresholds, payment holds for new beneficiaries, and a rapid recall procedure with the bank (speed within the first 24 to 72 hours matters). Technical monitoring: alerts on new inbox rules that forward or delete, impossible travel, MFA changes, and newly registered lookalike domains of your brand and key suppliers. Cloud mail providers offer tools to detect and remediate suspicious rules.
+jcode: Detection logic and a workflow rule:
+```
+# Pseudocode alert: suspicious inbox rule
+event.type == "InboxRuleCreated" and (rule.forwardTo external or rule.deleteMessage or rule.moveTo in ["RSS","Archive"])
+  and user.risk in ["medium","high"]
+
+# Payment workflow rule in an ERP or approval service
+if (vendor.bankAccount changed in last 14 days and amount > 10_000) -> require callback verification + second approver
+```
+In a Spring Boot approval service, implement the second-approver rule as a state machine with auditing and no single user able to both change bank details and approve payments (separation of duties).
+steps: 1) Draw the accounts-payable process with every email touchpoint (vendor requests, invoice receipt, approval, payment). 2) Mark each place a spoofed or compromised email could change money flow. 3) Define a verification control for each marked step (callback numbers from a trusted directory, dual approval). 4) Draft a "payment recall" checklist (bank contacts, forms, timelines). 5) Run a tabletop with a fake request for a bank detail change and see where the process breaks. Expected outcome: a process diagram with controls and a tested recall plan.
+scen: Finance receives an updated bank account from a long-standing vendor email thread. What do you do? || Call the vendor using a number from your records (not the email), verify the change with two people, and hold the payment until confirmed.
+scen: After a fraud transfer, how fast should you act and with whom? || Immediately contact your bank to request a recall and report to law enforcement (for example FBI IC3 in the US); time matters.
+scen: Why do attackers add forwarding rules in compromised mailboxes? || To monitor the victim's mail and hide replies or alerts, enabling long-running fraud.
+scen: A supplier's mailbox was compromised and you were targeted. How can you detect it? || Look for unusual changes of tone or timing, new bank details, and mismatched Reply-To; also verify out of band.
+scen: What technical control reduces display-name spoofing of executives? || Banners for external senders, DMARC and impersonation protection in the email gateway.
+
+@+ SOC-03
+deep: These attacks target human and process weaknesses. MFA fatigue (push bombing) exploits push notifications: the attacker repeats login attempts until the user approves, sometimes combined with a message claiming to be IT. Number matching, where the user must type a number shown on the login screen into the app, defeats blind approval; FIDO2 removes the push entirely. SIM swapping persuades a mobile carrier to move a number to the attacker's SIM, defeating SMS codes. Vishing and help-desk social engineering use phone calls and knowledge of personal data to convince staff to reset credentials or MFA. Defence is to treat account recovery as the highest risk workflow: verify identity with strong evidence (video, in-person, manager approval, prior-registered device), restrict what help-desk staff can do, enforce delays and alerts on MFA changes for privileged accounts, and log every reset. Empower staff to refuse and escalate; attackers rely on urgency and authority.
+jcode: Policy and detection ideas:
+```
+# Identity provider policy (conceptual)
+mfa.push.numberMatching = required
+mfa.push.maxPromptsPerHour = 5
+recovery.privilegedAccounts = requires(2 approvers, 24h delay, notify all registered channels)
+
+# SIEM detection: many MFA denials then success
+count(mfa_denied, user, 30m) >= 5 AND next(event == mfa_approved, same user, 10m)
+```
+In your own app, implement a recovery flow with a cooling-off period and notification to existing contact methods before a new factor becomes active.
+steps: 1) Review your organisation's (or a sample) help-desk reset procedure and list what evidence an agent checks. 2) Rate each piece of evidence as public, guessable or strong. 3) Rewrite the procedure with at least two strong checks and an escalation path. 4) In a Keycloak or similar lab, enable number matching or WebAuthn and compare the user experience to simple push. 5) Write the detection query above for your logs. Expected outcome: a stronger recovery procedure and a working detection.
+scen: A caller claims to be a traveling executive who lost their phone and needs MFA reset now. What does the agent do? || Follow the verification protocol with call-back to a known number or manager approval, no exceptions for urgency; log and notify.
+scen: A user gets 20 push notifications at 2 am. What should they do and what should security do? || Deny and report; security should lock the account, investigate the password compromise and require reset with stronger MFA.
+scen: SMS is your only second factor. Which risks and upgrades do you propose? || SIM swap and interception; upgrade to app-based with number matching or FIDO2.
+scen: Which signals suggest vishing compromise after the fact? || MFA method changed after a help-desk ticket, sign-ins from new devices immediately after reset, and attempts to access sensitive systems.
+scen: How do you train staff without blaming them? || Realistic scenarios, clear no-blame reporting, and make verification steps part of the standard process so refusal is normal.

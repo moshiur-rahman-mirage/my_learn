@@ -1,3 +1,4 @@
+import { parseTag } from '@/domain/planTags'
 import type { Db } from '@/db/types'
 import { nowIso } from '@/domain/dates'
 import type { NoteFormat } from '@/domain/types'
@@ -26,13 +27,16 @@ class Skip extends Error {
 export async function applyServerChanges(db: Db, changes: Change[], pushedUpTo: number, force = false): Promise<ApplyOutcome> {
   const out: ApplyOutcome = { applied: 0, skipped: [] }
   const touchedParents = new Map<string, [number, number | null]>()
+  // plans the computer sends in this batch under their own key: such a plan is not "the same plan
+  // under another UUID" (it was renamed there), so a new same-named plan must not take it over
+  const batchPlanKeys = new Set(changes.filter((c) => c.entity === 'plan').map((c) => c.key))
 
   const one = async (c: Change) => {
     try {
       if (!c.key || (!c.deleted && !c.data)) throw new Skip('INVALID')
       const line = await db.first<{ seq: number; origin: string | null }>('SELECT seq, origin FROM sync_change WHERE entity = ? AND key = ?', [c.entity, c.key])
       if (!force && line && line.origin === null && line.seq > pushedUpTo) return // edited here during the sync: pushed next time
-      await applyOne(db, c, touchedParents)
+      await applyOne(db, c, touchedParents, batchPlanKeys)
       out.applied++
     } catch (e) {
       if (e instanceof Skip) out.skipped.push({ entity: c.entity, key: c.key, reason: e.reason })
@@ -61,6 +65,12 @@ export async function applyServerChanges(db: Db, changes: Change[], pushedUpTo: 
         pending = retry
       }
       pending.forEach((c) => out.skipped.push({ entity: c.entity, key: c.key, reason: 'PARENT_DELETED' }))
+    } else if (entity === 'plan') {
+      // plans this phone already has first (renames free their old names), then new ones
+      const known: Change[] = []
+      const fresh: Change[] = []
+      for (const c of upserts) ((await planId(db, c.key)) !== null ? known : fresh).push(c)
+      for (const c of [...known, ...fresh]) await one(c)
     } else {
       for (const c of upserts) await one(c)
     }
@@ -72,7 +82,7 @@ export async function applyServerChanges(db: Db, changes: Change[], pushedUpTo: 
   return out
 }
 
-async function applyOne(db: Db, c: Change, touched: Map<string, [number, number | null]>): Promise<void> {
+async function applyOne(db: Db, c: Change, touched: Map<string, [number, number | null]>, batchPlanKeys: ReadonlySet<string> = new Set()): Promise<void> {
   const d = c.data
   const touch = (planId: number, parentId: number | null) => touched.set(`${planId}/${parentId}`, [planId, parentId])
   switch (c.entity) {
@@ -87,28 +97,32 @@ async function applyOne(db: Db, c: Change, touched: Map<string, [number, number 
       const serverName = requireText(d, 'name', 200)
       const name = await freePlanName(db, serverName, c.key)
       const now = nowIso()
+      // An older desktop sends no `tag` key: keep the local tag then. Unknown value -> null.
+      const hasTag = d !== null && Object.prototype.hasOwnProperty.call(d, 'tag')
+      const tagSet = hasTag ? ', tag = ?' : ''
+      const tagArg = hasTag ? [parseTag(d?.tag)] : []
       if (id === null) {
         // Restores and older installs may hold the same plan under a different UUID.
         // Adopt that plan instead of creating a suffixed duplicate that stays empty.
-        const sameName = await db.first<{ id: number }>(
-          'SELECT id FROM learning_plan WHERE name = ? COLLATE NOCASE',
+        const sameName = await db.first<{ id: number; external_id: string }>(
+          'SELECT id, external_id FROM learning_plan WHERE name = ? COLLATE NOCASE',
           [serverName],
         )
-        if (sameName) {
+        if (sameName && !batchPlanKeys.has(sameName.external_id)) {
           await db.run(
-            'UPDATE learning_plan SET external_id = ?, description = ?, status = ?, target_date = ?, updated_at = ?, version = version + 1 WHERE id = ?',
-            [c.key, str(d, 'description'), status, str(d, 'targetDate'), str(d, 'updatedAt') ?? now, sameName.id],
+            `UPDATE learning_plan SET external_id = ?, description = ?, status = ?, target_date = ?, updated_at = ?, version = version + 1${tagSet} WHERE id = ?`,
+            [c.key, str(d, 'description'), status, str(d, 'targetDate'), str(d, 'updatedAt') ?? now, ...tagArg, sameName.id],
           )
           return
         }
         await db.run(
-          `INSERT INTO learning_plan (external_id, name, description, status, target_date, version, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
-          [c.key, name, str(d, 'description'), status, str(d, 'targetDate'), str(d, 'createdAt') ?? now, str(d, 'updatedAt') ?? now])
+          `INSERT INTO learning_plan (external_id, name, description, status, target_date, tag, version, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+          [c.key, name, str(d, 'description'), status, str(d, 'targetDate'), parseTag(d?.tag), str(d, 'createdAt') ?? now, str(d, 'updatedAt') ?? now])
       } else {
         await db.run(
-          `UPDATE learning_plan SET name = ?, description = ?, status = ?, target_date = ?, updated_at = ?, version = version + 1 WHERE id = ?`,
-          [name, str(d, 'description'), status, str(d, 'targetDate'), str(d, 'updatedAt') ?? now, id])
+          `UPDATE learning_plan SET name = ?, description = ?, status = ?, target_date = ?, updated_at = ?, version = version + 1${tagSet} WHERE id = ?`,
+          [name, str(d, 'description'), status, str(d, 'targetDate'), str(d, 'updatedAt') ?? now, ...tagArg, id])
       }
       return
     }
@@ -253,7 +267,7 @@ async function applyOne(db: Db, c: Change, touched: Map<string, [number, number 
     case 'noteRead': {
       // a note read to the end on a day: rows are only added; a delete only comes with its item
       const [itemKey, day] = splitKey(c.key)
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`))) throw new Skip('INVALID')
+      if (!isRealDay(day)) throw new Skip('INVALID')
       if (c.deleted) {
         const id = await itemId(db, itemKey)
         if (id !== null) await db.run('DELETE FROM note_read WHERE item_id = ? AND read_on = ?', [id, day])
@@ -354,4 +368,11 @@ function requireDay(d: Snapshot | null, field: string): string {
   const v = str(d, field)
   if (v === null || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Skip('INVALID')
   return v
+}
+
+/** yyyy-MM-dd that exists on the calendar (Date.parse accepts 2026-02-31 and rolls it over). */
+export function isRealDay(day: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
+  const d = new Date(`${day}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === day
 }

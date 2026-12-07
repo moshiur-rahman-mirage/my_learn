@@ -22,7 +22,8 @@ import {
 } from 'lucide-vue-next'
 import { itemsApi, phoneSyncApi, plansApi, tagsApi } from '../api'
 import { ApiError, errorMessage } from '../api/client'
-import type { ItemType, Plan, Priority, TreeNode } from '../types/api'
+import type { ItemType, Plan, PlanTag, Priority, TreeNode } from '../types/api'
+import { PLAN_TAGS } from '../types/api'
 import {
   allIds,
   filterTree,
@@ -355,11 +356,11 @@ async function onDrop(target: TreeNode, zone: DropZone) {
 
 const planDialog = ref(false)
 
-async function savePlan(name: string, description: string | null, targetDate: string | null) {
+async function savePlan(name: string, description: string | null, targetDate: string | null, tag: PlanTag | null) {
   if (!plan.value) return
   busy.value = true
   try {
-    plan.value = await plansApi.update({ ...plan.value, name, description, targetDate })
+    plan.value = await plansApi.update({ ...plan.value, name, description, targetDate, tag })
     planDialog.value = false
     toast.success('Plan saved')
     void planList.refresh()
@@ -517,6 +518,7 @@ provide(TREE_CONTEXT, {
           </template>
           <template v-else>No checkable topics yet.</template>
           <template v-if="totalMinutes"> · {{ minutesLabel(totalMinutes) }} spent</template>
+          <template v-if="plan.tag"> · {{ PLAN_TAGS.find((t) => t.value === plan?.tag)?.label }}</template>
         </p>
         <PaceBadge v-if="plan.pace" class="mt-2" :pace="plan.pace" detailed />
         <button v-else class="muted mt-1 text-xs underline" @click="planDialog = true">Set a target date</button>

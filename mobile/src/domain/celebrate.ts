@@ -27,9 +27,12 @@ export interface Celebration {
 export const MAX_CELEBRATIONS = 3
 
 export function snapshotOf(level: Level, badges: Badge[], goalReached: boolean, day: string, previous: CelebrationSnapshot | null): CelebrationSnapshot {
+  // what was ever announced stays announced: unticking and ticking again (or a level lost and
+  // regained) must not celebrate the same milestone twice
+  const earned = badges.filter((b) => b.earned).map((b) => b.id)
   return {
-    level: level.level,
-    badges: badges.filter((b) => b.earned).map((b) => b.id),
+    level: Math.max(level.level, previous?.level ?? 0),
+    badges: [...new Set([...(previous?.badges ?? []), ...earned])],
     known: badges.map((b) => b.id),
     goalDay: goalReached ? day : previous?.goalDay ?? null,
   }

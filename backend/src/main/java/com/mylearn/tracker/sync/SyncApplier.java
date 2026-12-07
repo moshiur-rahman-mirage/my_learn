@@ -6,6 +6,7 @@ import com.mylearn.tracker.common.persistence.Timestamps;
 import com.mylearn.tracker.flashcard.FlashcardService;
 import com.mylearn.tracker.note.NoteFormat;
 import com.mylearn.tracker.note.NoteLinks;
+import com.mylearn.tracker.plan.PlanTag;
 import com.mylearn.tracker.search.SearchIndexer;
 import com.mylearn.tracker.sync.SyncDtos.Change;
 import com.mylearn.tracker.sync.SyncDtos.Conflict;
@@ -196,12 +197,18 @@ class SyncApplier {
                             VALUES (?, ?, ?, ?, ?, 0, ?, ?)""",
                     c.key(), name, str(d, "description"), status, targetDate, orDefault(str(d, "createdAt"), now),
                     orDefault(str(d, "updatedAt"), now));
+            if (d.containsKey("tag")) {
+                jdbc.update("UPDATE learning_plan SET tag = ? WHERE external_id = ?", PlanTag.lenient(str(d, "tag")), c.key());
+            }
         } else {
             jdbc.update("""
                             UPDATE learning_plan SET name = ?, description = ?, status = ?, target_date = ?, updated_at = ?,
                                    version = version + 1
                             WHERE id = ?""",
                     name, str(d, "description"), status, targetDate, orDefault(str(d, "updatedAt"), now), id);
+            if (d.containsKey("tag")) { // absent field (older peer) never erases an existing tag
+                jdbc.update("UPDATE learning_plan SET tag = ? WHERE id = ?", PlanTag.lenient(str(d, "tag")), id);
+            }
         }
     }
 

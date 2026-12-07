@@ -12,7 +12,11 @@ const TRAILING = /[.,;:!?)\]}>'"”’]+$/
 /** Collapses whitespace and cuts to the title limit. */
 export function cleanTitle(raw: string | null | undefined, max = MAX_TITLE_CHARS): string {
   const t = (raw ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\ufeff]/g, ' ').replace(/\s+/g, ' ').trim()
-  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t
+  if (t.length <= max) return t
+  let cut = t.slice(0, max - 1)
+  // never leave half of an emoji (a lone high surrogate) at the cut
+  if (/[\ud800-\udbff]$/.test(cut)) cut = cut.slice(0, -1)
+  return cut.trimEnd() + '…'
 }
 
 /**
@@ -63,7 +67,9 @@ export function canonicalUrl(raw: string): string {
   const query = params.length ? '?' + params.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&') : ''
   const path = u.pathname.replace(/\/+$/, '') || ''
   const port = u.port && u.port !== '80' && u.port !== '443' ? ':' + u.port : ''
-  return `${host}${port}${path}${query}`
+  // "#/page" and "#!/page" are routes in single-page sites (different articles), not in-page anchors
+  const route = /^#!?\//.test(u.hash) ? u.hash : ''
+  return `${host}${port}${path}${query}${route}`
 }
 
 /** "example.com" for display. */

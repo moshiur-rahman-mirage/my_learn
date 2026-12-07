@@ -34,7 +34,8 @@ export const useShortReadPicks = create<ShortReadPicks>((set, get) => ({
   featured: undefined,
   ensurePicks: async (db, kind = 'unread') => {
     const current = get()[slot(kind)]
-    if (current) return current
+    // an empty list ("all caught up") is asked again: new or synced notes may have arrived
+    if (current?.length) return current
     picking[kind] ??= pickShortReads(db, PICK_COUNT, [], kind).finally(() => {
       picking[kind] = null
     })

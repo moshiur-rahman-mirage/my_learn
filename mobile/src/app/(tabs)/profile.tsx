@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, type Href } from 'expo-router'
@@ -10,7 +11,7 @@ import { usePrefs } from '@/state/prefs'
 import { useQuery } from '@/state/useQuery'
 import { Card, ErrorText, Loading } from '@/ui/components'
 import { LevelBar, StatusBarShade } from '@/ui/dashboard'
-import { radius, space, useColors } from '@/ui/theme'
+import { radius, space, type, useColors } from '@/ui/theme'
 
 function BadgeTile({ badge }: { badge: Badge }) {
   const c = useColors()
@@ -36,10 +37,44 @@ function BadgeTile({ badge }: { badge: Badge }) {
   )
 }
 
-const TIERS: BadgeTier[] = ['platinum', 'gold', 'silver', 'bronze']
+const TIERS: BadgeTier[] = ['bronze', 'silver', 'gold', 'platinum']
 
-/** Badges grouped by how hard they are, hardest first, with how many of each you have. */
+/**
+ * Badges: what you have earned first, then the three closest to unlocking, then (on request) every
+ * badge grouped by tier. Leading with a wall of padlocks was discouraging.
+ */
 function BadgeShelf({ badges }: { badges: Badge[] }) {
+  const c = useColors()
+  const [all, setAll] = useState(false)
+  const earned = badges.filter((b) => b.earned)
+  const next = badges.filter((b) => !b.earned).sort((a, b) => b.progress - a.progress).slice(0, 3)
+  const grid = (list: Badge[]) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'flex-start' }}>
+      {list.map((b) => <BadgeTile key={b.id} badge={b} />)}
+    </View>
+  )
+  const heading = (text: string, detail?: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
+      <Text style={{ color: c.text, fontWeight: '800', fontSize: 14 }}>{text}</Text>
+      {detail ? <Text style={{ color: c.muted, fontSize: 13 }}>{detail}</Text> : null}
+    </View>
+  )
+  return (
+    <View style={{ gap: space.lg }}>
+      {earned.length ? <View style={{ gap: space.sm }}>{heading('Earned', `${earned.length} of ${badges.length}`)}{grid(earned)}</View> : null}
+      {next.length ? <View style={{ gap: space.sm }}>{heading('Next up', 'closest to unlocking')}{grid(next)}</View> : null}
+      <Pressable onPress={() => setAll((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: all }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border }}>
+        <Text style={{ color: c.text, fontWeight: '700' }}>{all ? 'Hide all badges' : `See all ${badges.length} badges`}</Text>
+        <Ionicons name={all ? 'chevron-up' : 'chevron-down'} size={16} color={c.muted} />
+      </Pressable>
+      {all ? <AllBadges badges={badges} /> : null}
+    </View>
+  )
+}
+
+/** Every badge grouped by tier. */
+function AllBadges({ badges }: { badges: Badge[] }) {
   const c = useColors()
   return (
     <View style={{ gap: space.lg }}>
@@ -93,7 +128,7 @@ export default function ProfileScreen() {
     { icon: 'create', value: s.totals.notes, label: 'notes' },
     { icon: 'book', value: s.totals.reads ?? 0, label: 'notes read' },
     { icon: 'flame', value: s.totals.bestStreak, label: 'best streak' },
-    { icon: 'albums', value: s.totals.cardStages, label: 'card stages' },
+    { icon: 'albums', value: s.totals.cardStages, label: 'card levels gained' },
     { icon: 'refresh-circle', value: s.totals.reviewStages, label: 'reviews passed' },
     { icon: 'ribbon', value: s.totals.plansFinished, label: 'plans finished' },
     { icon: 'trophy', value: earned, label: 'badges' },
@@ -102,7 +137,13 @@ export default function ProfileScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: space.lg, paddingTop: insets.top + space.md, gap: space.lg, paddingBottom: space.xl * 2 }}>
-        <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>Profile</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={{ ...type.display, color: c.text, flex: 1 }} accessibilityRole="header">Profile</Text>
+          <Pressable onPress={() => router.push('/settings')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Settings"
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="settings-outline" size={20} color={c.text} />
+          </Pressable>
+        </View>
 
         <Card style={{ gap: space.lg, alignItems: 'stretch' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
@@ -110,7 +151,6 @@ export default function ProfileScreen() {
               <Text style={{ color: c.primaryText, fontSize: 30, fontWeight: '900' }}>{s.level.level}</Text>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ color: c.muted, fontSize: 12, fontWeight: '700' }}>LEVEL {s.level.level}</Text>
               <Text style={{ color: c.text, fontSize: 22, fontWeight: '800' }}>{s.level.title}</Text>
               <Text style={{ color: c.muted }}>{s.xp.toLocaleString('en-US')} XP · {earned}/{s.badges.length} badges</Text>
             </View>
@@ -120,7 +160,7 @@ export default function ProfileScreen() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {numbers.map((n) => (
-            <View key={n.label} style={{ width: '31.5%', backgroundColor: c.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: space.md, gap: 4 }}
+            <View key={n.label} style={{ width: '48.5%', backgroundColor: c.card, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, padding: space.md, gap: 4 }}
               accessible accessibilityLabel={`${n.value} ${n.label}`}>
               <Ionicons name={n.icon} size={18} color={c.primary} />
               <Text style={{ color: c.text, fontSize: 20, fontWeight: '900' }}>{n.value.toLocaleString('en-US')}</Text>
@@ -129,19 +169,20 @@ export default function ProfileScreen() {
           ))}
         </View>
 
-        <View style={{ gap: space.sm }}>
-          <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Badges</Text>
-          <BadgeShelf badges={s.badges} />
-        </View>
-
         <Card style={{ paddingVertical: space.sm, gap: 0 }}>
           <Row icon="stats-chart-outline" label="Weekly review" detail="This week vs last" onPress={() => router.push('/weekly-review' as Href)} />
           <Row icon="settings-outline" label="Settings" detail="Theme, reading font" onPress={() => router.push('/settings')} />
           <Row icon={syncError ? 'alert-circle-outline' : 'sync'} label="Sync with computer" detail={cfg.token ? (syncError ? 'Last sync failed' : 'Paired') : 'Not paired'}
             onPress={() => router.push('/sync')} />
         </Card>
-        <Text style={{ color: c.faint, fontSize: 12, textAlign: 'center' }}>
-          XP: 20 per topic you complete, 15 per note, 10 per review passed, 5 per flashcard stage, 5 per note read to the end.
+
+        <View style={{ gap: space.sm }}>
+          <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Badges</Text>
+          <BadgeShelf badges={s.badges} />
+        </View>
+
+        <Text style={{ color: c.muted, fontSize: 12, textAlign: 'center' }}>
+          XP: 20 per topic you complete, 15 per note, 10 per review passed, 5 per flashcard level gained, 5 per note read to the end.
         </Text>
       </ScrollView>
       <StatusBarShade />

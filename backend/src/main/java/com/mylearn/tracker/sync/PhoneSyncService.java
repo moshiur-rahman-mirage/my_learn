@@ -151,14 +151,26 @@ public class PhoneSyncService {
         Set<String> items = itemKeysOf(f);
         List<Change> rows = new ArrayList<>(f.changes().stream()
                 .filter(c -> !c.deleted() && belongsTo(c, Set.of(f.planKey()), items)).toList());
-        if (rows.stream().noneMatch(c -> "plan".equals(c.entity()) && f.planKey().equals(c.key()))) {
+        boolean more = Boolean.TRUE.equals(f.more());
+        List<String> kept = f.keep() == null ? List.of() : f.keep();
+        boolean planPresent = rows.stream().anyMatch(c -> "plan".equals(c.entity()) && f.planKey().equals(c.key()))
+                || kept.contains("plan:" + f.planKey());
+        if (!more && !planPresent) {
             run.skipped.add(new SyncDtos.Skipped("plan", f.planKey(), "INVALID"));
             return; // a copy without its plan row would wipe the plan
         }
         Set<String> keep = new HashSet<>();
         rows.forEach(c -> keep.add(c.entity() + "\u0000" + c.key()));
+        for (String k : kept) {
+            int colon = k.indexOf(':');
+            if (colon > 0) {
+                keep.add(k.substring(0, colon) + "\u0000" + k.substring(colon + 1));
+            }
+        }
         String at = InstantText.format(now);
-        rows.addAll(sends.deletionsFor(f.planKey(), keep, at));
+        if (!more) {
+            rows.addAll(sends.deletionsFor(f.planKey(), keep, at));
+        }
         Run forced = new Run(run.since, 0, run.deviceId, run.deviceName);
         forced.force = true;
         applier.apply(rows.stream().map(c -> new Change(c.entity(), c.key(), at, c.deleted(), c.data())).toList(), forced);

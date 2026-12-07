@@ -28,6 +28,9 @@ html[data-theme="paper"] { --page: #ffffff; }
 html[data-theme="night"] { --page: #15181b; }
 html[data-mode="page"] body { background: var(--page); padding: 112px 22px 240px; max-width: 760px; margin: 0 auto; }
 html[data-mode="page"] h1 { font-size: 1.7em; }
+/* the reading preview in Settings: the page look, without the room the reader keeps for its bars */
+html[data-mode="preview"] body { background: var(--page); padding: 14px 18px; }
+html[data-mode="preview"] h1 { font-size: 1.5em; margin-top: 0; }
 html[data-font="serif"] body { font-family: "Noto Serif", Georgia, "Times New Roman", serif; }
 html[data-font="mono"] body { font-family: ui-monospace, "Roboto Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
 html[data-font="serif"] h1, html[data-font="serif"] h2, html[data-font="serif"] h3 { letter-spacing: -0.01em; }
@@ -76,7 +79,16 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-si
 :not(pre) > code { background: var(--code-bg); border-radius: 4px; padding: 0.1em 0.35em; }
 /* code blocks are always dark, like the desktop, so one highlight palette */
 pre { background: #0d1117; color: #e6edf3; border-radius: 8px; padding: 0.8em 1em; overflow-x: auto; }
-pre code.hljs { display: block; overflow-x: auto; background: none; padding: 0; }
+/* scroll cue: a soft glow at an edge where more code hides (covers slide away at the ends) */
+pre {
+  background:
+    linear-gradient(to right, #0d1117 30%, rgba(13,17,23,0)) left center / 28px 100% no-repeat local,
+    linear-gradient(to left, #0d1117 30%, rgba(13,17,23,0)) right center / 28px 100% no-repeat local,
+    linear-gradient(to right, rgba(230,237,243,0.22), rgba(230,237,243,0)) left center / 14px 100% no-repeat scroll,
+    linear-gradient(to left, rgba(230,237,243,0.22), rgba(230,237,243,0)) right center / 14px 100% no-repeat scroll,
+    #0d1117;
+}
+pre code.hljs { display: block; overflow-x: visible; background: none; padding: 0; } /* the <pre> scrolls, so its edge cue moves with it */
 .math-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
 .mermaid-diagram { margin: 1em 0; overflow-x: auto; text-align: center; }
 .mermaid-diagram svg { display: inline-block; max-width: 100%; height: auto; }

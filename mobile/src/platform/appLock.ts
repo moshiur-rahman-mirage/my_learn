@@ -40,7 +40,11 @@ const DEFAULTS: AppLockConfig = { enabled: false, delay: 'immediate', biometric:
 
 export async function loadAppLock(): Promise<AppLockConfig> {
   try {
-    const raw = await SecureStore.getItemAsync(KEY)
+    // the keystore can be briefly unavailable (just after boot): one retry before giving up
+    const raw = await SecureStore.getItemAsync(KEY).catch(async () => {
+      await new Promise((r) => setTimeout(r, 300))
+      return SecureStore.getItemAsync(KEY)
+    })
     if (!raw) return DEFAULTS
     const c = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<AppLockConfig>) }
     // a lock without a PIN could never be opened: treat it as off

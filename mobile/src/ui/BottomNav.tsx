@@ -11,6 +11,8 @@ type IconName = keyof typeof Ionicons.glyphMap
 
 interface Tab {
   path: string
+  /** other screens that belong to this tab (Library holds Books and Saved articles) */
+  also?: string[]
   label: string
   on: IconName
   off: IconName
@@ -19,15 +21,18 @@ interface Tab {
 const TABS: Tab[] = [
   { path: '/', label: 'Home', on: 'home', off: 'home-outline' },
   { path: '/plans', label: 'Plans', on: 'library', off: 'library-outline' },
-  { path: '/books', label: 'Books', on: 'bookmarks', off: 'bookmarks-outline' },
-  { path: '/saved', label: 'Saved', on: 'newspaper', off: 'newspaper-outline' },
-  { path: '/short-read', label: 'Short Read', on: 'book', off: 'book-outline' },
-  { path: '/cards', label: 'Cards', on: 'albums', off: 'albums-outline' },
+  { path: '/books', also: ['/saved'], label: 'Library', on: 'bookmarks', off: 'bookmarks-outline' },
+  { path: '/cards', label: 'Flashcards', on: 'albums', off: 'albums-outline' },
   { path: '/profile', label: 'Profile', on: 'person-circle', off: 'person-circle-outline' },
 ]
 
+let lastLibrary = '/books'
+
 /** Screens that get the whole display: reading mode. */
-const hiddenOn = (pathname: string) => pathname.startsWith('/read/') || pathname.startsWith('/book/')
+const hiddenOn = (pathname: string) => pathname.startsWith('/read/') || pathname.startsWith('/book/') || SECONDARY.includes(pathname)
+
+/** Settings-like screens: the bar would claim you are on some tab, so it steps aside (back returns). */
+const SECONDARY = ['/settings', '/plan-form', '/item-form', '/import', '/pair', '/sync', '/weekly-review', '/knowledge-map']
 
 /**
  * The app's bottom navigation. It lives in the root layout, below every screen, so it stays put
@@ -38,8 +43,12 @@ export function BottomNav() {
   const pathname = usePathname()
   const keyboard = useKeyboardVisible()
   // the tab you came from stays highlighted on deeper screens (a plan opened from Plans)
-  const current = TABS.find((t) => t.path === pathname)?.path
+  const current = TABS.find((t) => t.path === pathname || t.also?.includes(pathname))?.path
   const [lastTab, setLastTab] = useState('/')
+  // Library reopens on the side you left it (Books or Articles)
+  useEffect(() => {
+    if (pathname === '/books' || pathname === '/saved') lastLibrary = pathname
+  }, [pathname])
   if (current && current !== lastTab) setLastTab(current)
   if (hiddenOn(pathname) || keyboard) return null
   return <Bar active={current ?? lastTab} onTabRoot={current !== undefined} />
@@ -55,7 +64,7 @@ const Bar = memo(function Bar({ active, onTabRoot }: { active: string; onTabRoot
     if (onTabRoot && tab.path === active) return
     haptic.tap()
     if (router.canDismiss()) router.dismissAll()
-    router.navigate(tab.path as Href)
+    router.navigate((tab.path === '/books' ? lastLibrary : tab.path) as Href)
   }
 
   const nav = d.nav
@@ -83,7 +92,7 @@ const Bar = memo(function Bar({ active, onTabRoot }: { active: string; onTabRoot
             {icon}
             {dot}
           </View>
-          <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: focused ? '800' : '600', color: focused ? c.text : c.faint }}>{tab.label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontSize: 12, fontWeight: focused ? '800' : '600', color: focused ? c.text : c.muted }}>{tab.label}</Text>
           <View style={{ width: 18, height: 2, backgroundColor: focused ? c.primary : 'transparent' }} />
         </>
       )
@@ -94,7 +103,7 @@ const Bar = memo(function Bar({ active, onTabRoot }: { active: string; onTabRoot
             {icon}
             {dot}
           </View>
-          <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: focused ? '800' : '600', color: focused ? c.primary : c.faint }}>{tab.label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{ fontSize: 12, fontWeight: focused ? '800' : '600', color: focused ? c.primary : c.muted }}>{tab.label}</Text>
         </>
       )
     }
@@ -105,7 +114,7 @@ const Bar = memo(function Bar({ active, onTabRoot }: { active: string; onTabRoot
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
         accessibilityLabel={badge ? `${tab.label}, last sync failed` : tab.label}
-        style={{ flex: 1, alignItems: 'center', gap: nav === 'pill' ? 0 : 3, paddingVertical: nav === 'pill' ? 0 : 2 }}
+        style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: nav === 'pill' ? 0 : 3, paddingVertical: nav === 'pill' ? 0 : 2, opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] })}
       >
         {body}
       </Pressable>

@@ -82,7 +82,7 @@ export function YearHeatmap({ days, year, onChangeYear }: { days: DayActivity[];
 
       <View style={{ flexDirection: 'row' }}>
         {months.map((month, index) => (
-          <Text key={`${year}-${index}`} numberOfLines={1} style={{ flex: 1, color: c.faint, fontSize: 8, textAlign: 'center' }}>{month}</Text>
+          <Text key={`${year}-${index}`} numberOfLines={1} style={{ flex: 1, color: c.muted, fontSize: 9, textAlign: 'center' }}>{month}</Text>
         ))}
       </View>
 
@@ -121,7 +121,7 @@ export function YearHeatmap({ days, year, onChangeYear }: { days: DayActivity[];
         accessibilityLabel="Activity scale from less activity to more activity"
         style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}
       >
-        <Text style={{ color: c.faint, fontSize: 9 }}>Less</Text>
+        <Text style={{ color: c.muted, fontSize: 10 }}>Less</Text>
         {[0, ...intensityOpacity].map((opacity, index) => (
           <View
             key={index}
@@ -134,7 +134,7 @@ export function YearHeatmap({ days, year, onChangeYear }: { days: DayActivity[];
             }}
           />
         ))}
-        <Text style={{ color: c.faint, fontSize: 9 }}>More</Text>
+        <Text style={{ color: c.muted, fontSize: 10 }}>More</Text>
       </View>
     </View>
   )
@@ -160,7 +160,7 @@ export function BarChart({ data, height = 120 }: { data: DayActivity[]; height?:
       </View>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         {data.map((d) => (
-          <Text key={d.day} style={{ flex: 1, textAlign: 'center', color: c.faint, fontSize: 11 }}>{WEEKDAY(d.day)}</Text>
+          <Text key={d.day} style={{ flex: 1, textAlign: 'center', color: c.muted, fontSize: 11 }}>{WEEKDAY(d.day)}</Text>
         ))}
       </View>
     </View>

@@ -1,3 +1,4 @@
+import { insertPlan } from './fixtures'
 import { describe, expect, it } from 'vitest'
 import { processQueue, loadQueue, queueLink } from '@/data/articleQueue'
 import { createFolder, deleteFolder, deleteSavedArticle, ensureSavedPlan, findSavedArticle, lastFolder, listArticles, listFolders, moveArticle, rememberFolder, renameFolder, saveArticle, SAVED_PLAN_NAME } from '@/data/savedArticles'
@@ -31,7 +32,9 @@ describe('saving articles into the Saved articles plan', () => {
 
   it('reuses the plan, and finds an existing plan of that name', async () => {
     const db = await migratedDb()
-    const preset = await createPlan(db, { name: 'saved ARTICLES' })
+    // users can't create it (the name is reserved), but it can arrive from the computer
+    await expect(createPlan(db, { name: 'saved ARTICLES' })).rejects.toThrow(/Saved articles/)
+    const preset = await insertPlan(db, 'saved ARTICLES')
     expect(await ensureSavedPlan(db)).toBe(preset)
     await saveArticle(db, input())
     await saveArticle(db, input({ title: 'Other', url: 'https://example.com/other' }))

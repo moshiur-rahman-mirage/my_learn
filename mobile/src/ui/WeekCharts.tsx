@@ -175,7 +175,7 @@ export function MixDonut({ counts }: { counts: WeekCounts }) {
             <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: p.color }} />
             <Text style={{ color: c.text, fontSize: 13, flex: 1 }}>{p.label}</Text>
             <Text style={{ color: c.text, fontSize: 13, fontWeight: '700' }}>{p.value}</Text>
-            <Text style={{ color: c.faint, fontSize: 11, width: 34, textAlign: 'right' }}>{total ? `${Math.round((p.value / total) * 100)}%` : ''}</Text>
+            <Text style={{ color: c.muted, fontSize: 11, width: 34, textAlign: 'right' }}>{total ? `${Math.round((p.value / total) * 100)}%` : ''}</Text>
           </View>
         ))}
       </View>

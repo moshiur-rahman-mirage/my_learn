@@ -17,6 +17,14 @@ export function remaining(p: Progress): number {
   return p.total - p.completed
 }
 
+/** Whole percent for lists and summaries ("67%"); a tenth of a percent means nothing at a glance. */
+export function percentShort(p: Progress): string {
+  if (p.percent === null) return 'N/A'
+  // never round a started plan down to 0% or an unfinished one up to 100%
+  const r = p.percent > 0 && p.percent < 1 ? 1 : p.percent > 99 && p.percent < 100 ? 99 : Math.round(p.percent)
+  return `${r}%`
+}
+
 /** "66.7%", or "N/A" for a subtree without checkable topics (frontend lib/format percentLabel). */
 export function percentLabel(p: Progress): string {
   return p.percent === null ? 'N/A' : `${p.percent}%`

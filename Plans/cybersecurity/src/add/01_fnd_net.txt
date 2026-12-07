@@ -1,0 +1,265 @@
+@+ FND-01
+deep: Think of the triad as three questions you ask of every feature: who could read this (C), who could change this or make us believe a false thing (I), and what happens if it stops (A). Real controls usually trade these off: encryption raises confidentiality but loses data availability if keys are lost; aggressive rate limiting protects availability but can lock out real users. Two further ideas matter for engineers: authenticity (is the data really from who it claims) and accountability (can you trace an action to an identity), which is why audit logs appear in every standard. Saltzer and Schroeder's principles translate directly to code: "complete mediation" means every endpoint checks authorisation, not just the login page; "fail-safe defaults" means a missing rule denies access.
+jcode: A Spring example of fail-safe defaults versus fail-open:
+```
+// fail-open: new endpoints are public unless someone remembers to protect them
+http.authorizeHttpRequests(a -> a.requestMatchers("/admin/**").authenticated().anyRequest().permitAll());
+// fail-safe: new endpoints are protected unless explicitly opened
+http.authorizeHttpRequests(a -> a.requestMatchers("/health","/public/**").permitAll().anyRequest().authenticated());
+```
+steps: 1) Pick a small app you know (for example an expense tracker). 2) Write a table of five assets and rate each C, I and A as high, medium or low. 3) For each asset write one threat that breaks each property you rated high. 4) Map each threat to one preventive and one detective control. 5) Review your Spring Security or equivalent config for fail-open rules. Expected outcome: a one-page asset and control table and at least one concrete rule you would change.
+scen: Your reporting service returns salary data to any authenticated employee. Which CIA property is broken and which principle was missed? || Confidentiality; least privilege and complete mediation (no per-record authorisation check).
+scen: A batch job overwrites a table with data from a partner file that was truncated in transit. Which property failed and what control helps? || Integrity; validate and checksum or sign files and use transactional loads with validation.
+scen: Marketing wants an unauthenticated API for a campaign for one week. How do you apply defence in depth? || Limit it to the campaign resource, add rate limits and monitoring, run it with a read-only role and expiry, and remove it on schedule.
+scen: A system encrypts backups, but the only copy of the key is on the same server. Assess this. || Availability and confidentiality risk: server loss destroys both; a compromise exposes both. Store keys in a KMS or separate vault with backup.
+scen: A developer says "no one knows this URL, so it is secure". Which principle does this violate? || It relies on secrecy of design instead of access control (security through obscurity); enforce authentication and authorisation.
+
+@+ FND-02
+deep: Risk language you will hear daily: inherent risk (before controls) versus residual risk (after), risk appetite (what leadership accepts), and risk owner. Attack surface has three useful parts: network surface (open ports, endpoints), software surface (code reachable from untrusted input) and human surface (people who can be tricked). Reducing the surface (delete unused endpoints, close ports, remove features) is the cheapest control because code that does not exist has no bugs. Severity scores such as CVSS describe the flaw in isolation; to rank for your organisation add exposure (internet-facing?), exploit availability (KEV, EPSS) and asset criticality.
+jcode: A small risk-ranking script you can reuse:
+```
+findings = [
+  {"id":"CVE-A","cvss":9.8,"internet":True,"in_kev":True,"crit":3},
+  {"id":"CVE-B","cvss":9.8,"internet":False,"in_kev":False,"crit":1},
+]
+def score(f): return f["cvss"] * (2 if f["internet"] else 1) * (2 if f["in_kev"] else 1) * f["crit"]
+for f in sorted(findings, key=score, reverse=True): print(f["id"], score(f))
+```
+This is a teaching heuristic, not a standard; replace it with your organisation's policy.
+steps: 1) List the internet-facing components of a project you know (domains, ports, endpoints, third-party services). 2) Count and group them to form an attack surface inventory. 3) Download the CISA KEV JSON and check whether any of your dependencies' CVEs appear. 4) Use the script above to rank 5 invented findings. 5) Decide one item to remove entirely. Expected outcome: an inventory and a ranking that differs from raw CVSS order.
+scen: Two findings both have CVSS 9.8. One is on an internal test box, the other on the public API gateway and appears in KEV. Which first and why? || The gateway: exposure and confirmed exploitation raise real risk.
+scen: A team wants to keep a legacy admin endpoint "just in case". How do you argue for removal? || It enlarges the attack surface with no business value; if needed, restrict by network and authentication, otherwise delete.
+scen: Management accepts a risk of a medium issue without owner or date. What is wrong? || Acceptance needs a named owner, justification, expiry and review; otherwise it becomes unmanaged risk.
+scen: You find an unused S3 bucket with old exports. Which risk action fits? || Avoid: delete after confirming no dependency and backing up if retention is required.
+scen: A vendor says their product has "no known vulnerabilities". What do you ask? || Their disclosure process, patch SLAs, SBOM, pen test reports and support lifecycle; absence of known flaws is not evidence of safety.
+
+@+ FND-03
+deep: Look at one packet from the bottom up: Ethernet frame (destination MAC, source MAC, EtherType) carries an IP packet (version, TTL, protocol, source and destination IP), which carries a TCP segment (source and destination port, sequence and acknowledgement numbers, flags) which carries application bytes. Attacks map to fields that are trusted without proof: ARP trusts that a reply is true, IP trusts the source address, TCP sequence numbers were once guessable, UDP has no handshake so a spoofed source gets the reply. A firewall decides on these fields; a stateful firewall remembers handshakes so it can allow replies only. NAT and load balancers rewrite addresses, which matters when your Spring app reads `request.getRemoteAddr()` and gets the proxy's address instead of the client's.
+jcode: Reading the client IP safely behind a proxy in Spring Boot:
+```
+# application.properties
+server.forward-headers-strategy=native      # or framework, only when a trusted proxy sets the headers
+server.tomcat.remoteip.internal-proxies=10\.0\.0\.\d{1,3}
+```
+Never trust `X-Forwarded-For` from the open internet: it is a client-supplied header unless your proxy overwrites it.
+steps: 1) In Wireshark capture on your own interface while running `curl -v http://example.com` (HTTP, not HTTPS). 2) Apply the filter `tcp.port==80` and find the SYN, SYN-ACK, ACK. 3) Expand the Ethernet, IP and TCP layers of the HTTP GET packet and write down 3 fields from each. 4) Repeat with `https://` and note what you can and cannot read. 5) Run `arp -a` and `ip route` (or `route print`) and identify your gateway. Expected outcome: you can point to each header and explain which attack in the course abuses it.
+scen: Your rate limiter keys on `request.getRemoteAddr()` and everyone is treated as the same IP behind the load balancer. Cause and fix? || The app sees the proxy IP. Configure trusted forwarded headers so the real client IP is used, only from the known proxy.
+scen: Attackers send UDP packets with a victim's source IP to many DNS servers. Why does the victim get flooded? || UDP has no handshake and servers reply to the spoofed source, so responses go to the victim (reflection and amplification).
+scen: A SYN flood fills your server's half-open connection table. Which mitigation applies at the OS level? || SYN cookies (and upstream filtering or rate limiting).
+scen: Security asks you to open port 3389 to the internet for an admin. Your response? || Do not expose RDP; use VPN or a bastion with MFA and restrict source addresses.
+scen: An engineer says "we use HTTPS so nobody can see where users connect". True? || No; IP addresses, timing and often the server name (SNI, unless ECH) remain visible.
+
+@+ FND-04
+deep: Inside the TLS 1.3 handshake: the client sends supported groups and a key share; the server answers with its key share, certificate and a signature over the handshake transcript; both derive keys through an ephemeral Diffie-Hellman exchange plus HKDF, so past sessions stay secret even if the server's key later leaks (forward secrecy). The certificate chain proves that a CA vouched for the name; the browser checks the signature chain to a trusted root, the validity dates, and that the hostname matches a Subject Alternative Name. In HTTP, remember three cookie rules: `Secure` (only HTTPS), `HttpOnly` (not readable by script), `SameSite` (limits cross-site sending). For a Java developer: Spring Boot terminates TLS in embedded Tomcat or behind a proxy, and a truststore (`cacerts`) decides which CAs your Java client trusts when it calls other services.
+jcode: Enabling HTTPS and redirect in Spring Boot, plus HSTS:
+```
+server.port=8443
+server.ssl.enabled=true
+server.ssl.key-store=classpath:keystore.p12
+server.ssl.key-store-type=PKCS12
+server.ssl.enabled-protocols=TLSv1.3,TLSv1.2
+```
+```
+http.requiresChannel(c -> c.anyRequest().requiresSecure())
+    .headers(h -> h.httpStrictTransportSecurity(s -> s.includeSubDomains(true).maxAgeInSeconds(31536000)));
+```
+Do not disable certificate validation in Java clients with a trust-all `TrustManager`; fix the truststore instead.
+steps: 1) Run `openssl s_client -connect example.com:443 -servername example.com </dev/null` and read the chain, protocol and cipher. 2) In browser dev tools view a request's headers and find `Set-Cookie` flags. 3) Generate a self-signed PKCS12 keystore with `keytool`, enable HTTPS on a Spring Boot app, and observe the browser warning. 4) Add HSTS and check the header with `curl -I`. 5) Search a codebase of your own for `TrustAllCerts` or `setHostnameVerifier` patterns. Expected outcome: you can describe what the browser verifies and where trust is configured in Java.
+scen: A Java service calls an internal API and a developer disables certificate validation "because of a self-signed cert". What is the risk and fix? || It allows MITM. Add the internal CA or certificate to the truststore.
+scen: A site sets its session cookie without `Secure`. What attack becomes possible on public Wi-Fi? || The cookie can be sent over HTTP and sniffed or injected; set `Secure`, HSTS and redirect to HTTPS.
+scen: A certificate expires and a mobile client with pinning fails globally. How could this have been prevented? || Automated renewal and monitoring, pin to a key or CA with a backup pin, and staged rollout.
+scen: A load balancer terminates TLS and forwards plain HTTP to the app in the same VPC. Is that acceptable? || It can be if the network is trusted and segmented, but compliance or zero trust may require re-encryption (mTLS) to the service.
+scen: Users report a browser warning about a certificate name mismatch after DNS changes. What do you check? || SAN list on the certificate, which server answers the name, and whether DNS points to the right endpoint (or a hijack).
+
+@+ FND-05
+deep: Resolution detail: the stub resolver asks the recursive resolver, which asks a root server for the TLD servers, then the TLD servers for the domain's authoritative servers, then asks those; each answer is cached for its TTL. Security-relevant record types: `NS` (who is authoritative; the target of registrar hijacks), `MX` (mail routing), `TXT` (SPF, DKIM, DMARC, domain verification), `CNAME` (alias; dangling ones allow subdomain takeover), `CAA` (which CAs may issue). DNSSEC adds signatures so a validating resolver can detect forged answers; it does not hide queries. For engineers: Java caches DNS lookups (`networkaddress.cache.ttl`), which affects failover and also how long a poisoned or changed answer lingers in your app.
+jcode: Controlling the JVM DNS cache so records changes are respected:
+```
+// at startup or in java.security
+java.security.Security.setProperty("networkaddress.cache.ttl", "30");
+java.security.Security.setProperty("networkaddress.cache.negative.ttl", "5");
+```
+Finding dangling CNAMEs in your own zone export (shell):
+`dig +short CNAME app.example.com` then `curl -sI https://<target>` and look for provider "not found" pages.
+steps: 1) Run `dig +trace www.example.com` and note each referral. 2) Run `dig example.com MX TXT NS CAA` and interpret each record. 3) Check SPF and DMARC for a domain you own with `dig TXT _dmarc.yourdomain.com`. 4) List all CNAMEs in a zone you control and verify every target still exists. 5) Set a short TTL on a test record and watch it change on `dig` repeated runs. Expected outcome: you can read DNS output and spot a dangling record.
+scen: A marketing subdomain CNAME points to a deleted cloud app. What can happen and how do you fix it? || Subdomain takeover: an attacker claims the name at the provider. Remove the record or reclaim the resource and add inventory checks.
+scen: Your domain's NS records changed overnight and no one on the team made the change. What do you do first? || Treat as registrar or account compromise: lock the account, reset credentials and MFA, restore records, and check certificates issued.
+scen: A service fails over to a new IP but some Java clients keep using the old one for an hour. Cause? || JVM or library DNS caching beyond the TTL; configure cache TTL and connection pooling refresh.
+scen: Security wants DNS logging. Which signals do you alert on? || High NXDOMAIN rates, DGA-like names, rare TXT or very long names (tunnelling), and queries for known malicious domains.
+scen: Why add a CAA record? || To limit which CAs can issue certificates for your domain and reduce mis-issuance risk.
+
+@+ FND-06
+deep: Process isolation depends on virtual memory (each process sees its own address space) and the kernel enforcing permissions on system calls. A user ID (UID) is the unit of identity on Linux; the permission bits `rwx` for owner, group and others plus optional ACLs decide file access, and root bypasses these checks. Capabilities split root's powers into pieces (for example `CAP_NET_BIND_SERVICE`), which is how containers drop most of root. On Windows, an access token carries user and group SIDs and privileges, and services run under accounts such as `LocalSystem`. For a Java engineer: run the JVM as a dedicated non-root user, with a read-only application directory and a separate writable data directory.
+jcode: A systemd unit that confines a Spring Boot service:
+```
+[Service]
+User=app
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/myapp
+CapabilityBoundingSet=
+ExecStart=/usr/bin/java -jar /opt/myapp/app.jar
+```
+Check with `systemd-analyze security myapp.service`.
+steps: 1) In a Linux VM create users `alice` and `bob`. 2) As alice create a file with mode 600 and verify bob cannot read it. 3) Add a group, set mode 640 and grant access via the group. 4) Find setuid files with `find / -perm -4000 -type f 2>/dev/null` and identify why each exists. 5) Run a trivial service as a dedicated user with the systemd hardening options above and view the score. Expected outcome: you can reason about who can read a file and why services need dedicated accounts.
+scen: A Spring Boot app runs as root "so it can bind port 80". What do you recommend? || Run as non-root and bind a high port behind a proxy or use `CAP_NET_BIND_SERVICE` only.
+scen: An upload feature lets the JVM write into the application directory. How can that become code execution? || Uploaded files overwrite scripts or classes served by the app. Use a separate data directory, noexec mount and no write access to code.
+scen: A cron job runs a script from a directory writable by all users as root. Risk? || Any user can replace the script and gain root. Fix ownership and permissions.
+scen: A developer asks for `sudo` without password for a build user. How do you evaluate? || Grant only specific commands, review for shell escapes, and prefer rootless build tooling.
+scen: Why does memory isolation matter when two customers share a server? || A bug that breaks isolation exposes one tenant's data to another; use separate processes, containers or VMs with least privilege.
+
+@+ FND-07
+deep: Authentication verifies a claim of identity; the strength depends on the factor, the secret storage and the channel. Authorisation has two layers: coarse (can this role call this endpoint) and fine (can this user access this record). Many breaches fail the second layer (see API-02). A session is just a server-side record or signed token linking later requests to the authenticated user. In Spring Security the pieces are: `AuthenticationManager` (verifies credentials, often via a `UserDetailsService` and `PasswordEncoder`), `SecurityContext` (holds the `Authentication` for the request) and authorisation decisions via `GrantedAuthority` and expressions. Passwords should be hashed with a slow, salted function; MFA should preferably be phishing-resistant (FIDO2/WebAuthn).
+jcode: A minimal Spring Security user store with proper hashing and a role check:
+```
+@Bean UserDetailsService users(PasswordEncoder pe) {
+  return new InMemoryUserDetailsManager(
+    User.withUsername("alice").password(pe.encode("s3cret-example")).roles("USER").build());
+}
+@Bean PasswordEncoder pe() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
+@GetMapping("/orders/{id}")
+@PreAuthorize("@orders.isOwner(#id, authentication.name)")
+Order get(@PathVariable long id) { return service.find(id); }
+```
+Note the two layers: authentication (valid login) and an object-level authorisation check.
+steps: 1) Run the sample in a local Spring Boot project. 2) Call `/orders/1` without login and see 401 or a redirect. 3) Log in as alice and request an order owned by another user; confirm 403. 4) Print the stored password hash and identify algorithm, cost and salt from the `{bcrypt}` prefix. 5) Decode the JWT or session cookie your app issues and describe where its trust comes from. Expected outcome: you can separate the authentication and authorisation steps and show each in code.
+scen: Users can view `/invoice/123` after login, and changing 123 to 124 shows someone else's invoice. Which layer failed? || Authorisation (object level); add an ownership check.
+scen: A mobile app stores a long-lived token in shared preferences. What concerns do you have? || Token theft from the device; use secure storage, short lifetimes with refresh rotation, and device binding.
+scen: Your company enables SMS MFA everywhere. What is the weakness and what is better? || SIM swap and phishing; use FIDO2 or app-based number matching.
+scen: A login page responds "wrong password" for valid users and "user not found" otherwise. Problem? || User enumeration; return one generic message and equalise timing.
+scen: A developer proposes storing passwords encrypted with AES so support can "recover" them. Response? || Passwords must be hashed (Argon2id or bcrypt), not reversible; offer reset instead.
+
+@+ FND-08
+deep: Choosing primitives: use a hash for fingerprints, an HMAC when two parties share a secret and need authenticity, authenticated encryption (AES-GCM, ChaCha20-Poly1305) when you need confidentiality and integrity, digital signatures when many verifiers need to check one signer, and a key-exchange (ECDH) to establish shared keys. The most common bug is not the algorithm but key and nonce handling: GCM with a repeated nonce under one key leaks the authentication key and plaintext relationships. In Java use `javax.crypto` through well-reviewed libraries such as Google Tink, which gives safe high-level APIs and hides nonces and modes. Store keys in a KMS or HSM, and use envelope encryption (a data key encrypted by a master key).
+jcode: AES-GCM with a fresh random 96-bit nonce in Java:
+```
+SecretKey key = /* from KMS or keystore, never hard-coded */;
+byte[] iv = new byte[12]; new SecureRandom().nextBytes(iv);
+Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+c.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));
+c.updateAAD(context);                       // bind ciphertext to its context (e.g. record id)
+byte[] ct = c.doFinal(plaintext);           // store iv || ct
+```
+Better still: use Tink's `Aead` primitive so that you cannot misuse the nonce.
+steps: 1) Hash a file with `sha256sum`, flip one bit and re-hash. 2) Create an HMAC with `openssl dgst -sha256 -hmac key file` and verify that a different key gives a different tag. 3) Encrypt a string using the Java code above, then change one byte of the ciphertext and confirm decryption throws `AEADBadTagException`. 4) Try the same with ECB mode on an image (use a scratch script) and observe pattern leakage, to see why modes matter. 5) Read the Tink "Aead" documentation and port step 3. Expected outcome: you can state which primitive solves which problem and you have seen integrity failure.
+scen: A team encrypts customer IDs in URLs with AES-CBC and no MAC. What can an attacker do? || Modify ciphertext to alter plaintext or use padding oracles. Use authenticated encryption or avoid exposing encrypted IDs.
+scen: An app derives encryption keys from the user's password with a single SHA-256. Better design? || Use a KDF designed for passwords (Argon2id, scrypt, PBKDF2 with high iterations) and a unique salt.
+scen: Your service signs JWTs with HS256 using a secret shared by five services. What is the risk? || Any service holding the key can forge tokens. Use asymmetric signing (RS256/EdDSA) so only the issuer signs.
+scen: A developer reuses the same GCM nonce for all records to "keep it simple". Impact? || It breaks confidentiality and integrity guarantees; use unique nonces or a misuse-resistant mode.
+scen: Where should the production database encryption key live, and how is it rotated? || In a KMS/HSM with access policies and audit; rotate the master key and re-wrap data keys without re-encrypting all data (envelope encryption).
+
+@+ FND-09
+deep: How the identifiers fit together: a CVE entry names one flaw in one product (CVE-2021-44228). Its weakness type is a CWE (for example CWE-502 deserialization, CWE-89 SQL injection); CWE lets you see the class of bug and the standard fixes. CVSS adds a score from metrics such as attack vector (network or local), privileges required and impact. EPSS estimates the probability of exploitation in the next 30 days, KEV lists those already exploited. ATT&CK is different: it describes attacker behaviour after and around the flaw (tactics such as Initial Access, techniques such as T1190 Exploit Public-Facing Application). Use them together: CVE and KEV tell you what to patch, CWE tells developers what to stop writing, ATT&CK tells defenders what to detect.
+jcode: Fetch CVE data in Java 17 with the built-in HTTP client (for a script in your own tooling):
+```
+var req = HttpRequest.newBuilder(URI.create("https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2021-44228")).build();
+var body = HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString()).body();
+System.out.println(body.length() + " bytes");   // parse with Jackson; respect NVD rate limits
+```
+In Maven, scan dependencies with `mvn org.owasp:dependency-check-maven:check`.
+steps: 1) Look up CVE-2021-44228 on NVD and list its CWE, CVSS vector and affected versions. 2) Find the matching ATT&CK technique for exploiting a public-facing app. 3) Check whether it appears in CISA KEV. 4) Run Dependency-Check on a sample Spring Boot project and open the HTML report. 5) Create an isolated lab (VM, host-only network) and write a one-paragraph scope statement for what you may test. Expected outcome: you can move between CVE, CWE, CVSS and ATT&CK for one real vulnerability.
+scen: A scanner flags CVE-2023-XXXX with CVSS 9.8 in a library used only in unit tests. How do you triage? || Check whether it is on the runtime classpath or reachable; if test-only and not shipped, lower priority but update when convenient.
+scen: A colleague wants to test a SaaS provider's staging site "just to learn". What do you say? || Not without written authorisation; use your own lab or an intentionally vulnerable app.
+scen: Which identifier helps developers learn the bug class behind a flaw? || The CWE ID (and its mitigations).
+scen: An incident report lists "T1190" and "T1078". What is it telling you? || Initial access via exploiting a public-facing application and use of valid accounts; map detections for those techniques.
+scen: Two vulnerabilities have equal CVSS but one has high EPSS and is in KEV. Which do you fix first? || The one with exploitation evidence.
+
+@+ NET-01
+deep: How the cache works: a host sends an ARP request ("who has 10.0.0.1?") as a broadcast and stores the reply in its ARP cache, usually without checking whether it had asked. Gratuitous replies overwrite entries. Switches forward frames by MAC address using a CAM table, so ordinary sniffing on a switched network does not see others' traffic, but poisoning moves the traffic through the attacker's NIC. Defence on the switch: DHCP snooping builds a binding table of IP, MAC and port from legitimate DHCP exchanges; Dynamic ARP Inspection (DAI) drops ARP packets that do not match it. IPv6 has the analogous Neighbor Discovery attacks, mitigated with RA Guard. Cloud networks (VPCs) do not use broadcast ARP the same way, which is one reason this attack is mostly an on-premises, Wi-Fi and lab topic.
+jcode: Detecting a changed gateway MAC on a Linux host (defensive script for your own network):
+```
+#!/bin/sh
+GW=$(ip route | awk '/default/ {print $3}')
+NOW=$(ip neigh show "$GW" | awk '{print $5}')
+KNOWN=$(cat /var/lib/gw.mac 2>/dev/null)
+[ -z "$KNOWN" ] && echo "$NOW" > /var/lib/gw.mac
+[ "$NOW" != "$(cat /var/lib/gw.mac)" ] && logger -p auth.alert "Gateway MAC changed: $NOW"
+```
+On a managed switch: `ip dhcp snooping`, `ip dhcp snooping vlan 10`, `ip arp inspection vlan 10`.
+steps: 1) Build a closed lab of three VMs (client, gateway, observer) on a host-only network. 2) On the client run `arp -a` and note the gateway MAC. 3) Capture ARP traffic in Wireshark on the observer and identify requests and replies. 4) Install `arpwatch` on the observer and let it learn the legitimate mappings. 5) Manually change the MAC of a test VM you own to a duplicate of another VM's IP in the lab and confirm arpwatch reports a changed pairing. Expected outcome: you can see the ARP table, recognise abnormal ARP traffic and name the switch controls that block it.
+scen: Users on guest Wi-Fi report certificate warnings on well-known sites. What attack do you suspect and what do you check first? || A MITM such as ARP spoofing or a rogue AP. Check ARP tables for duplicate MACs, and whether client isolation and DAI are on.
+scen: A data centre switch has no DHCP snooping. A compromised server begins sending gratuitous ARP replies. What is the potential effect? || Neighbouring servers can have traffic redirected through it; enable port security, DAI and segmentation.
+scen: A developer asks whether TLS makes ARP spoofing irrelevant for their internal API. Answer? || It protects content if certificates are validated, but attackers can still disrupt availability and observe metadata; validate certificates and use mTLS.
+scen: How would you detect ARP poisoning at scale without agents? || Switch logs for DAI drops, arpwatch or IDS rules on ARP anomalies, and flow monitoring for unexpected gateway traffic.
+scen: Why is this attack hard in a public cloud VPC? || The virtual network does not allow arbitrary ARP spoofing between instances; the hypervisor enforces the IP-MAC mapping.
+
+@+ NET-02
+deep: A MITM attacker needs two things: a position on the path and a way to avoid detection by cryptography. Position can come from ARP or DNS spoofing, a rogue Wi-Fi access point, a compromised router, a malicious proxy or BGP route hijacks. Against TLS they must present a certificate the client accepts: a CA-issued certificate for the wrong site (mis-issuance), a private CA that the victim installed (corporate proxy, malware), or a user clicking through a warning. Browsers add defences: HSTS (refuse HTTP), HSTS preload lists, Certificate Transparency (public logs so mis-issued certificates can be spotted), and CAA records. Client apps are weaker than browsers: a Java client with a trust-all `TrustManager`, or disabled hostname verification, is silently open to MITM.
+jcode: The classic insecure Java client pattern and the fix:
+```
+// INSECURE: accepts any certificate and any hostname
+SSLContext ctx = SSLContext.getInstance("TLS");
+ctx.init(null, new TrustManager[]{ new X509TrustManager() {
+  public void checkClientTrusted(X509Certificate[] c, String a) {}
+  public void checkServerTrusted(X509Certificate[] c, String a) {}
+  public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; } } }, null);
+// SECURE: use the default trust manager, or a truststore with your internal CA
+HttpClient client = HttpClient.newBuilder().sslContext(SSLContext.getDefault()).build();
+```
+To trust an internal CA: `keytool -importcert -alias corp-ca -file ca.pem -keystore truststore.p12` and set `-Djavax.net.ssl.trustStore=...`.
+steps: 1) Run mitmproxy on your own VM and set a test browser profile to use it. 2) Visit an HTTPS site and read the certificate warning. 3) Install the mitmproxy CA in the test profile only, reload, and see the proxy can read traffic; note that trust, not cryptography, was what changed. 4) Remove the CA. 5) Grep your own code for `TrustManager` and `HostnameVerifier` overrides and fix any. Expected outcome: you understand why validation settings and trust stores decide MITM resistance.
+scen: A mobile app works over public Wi-Fi even when a proxy presents a fake certificate. What is wrong? || The app disables or does not validate certificates; enforce validation and consider pinning.
+scen: Your company deploys a TLS-inspecting proxy. What security responsibilities does it create? || It becomes a high-value target; protect its CA key, limit scope, monitor, and exclude sensitive categories.
+scen: A CA unexpectedly appears in CT logs issuing a certificate for your domain. Next steps? || Contact the CA to revoke, investigate account compromise or mis-issuance, add CAA, and monitor CT continuously.
+scen: HTTP to HTTPS redirects are in place but there is no HSTS. What attack remains? || SSL stripping on the first request; add HSTS and preload.
+scen: Developers want to disable hostname verification for a test environment with IP addresses. Better approach? || Issue certificates with correct SANs (including IP SANs) from an internal CA for testing.
+
+@+ NET-03
+deep: Classic poisoning needs the attacker to guess a 16-bit query ID (and, since 2008, a random source port) fast enough to beat the real answer. The Kaminsky variant asked for non-existent names under the victim domain so each guess round also tried to inject a forged delegation (NS and glue) that, once cached, redirected the whole domain. Modern defences are layered: source port and query ID randomisation, 0x20 case randomisation, bailiwick checks (only accept data about the zone you asked), DNS cookies, and DNSSEC validation. Local and enterprise-level DNS attacks are often simpler than cache poisoning: compromising the registrar account, editing the zone through a stolen DNS provider API key, or exploiting a dangling CNAME for subdomain takeover.
+jcode: Detect dangling CNAMEs in a zone export (defensive, own domain):
+```
+while read name; do
+  tgt=$(dig +short CNAME "$name")
+  [ -n "$tgt" ] && ! dig +short "$tgt" | grep -q . && echo "DANGLING: $name -> $tgt"
+done < cnames.txt
+```
+Terraform lock for a registrar: enable registry lock and MFA at the registrar; store DNS provider API tokens in a vault with scoped permissions.
+steps: 1) Export (or list) the DNS records of a domain you own. 2) Run the script above to find CNAMEs whose targets no longer resolve. 3) Check each remaining CNAME target to confirm it is a resource you still own. 4) Query your domain through a validating resolver (for example 1.1.1.1) and confirm the `ad` flag with `dig +dnssec`. 5) Document who can change NS records and with what MFA. Expected outcome: a clean DNS inventory and an ownership list.
+scen: A user reports your login page opens an unfamiliar site only at one office. What do you suspect and test? || Local DNS hijack (rogue DHCP/DNS or poisoned resolver). Compare answers from the office resolver and a trusted one, and check DHCP-provided DNS.
+scen: A subdomain `old-shop.example.com` CNAMEs to a retired provider and a stranger now serves content there. Remediation? || Remove the dangling record, review other subdomains, and add automated checks in your DNS pipeline.
+scen: Why can enabling DNSSEC cause an outage? || Misconfigured signatures or expired keys cause validating resolvers to reject answers; automate key rollover and monitor.
+scen: Your internal resolver allows recursion from the internet. Risks? || It can be abused for amplification and cache snooping or poisoning; restrict recursion to internal clients.
+scen: How does DNS over HTTPS change enterprise monitoring? || It hides queries from network DNS logs; use managed DoH resolvers or endpoint telemetry to retain visibility.
+
+@+ NET-04
+deep: Three cost asymmetries drive DDoS: bandwidth (small spoofed request, big reflected response), state (a SYN costs the attacker one packet but ties up server memory) and computation (one HTTP request triggers a heavy database query). Amplification factors differ: DNS tens of times, NTP hundreds, memcached tens of thousands in the 2018 attacks. Application-layer floods look like real users, so detection uses behaviour: request rate per client, path diversity, cookie or token reuse. HTTP/2 Rapid Reset abused stream cancellation to generate huge request rates cheaply. Defences: absorb (CDN and anycast capacity), filter (rate limit, signatures, challenge), and design (cache, queue, shed load, cap expensive operations, circuit breakers). Cloud autoscaling can turn a DDoS into a large bill, so set budgets and caps.
+jcode: Application-layer protection in Spring Boot with a token bucket (Bucket4j) and a gateway timeout:
+```
+Bucket bucket = Bucket.builder()
+    .addLimit(Bandwidth.simple(20, Duration.ofSeconds(1))).build();      // per client key
+if (!bucket.tryConsume(1)) { response.setStatus(429); response.setHeader("Retry-After","1"); return; }
+```
+```
+server.tomcat.connection-timeout=5s
+server.tomcat.max-connections=8192
+spring.mvc.async.request-timeout=10s
+```
+Also put expensive endpoints behind caching or queues, and enforce pagination limits.
+steps: 1) Run a small Spring Boot app locally with an intentionally slow endpoint (sleep or heavy query). 2) With `hey -z 20s -c 50 http://localhost:8080/slow` (your own machine only) measure latency and throughput. 3) Add the rate limiter and a cache and repeat. 4) Compare p95 latency and error rate before and after. 5) Write a short runbook: who is called, how to enable upstream filtering, how to communicate. Expected outcome: measured evidence that rate limiting and caching change the failure mode, plus an outline response plan.
+scen: Traffic to your public API jumps 40x from many IPs, all requesting the same expensive search. Where do you mitigate first? || At the edge (CDN or WAF rate limiting and caching), then add per-client limits and query cost caps in the app.
+scen: Your cloud bill spikes during an attack because autoscaling added hundreds of instances. What design change helps? || Set scaling and budget caps, scrub traffic upstream, and cache or shed load before scaling out.
+scen: An attacker uses your open DNS resolver to reflect traffic at a victim. What is your fix? || Disable open recursion, restrict by source, and apply response rate limiting.
+scen: A "slowloris" attack keeps thousands of connections open on your Tomcat server. Which settings help? || Connection and read timeouts, limit connections per client at the proxy, and a reverse proxy that buffers requests.
+scen: You are asked whether to pay a DDoS extortion demand. How do you decide? || Do not pay by default; engage the DDoS provider and law enforcement, as payment does not guarantee cessation and encourages repeat targeting.
+
+@+ NET-05
+deep: Network telemetry comes in three depths. Flow records (NetFlow/IPFIX) show who talked to whom, when and how much; they are cheap and scale well. Protocol logs (Zeek's `conn.log`, `dns.log`, `http.log`, `ssl.log`) add application context. Full packet capture gives everything but is expensive and increasingly encrypted. Detection patterns to learn: scans (one source, many ports or hosts, mostly failed connections), beaconing (regular intervals with small jitter to the same destination), data exfiltration (large outbound transfer, unusual hours or destinations), DNS tunnelling (long, high-entropy names, many TXT queries), and lateral movement (workstation-to-workstation SMB or RDP). TLS fingerprints (JA3/JA4) and certificate metadata still reveal client and server characteristics in encrypted traffic.
+jcode: A Zeek query to find possible beaconing (low variance in connection intervals) and a simple Python helper:
+```
+zeek-cut id.orig_h id.resp_h ts < conn.log | sort > pairs.txt
+```
+```
+import statistics, itertools
+def beacon_score(ts):               # ts: sorted epoch seconds for one (src,dst)
+    d=[b-a for a,b in zip(ts,ts[1:])]
+    return statistics.pstdev(d)/ (statistics.mean(d) or 1)   # low value => regular
+```
+Treat scores below about 0.1 for more than 20 connections as worth reviewing; tune on your own network.
+steps: 1) Download a public training pcap (for example from the Malware-Traffic-Analysis.net exercises, which are provided for education) into a VM. 2) Run `zeek -r file.pcap`. 3) List the top talkers with `zeek-cut id.orig_h | sort | uniq -c | sort -rn | head`. 4) Find DNS queries to unusual domains in `dns.log`. 5) Use the Python helper to look for regular intervals. 6) Write your findings as a 5-line report with timestamps. Expected outcome: you can go from a pcap to a short, evidence-based statement.
+scen: One workstation connects to 400 internal hosts on port 445 within two minutes. What is your hypothesis and next step? || Network scanning or worm-like lateral movement. Isolate the host, review EDR and authentication logs, check for new admin accounts.
+scen: A server sends a 60-byte HTTPS request to the same external IP every 60 seconds for days. Why interesting? || Possible beaconing to a C2 server; check destination reputation, process owner and certificate.
+scen: DNS logs show many 60-character random-looking subdomains of one domain. What is likely? || DNS tunnelling or DGA activity. Block the domain, identify the client, and investigate.
+scen: Your IDS is noisy with port scan alerts from the vulnerability scanner. How do you handle it? || Allow-list the known scanner sources and keep alerts for unknown ones.
+scen: Why keep flow logs even if you cannot decrypt traffic? || They show communication patterns and volumes that detect scans, beacons and exfiltration without content.

@@ -1,6 +1,7 @@
 import type { Db } from '@/db/types'
 import { nowIso } from '@/domain/dates'
 import { applyServerChanges } from './apply'
+import { chunk, orderForPush, PUSH_BATCH_SIZE, splitForcedPlan } from './batching'
 import { applyForcedPlan, clearPlanSends, markApplied, pendingPlanSends, planCopy, wasApplied } from './force'
 import { readSnapshot } from './snapshots'
 import { forcedId, PROTOCOL, type Change, type Entity, type ForcedPlan, type Ping, type SyncRequest, type SyncResponse } from './protocol'
@@ -106,12 +107,17 @@ export async function readConfig(db: Db): Promise<SyncConfig> {
 export async function readSavedConnections(db: Db): Promise<SavedConnection[]> {
   const value = await meta(db, K.connections)
   if (!value) return []
-  const connections: unknown = JSON.parse(value)
+  let connections: unknown
+  try {
+    connections = JSON.parse(value)
+  } catch {
+    return [] // damaged list: forget it (pairing again saves a fresh one); there is no remove button to point to
+  }
   if (!Array.isArray(connections) || connections.some((entry) =>
     !entry || typeof entry !== 'object' ||
     (entry.label !== null && typeof entry.label !== 'string') ||
     typeof entry.url !== 'string' || typeof entry.token !== 'string')) {
-    throw new Error('Saved sync connections are invalid. Remove and add the connection again.')
+    return [] // damaged list: forget it (pairing again saves a fresh one); there is no remove button to point to
   }
   return connections as SavedConnection[]
 }
@@ -276,6 +282,9 @@ export interface SyncProgress {
   received: number
   /** more pages are coming */
   more: boolean
+  /** while pushing: changes the computer has taken so far, and how many there are in all */
+  sent?: number
+  toSend?: number
 }
 
 const activeSyncs = new WeakMap<Db, Promise<SyncReport>>()
@@ -305,10 +314,13 @@ async function performSync(
   transport: Transport,
   deviceName: string | null,
   onProgress?: (p: SyncProgress) => void,
-  planKeys: string[] | null = null,
+  requestedPlanKeys: string[] | null = null,
 ): Promise<SyncReport> {
   const cfg = await readConfig(db)
   if (!cfg.url || !cfg.token) throw new SyncError('Pair with your computer first (Sync → Pair).', 'not-paired')
+  // A pending "download everything again" wipes the phone first, so it must be a full sync: a
+  // one-plan sync would wipe, bring back only that plan, and clear the flag (the rest gone for good).
+  const planKeys = cfg.rebuild ? null : requestedPlanKeys
 
   // starting fresh: push nothing, pull everything, and replace the local data with it
   const rebuild = cfg.rebuild
@@ -329,11 +341,47 @@ async function performSync(
     sentPlans: forcePlans.map((f) => f.planName), receivedPlans: [],
   }
 
+  // Push in batches. Every part but the last goes in its own request whose answer is not used: the
+  // cursor stays put, so the last request (which does the pulling) sees the same history and a
+  // reset is still noticed. Parts are ordinary changes first, then the pieces of each plan copy
+  // ("Send this plan"; a copy is replaced as a whole, so its pieces keep their order). Nothing is
+  // marked sent until the last request succeeds, and the computer applies repeats harmlessly, so a
+  // failure part-way is simply retried.
+  const parts: { changes: Change[]; forcePlans: ForcedPlan[] }[] = [
+    ...chunk(orderForPush(changes), PUSH_BATCH_SIZE).map((batch) => ({ changes: batch, forcePlans: [] as ForcedPlan[] })),
+    ...forcePlans.flatMap((f) => splitForcedPlan(f)).map((piece) => ({ changes: [] as Change[], forcePlans: [piece] })),
+  ]
+  let lastPart = parts.pop() ?? { changes: [], forcePlans: [] }
+  // a plan copy that fits in one piece rides with the last ordinary changes, as one request
+  const before = parts.at(-1)
+  if (lastPart.forcePlans.length > 0 && before && before.forcePlans.length === 0) {
+    parts.pop()
+    lastPart = { changes: before.changes, forcePlans: lastPart.forcePlans }
+  }
+  const toSend = changes.length + forcePlans.reduce((n, f) => n + f.changes.length, 0)
+  let sentSoFar = 0
+  for (const part of parts) {
+    const res = await transport<SyncResponse>(`${cfg.url}/api/sync`, {
+      method: 'POST', token: cfg.token,
+      body: {
+        protocol: PROTOCOL, deviceId: cfg.deviceId, deviceName, epoch: cfg.serverEpoch, since: cfg.since,
+        clientNow: nowIso(), changes: part.changes, ...(planKeys ? { planKeys } : {}),
+        ...(part.forcePlans.length ? { forcePlans: part.forcePlans } : {}),
+      } satisfies SyncRequest,
+    })
+    if (res.protocol !== PROTOCOL) throw new SyncError('The computer answered with another sync protocol version.', 'protocol')
+    report.appliedOnServer += res.applied
+    report.skipped.push(...res.skipped)
+    report.conflicts.push(...res.conflicts)
+    sentSoFar += part.changes.length + part.forcePlans.reduce((n, f) => n + f.changes.length, 0)
+    onProgress?.({ pages: 0, received: 0, more: true, sent: sentSoFar, toSend })
+  }
+
   let request: SyncRequest = {
     protocol: PROTOCOL, deviceId: cfg.deviceId, deviceName,
-    epoch: rebuild ? null : cfg.serverEpoch, since: rebuild ? 0 : cfg.since, clientNow: nowIso(), changes,
+    epoch: rebuild ? null : cfg.serverEpoch, since: rebuild ? 0 : cfg.since, clientNow: nowIso(), changes: lastPart.changes,
     ...(planKeys ? { planKeys } : {}),
-    ...(forcePlans.length ? { forcePlans } : {}),
+    ...(lastPart.forcePlans.length ? { forcePlans: lastPart.forcePlans } : {}),
   }
   let deferred: Change[] = []
   let acks: string[] = []
@@ -359,9 +407,14 @@ async function performSync(
         .filter((change): change is Change => change !== undefined)
       // what came from the server is not ours to push back
       if (planKeys) {
+        // only the rows that were sent: an edit made while the request was in flight has a higher
+        // seq and must still go out next time
         for (const change of changes) {
-          await db.run("UPDATE sync_change SET origin = 'server' WHERE origin IS NULL AND entity = ? AND key = ?", [change.entity, change.key])
+          await db.run("UPDATE sync_change SET origin = 'server' WHERE origin IS NULL AND seq <= ? AND entity = ? AND key = ?",
+            [pushedUpTo, change.entity, change.key])
         }
+        // and what this page brought in is the computer's, not ours to send back
+        await db.run("UPDATE sync_change SET origin = 'server' WHERE seq > ?", [before])
       } else {
         await db.run("UPDATE sync_change SET origin = 'server' WHERE seq > ?", [before])
       }
@@ -394,7 +447,7 @@ async function performSync(
               [pushedUpTo, change.entity, change.key])
           }
         }
-        report.appliedOnServer = res.applied
+        report.appliedOnServer += res.applied
         report.skipped.push(...res.skipped)
         report.conflicts.push(...res.conflicts)
         if (planKeys) {
@@ -434,6 +487,7 @@ export function fetchTransport(timeoutMs = 60_000): Transport {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), timeoutMs)
     let res: Response
+    // the timer covers the whole exchange, body included: a server that sends headers and stalls must not hang a sync
     try {
       res = await fetch(url, {
         method: init.method,
@@ -442,24 +496,35 @@ export function fetchTransport(timeoutMs = 60_000): Transport {
         signal: controller.signal,
       })
     } catch {
+      clearTimeout(timer)
+      if (controller.signal.aborted) {
+        throw new SyncError('Your computer took too long to answer. It may be busy or asleep; try again in a moment.', 'unreachable')
+      }
       throw new SyncError(
         "Can't reach your computer. Check that it's on, the Learning Tracker is running, and both are on the same Wi-Fi.",
         'unreachable',
       )
+    }
+    try {
+      if (res.status === 401) throw new SyncError('Not paired: the token is wrong or was reset. Pair again.', 'not-paired')
+      if (res.status === 403) throw new SyncError('The computer refused the connection (403). Update the desktop app.', 'server')
+      if (!res.ok) {
+        let message = `${res.status} ${res.statusText}`
+        try {
+          message = ((await res.json()) as { message?: string }).message ?? message
+        } catch {
+          // not JSON
+        }
+        throw new SyncError(`Sync failed on the computer: ${message}`, res.status === 409 ? 'protocol' : 'server')
+      }
+      try {
+        return (await res.json()) as T
+      } catch {
+        if (controller.signal.aborted) throw new SyncError('The computer stopped answering partway through. Try again.', 'unreachable')
+        throw new SyncError("The address answered, but not like the Learning Tracker (a Wi-Fi sign-in page, or another app?). Check the address.", 'protocol')
+      }
     } finally {
       clearTimeout(timer)
     }
-    if (res.status === 401) throw new SyncError('Not paired: the token is wrong or was reset. Pair again.', 'not-paired')
-    if (res.status === 403) throw new SyncError('The computer refused the connection (403). Update the desktop app.', 'server')
-    if (!res.ok) {
-      let message = `${res.status} ${res.statusText}`
-      try {
-        message = ((await res.json()) as { message?: string }).message ?? message
-      } catch {
-        // not JSON
-      }
-      throw new SyncError(`Sync failed on the computer: ${message}`, res.status === 409 ? 'protocol' : 'server')
-    }
-    return (await res.json()) as T
   }
 }

@@ -1,0 +1,372 @@
+#MODULE Software Supply Chain Attacks
+@ SUP-01 | - | 3 | Supply Chain Attacks: Concepts and Major Incidents | MUST | 60 | WEB-11, FND-02
+desc: Explain how attackers compromise software producers and distribution channels and study SolarWinds, Kaseya, 3CX and xz.
+def: A software supply chain attack compromises a trusted upstream element (source, build system, dependency, update channel, vendor) to reach many downstream victims.
+why: Organisations implicitly trust vendors and open-source maintainers; one compromise scales to thousands of targets and passes through normal update mechanisms.
+how: 1) Attacker gains access to a build, repository, signing key or maintainer account. 2) Inserts malicious code or replaces an artifact. 3) The artifact is signed or distributed as legitimate. 4) Customers install it. 5) The attacker selectively activates on high-value victims.
+cls: Build system compromise, source repository tampering, malicious maintainer or social takeover, dependency compromise, update server hijack, managed service provider abuse, compromised developer tools.
+int: Build pipelines, code signing, package registries, reproducible builds, trust anchors, SBOM, provenance attestations (SLSA).
+ex: [Documented] SolarWinds Orion (2020): attackers (attributed to Russia's SVR) modified the build to insert SUNBURST in signed updates delivered to about 18,000 customers (CISA AA20-352A). xz Utils backdoor (CVE-2024-3094, March 2024): a long-term maintainer-trust campaign inserted a backdoor affecting sshd via liblzma, found by Andres Freund before wide release. 3CX (2023) was a chained supply-chain compromise.
+imp: Broad compromise through trusted channels, long dwell time, difficulty of attribution and cleanup.
+det: Build integrity monitoring, unexpected network calls from installed software, hash and signature verification, behavioural anomalies, release provenance checks.
+prev: Harden and isolate build systems, MFA and signing key protection (HSM), reproducible builds, SBOM and provenance (SLSA, in-toto, Sigstore), pin and review dependencies, vendor risk management, least privilege for vendor software.
+code: Verify artifact provenance in CI: `cosign verify-attestation --type slsaprovenance --certificate-identity-regexp ... image@sha256:...`.
+lab: Generate an SBOM for a sample project with `syft` and scan it with `grype`; compare the dependency list with a lock file.
+rel: SUP-02, SUP-03, SUP-04, DSO-01, DSO-02, APT-02.
+mis: "Only software vendors are targets." "Signed means safe."
+key: Trust is transitive; protect builds and verify provenance and dependencies.
+q: What was inserted in SolarWinds? || SUNBURST backdoor via a build compromise.
+q: Why is signing insufficient? || The signer's build can be compromised.
+q: What is an SBOM? || Inventory of components in software.
+q: xz discovery lesson? || Maintainer trust and sustainability are security issues.
+q: What is SLSA? || Framework for supply-chain integrity levels.
+ref: CISA AA20-352A https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-352a ; CVE-2024-3094 https://nvd.nist.gov/vuln/detail/CVE-2024-3094 ; SLSA https://slsa.dev/ ; NIST SP 800-161 Rev. 1 https://csrc.nist.gov/pubs/sp/800/161/r1/final
+
+@ SUP-02 | SUP-01 | 3 | Dependency Confusion | MUST | 45 | SUP-01
+desc: Explain how package managers resolving public and private names can be abused and configure scoped registries to prevent it.
+def: Dependency confusion occurs when a build fetches a public package with the same name as an internal private package, usually because the public version number is higher or the resolver prefers it.
+why: Package managers search multiple registries and choose the highest version; internal package names are often discoverable in leaked manifests or JavaScript bundles.
+how: 1) Attacker learns an internal package name. 2) Publishes a same-named package with a very high version on the public registry. 3) Build tooling resolves to the public package. 4) Install scripts run attacker code in build or developer environments.
+cls: Public registry versus private name collision, namespace confusion, scope hijack, mirror or proxy misconfiguration.
+int: npm scopes and registry config, pip `--index-url` versus `--extra-index-url`, Maven repository ordering, lock files with integrity hashes, install-time scripts.
+ex: [Documented] Alex Birsan (2021) demonstrated the technique against more than 35 major companies, receiving bounties from Apple, Microsoft, PayPal and others.
+imp: Code execution on developer machines and CI, secret theft, build pollution.
+det: Packages in the lock file resolved from an unexpected registry, install of a package from public that exists internally, outbound DNS callbacks from builds.
+prev: Use scoped private namespaces and reserve them publicly, single trusted registry proxy with explicit routing rules, lock files with hashes, `--require-hashes`, disable extra index fallbacks, block install scripts where possible.
+code: `.npmrc`: `@acme:registry=https://npm.internal.example/` ; pip: `pip install --require-hashes -r requirements.txt --index-url https://pypi.internal/simple`.
+lab: In a local lab with a private registry container (Verdaccio) and a fake "public" one, reproduce resolution order using harmless packages and then fix with scoped config.
+rel: SUP-01, SUP-03, DSO-01.
+mis: "Using a lock file alone is enough" (first resolution still matters).
+key: Control which registry serves which name and require hashes.
+q: What drives the confusion? || Resolver preferring a higher public version.
+q: npm fix? || Scoped registry mapping.
+q: pip risk flag? || --extra-index-url.
+q: Who disclosed in 2021? || Alex Birsan.
+q: Defence in CI? || Hash-pinned installs from one registry proxy.
+ref: Birsan "Dependency Confusion" https://medium.com/@alex.birsan/dependency-confusion-4a5d60fec610 ; Microsoft 3 Ways to Mitigate https://azure.microsoft.com/en-us/resources/3-ways-to-mitigate-risk-using-private-package-feeds/
+
+@ SUP-03 | SUP-02 | 3 | Typosquatting and Malicious Packages | MUST | 45 | SUP-01
+desc: Recognise typosquatted and malicious open-source packages and screen dependencies before use.
+def: Typosquatting publishes packages or domains with names similar to popular ones, hoping developers mistype or are misled; malicious packages also arrive via account takeover or protestware.
+why: Registries are open and name resolution is exact; developers install quickly and rarely inspect transitive dependencies.
+how: 1) Attacker registers a lookalike name (for example `reqeusts`). 2) Package contains install-time or import-time malicious code (credential theft, reverse shell). 3) A developer or CI installs it. 4) Secrets and tokens are exfiltrated.
+cls: Typosquatting, combosquatting, brandjacking, account takeover of maintainers, star-jacking, protestware, malicious updates after dependency becomes popular.
+int: Install hooks (`postinstall`, `setup.py`), registry metadata, publisher verification, provenance attestations (npm provenance), 2FA enforcement on registries.
+ex: [Documented] 2018 `event-stream` (npm): a new maintainer added `flatmap-stream` targeting a Bitcoin wallet app; 2022 `colors` and `faker` sabotage by their maintainer; numerous PyPI typosquats removed by the PyPI security team.
+imp: Developer workstation and CI secret theft, backdoored products.
+det: SCA tools with malicious-package feeds, behaviour analysis of installs, new dependency alerts in review, network egress from CI.
+prev: Review new dependencies (age, maintainers, downloads), use lock files and hash pinning, internal proxy with allow-list, disable install scripts (`npm ci --ignore-scripts`), enforce 2FA, minimal CI secrets and egress.
+code: `npm ci --ignore-scripts` then run vetted scripts explicitly; `pip install --require-hashes`. Dependabot or Renovate PRs reviewed before merge.
+lab: Use `npm view` or `pip index versions` to compare a popular package with similarly named ones and record maintainer, creation date and download count. Do not install suspect packages outside a sandbox.
+rel: SUP-01, SUP-02, DSO-02, SOC-01.
+mis: "Popular means safe." "Only npm is affected."
+key: Vet dependencies, limit install scripts and secrets, monitor new packages.
+q: What is combosquatting? || Adding words like "-utils" to a popular name.
+q: Which flag disables npm scripts on install? || --ignore-scripts.
+q: Case from 2018? || event-stream.
+q: Why hash pinning? || Detects changed artifacts.
+q: What is protestware? || Maintainer-introduced disruptive behaviour for political reasons.
+ref: OpenSSF Package Analysis https://github.com/ossf/package-analysis ; npm docs provenance https://docs.npmjs.com/generating-provenance-statements ; Snyk event-stream write-up https://snyk.io/blog/a-post-mortem-of-the-malicious-event-stream-backdoor/
+
+@ SUP-04 | SUP-01 | 3 | SBOM, Signing and Provenance Defences | SHOULD | 55 | SUP-01, FND-08
+desc: Apply SBOMs, artifact signing, provenance and vulnerability management to reduce supply chain risk.
+def: Defensive supply chain controls include SBOMs (inventory of components), digital signatures on artifacts, provenance attestations describing how they were built, and policies that deploy only verified artifacts.
+why: Without inventory and verification, organisations cannot answer "are we affected?" or trust where an artifact came from.
+how: 1) Generate an SBOM (SPDX or CycloneDX) at build. 2) Sign images and attestations (Sigstore cosign, keyless). 3) Record provenance (SLSA). 4) An admission policy verifies signatures before deploy. 5) New CVEs are matched against SBOMs.
+cls: SBOM formats SPDX and CycloneDX, VEX documents for exploitability, SLSA levels, in-toto attestations, TUF for update frameworks.
+int: Certificates and transparency log (Rekor), OIDC identity of the builder, policy engines (Kyverno, OPA Gatekeeper), deterministic builds.
+ex: [Documented] US Executive Order 14028 (2021) drove SBOM adoption; during Log4Shell, organisations with SBOMs located affected systems far faster.
+imp: Faster response, fewer unverified deployments.
+det: Admission failures for unsigned images, drift between SBOM and runtime inventory, alerts on new CVEs for deployed components.
+prev: This subject is prevention: automate SBOM generation, sign everything, enforce verification at deployment, minimise base images, update continuously.
+code: Kyverno `verifyImages` rule requiring keyless cosign signatures from your CI identity; `syft packages dir:. -o cyclonedx-json > sbom.json`.
+lab: Build a small container, sign it with cosign in a local lab, then deploy to kind with a Kyverno policy that rejects the unsigned variant.
+rel: SUP-01, DSO-01, CNT-03, INF-02.
+mis: "An SBOM fixes vulnerabilities" (it gives visibility only).
+key: Know what you run, prove where it came from, enforce at deploy time.
+q: Two SBOM formats? || SPDX and CycloneDX.
+q: What is VEX? || Statement whether a vulnerability is exploitable in a product.
+q: Tool for signing images? || cosign.
+q: Where is enforcement? || Admission controller/policy.
+q: What does provenance describe? || How and where an artifact was built.
+ref: NTIA SBOM https://www.ntia.gov/page/software-bill-materials ; Sigstore https://docs.sigstore.dev/ ; Kyverno https://kyverno.io/docs/writing-policies/verify-images/ ; Executive Order 14028 https://www.federalregister.gov/documents/2021/05/17/2021-10460/improving-the-nations-cybersecurity
+
+#MODULE Cloud Security Attacks
+@ CLD-01 | - | 3 | Cloud Attack Surface and Misconfiguration | MUST | 55 | IAM-01, FND-03
+desc: Apply the shared responsibility model and identify common cloud misconfigurations such as public storage and over-permissive roles.
+def: Cloud security addresses risks in IaaS, PaaS and SaaS where the provider secures the underlying platform and the customer secures configuration, identities and data (shared responsibility).
+why: Cloud resources are created through APIs in minutes, are internet-reachable by a setting, and permissions are expressed as complex policies that are easy to over-grant.
+how: 1) A storage bucket or database is created with public access. 2) Access keys or roles carry wildcard permissions. 3) Attackers or scanners discover resources through DNS, certificate and search-engine indexes. 4) Data is read or resources abused for cryptomining.
+cls: Public storage, exposed management ports, over-permissive IAM, unrotated keys, missing logging, unprotected snapshots, subdomain takeover of cloud endpoints.
+int: IAM policies (principals, actions, resources, conditions), security groups, bucket policies and ACLs, KMS, CloudTrail or Activity Log, CSPM tools, infrastructure as code.
+ex: [Documented] 2017 Accenture and others exposed S3 buckets; 2019 Capital One breach combined SSRF with an over-privileged role (see WEB-07).
+imp: Data exposure, resource theft (cryptomining), regulatory penalties.
+det: CSPM findings, public-access alerts, CloudTrail anomalies, GuardDuty or Defender alerts, unusual spend.
+prev: Account-level public access blocks, least-privilege roles, IaC scanning (Checkov, tfsec), centralised logging, MFA on root, SCP guardrails, tagging and ownership.
+code: Terraform: `resource "aws_s3_bucket_public_access_block" "b" { bucket = aws_s3_bucket.b.id block_public_acls = true block_public_policy = true ignore_public_acls = true restrict_public_buckets = true }`.
+lab: Use LocalStack or a free-tier sandbox you own, create a bucket, scan Terraform with Checkov and fix three findings.
+rel: CLD-02, CLD-03, WEB-07, IAM-01, DSO-01.
+mis: "The cloud provider secures everything." "Private by default means nothing to check."
+key: You own configuration and identity; automate guardrails and scanning.
+q: Customer responsibility in IaaS? || Configuration, identities, data, OS.
+q: Control to block public buckets? || Public access block.
+q: What does CSPM do? || Continuously checks cloud configuration against policy.
+q: Why scan IaC? || Catch misconfiguration before deployment.
+q: Why protect root account? || It has unrestricted power.
+ref: AWS Shared Responsibility https://aws.amazon.com/compliance/shared-responsibility-model/ ; CIS Benchmarks https://www.cisecurity.org/cis-benchmarks ; CSA Cloud Controls Matrix https://cloudsecurityalliance.org/research/cloud-controls-matrix ; Checkov https://www.checkov.io/
+
+@ CLD-02 | CLD-01 | 3 | Cloud Account Hijacking and Credential Abuse | MUST | 55 | CLD-01, AUT-04
+desc: Explain how leaked keys, phished admins and token theft lead to cloud account takeover and how to detect and contain it.
+def: Cloud account hijacking is unauthorised control of cloud identities or accounts through stolen credentials, access keys, session tokens or federated trust abuse.
+why: Cloud consoles and APIs are internet-accessible; long-lived keys in code, CI variables and laptops are easy to leak.
+how: 1) Attacker obtains credentials (public repo leak, phishing, infostealer logs, SSRF to metadata). 2) Calls APIs to enumerate permissions. 3) Creates persistence (new users, keys, roles). 4) Launches resources for mining or exfiltrates data. 5) May delete logs.
+cls: Access key leakage, console credential theft, stolen session tokens, abused federation trust, compromised CI/CD roles, misuse of break-glass accounts.
+int: STS temporary credentials, role assumption, access key age, MFA conditions in policies, CloudTrail event names (`CreateAccessKey`, `AttachUserPolicy`), identity provider integration.
+ex: [Documented] 2014 Code Spaces: an attacker with AWS console access deleted data and backups after an extortion attempt and the company shut down; 2022 Uber and Okta-related incidents show identity-driven cloud compromise.
+imp: Resource abuse bills, data theft, destruction, supply chain pivot.
+det: CloudTrail anomalies (API calls from new geographies, `ConsoleLogin` without MFA, privilege-changing events), GuardDuty findings, secret scanning alerts, budget alarms.
+prev: No long-lived keys (use roles and SSO), MFA enforcement, secret scanning in repos, permission boundaries and SCPs, separate accounts for prod, immutable logging to a separate account, break-glass account monitored.
+code: AWS IAM condition: `"Condition": {"BoolIfExists": {"aws:MultiFactorAuthPresent": "false"}}` with an explicit Deny on sensitive actions.
+lab: In a sandbox account you own, create a canary access key (a honeytoken), alert on its use, and rotate an unused key.
+rel: IAM-01, SUP-01, DSO-02, WEB-07, CLD-03.
+mis: "MFA on console covers API keys."
+key: Eliminate long-lived keys, constrain roles, log immutably, alert on identity events.
+q: Best alternative to static keys? || Short-lived role credentials via SSO/STS.
+q: What is a honeytoken? || A decoy credential that alerts on use.
+q: Where to ship logs? || A separate, locked-down account.
+q: What did Code Spaces teach? || Backups in the same compromised account are not safe.
+q: Event for new key creation? || CreateAccessKey.
+ref: AWS Security Best Practices in IAM https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html ; MITRE ATT&CK Cloud Matrix https://attack.mitre.org/matrices/enterprise/cloud/ ; CISA Cloud Security Technical Reference Architecture https://www.cisa.gov/resources-tools/resources/cloud-security-technical-reference-architecture
+
+@ CLD-03 | CLD-02 | 3 | Cloud Metadata Service Abuse and Serverless Risks | SHOULD | 45 | WEB-07, CLD-02
+desc: Explain how instance metadata and function roles expose credentials and how to harden them.
+def: Cloud instance metadata services (IMDS) provide workloads with configuration and temporary credentials via a link-local address; serverless functions inherit roles and environment variables. Abuse retrieves these credentials.
+why: Workloads need credentials without storing secrets; any code running or request forgery inside the workload can request them.
+how: 1) Attacker achieves SSRF, command execution or malicious dependency in the workload. 2) Queries metadata endpoint for role credentials. 3) Uses them externally within their validity period. 4) Escalates through the role's permissions.
+cls: SSRF to IMDSv1, container access to node metadata, environment variable leakage in functions, over-privileged function roles, event injection in serverless inputs.
+int: IMDSv2 session tokens with hop limit, workload identity in Kubernetes (IRSA, GKE Workload Identity), function execution roles, VPC egress.
+ex: [Documented] Capital One 2019 (see WEB-07) is the canonical case; AWS then introduced IMDSv2 in November 2019.
+imp: Credential theft leading to data and account compromise.
+det: Role credentials used from outside the expected IP range, unusual API calls by instance roles, access to metadata from application process.
+prev: Require IMDSv2 with hop limit 1, least-privilege roles per workload, block pod access to node metadata, secrets in a vault not env vars, egress restriction.
+code: `aws ec2 modify-instance-metadata-options --instance-id i-... --http-tokens required --http-put-response-hop-limit 1`.
+lab: In a LocalStack or lab VM with a mock metadata service, show a naive fetch endpoint returning "credentials", then add an allow-list and egress rule.
+rel: WEB-07, CLD-02, CNT-03.
+mis: "Metadata is only reachable from the host."
+key: Make credentials hard to fetch and weak if fetched.
+q: IMDSv2 requirement? || Session token via PUT.
+q: Why hop limit 1? || Stop containers relaying metadata requests.
+q: Credentials location in functions? || Environment/role provided by runtime.
+q: Impact of over-privileged role? || Larger blast radius after theft.
+q: Detection clue? || Instance role used from external IP.
+ref: AWS IMDSv2 https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html ; OWASP Serverless Top 10 https://owasp.org/www-project-serverless-top-10/
+
+#MODULE Container and Kubernetes Attacks
+@ CNT-01 | - | 3 | Container Isolation and Container Escape | MUST | 60 | FND-06, CLD-01
+desc: Explain how containers isolate processes with namespaces and cgroups and what misconfigurations and kernel bugs allow escape.
+def: Containers are processes isolated by Linux namespaces, cgroups, capabilities and seccomp, sharing the host kernel. A container escape gains access to the host or other containers.
+why: Shared-kernel isolation is weaker than a VM; convenience settings (privileged mode, host mounts) remove protections.
+how: 1) Attacker obtains code execution inside a container. 2) Finds a weakness: privileged container, mounted Docker socket, dangerous capabilities (`CAP_SYS_ADMIN`), writable host path, or kernel vulnerability. 3) Uses it to reach the host filesystem or kernel. 4) Gains host-level control and pivots to other workloads.
+cls: Privileged container, Docker socket exposure, host namespace sharing (hostPID, hostNetwork), runtime vulnerabilities (runc CVE-2019-5736, CVE-2024-21626), kernel exploits (Dirty Pipe CVE-2022-0847), mount misconfiguration.
+int: Namespaces (pid, net, mnt, user), cgroups v2, capabilities, seccomp and AppArmor profiles, rootless containers, gVisor and Kata isolation.
+ex: [Documented] runc CVE-2019-5736 allowed overwriting the host runc binary from a malicious container; Leaky Vessels (CVE-2024-21626) enabled escape via working-directory file descriptors.
+imp: Host takeover, lateral movement to other tenants, secret theft from node.
+det: Unexpected processes on host spawned by container runtime, privileged container creation events, mounts of /var/run/docker.sock, Falco rules.
+prev: Do not run privileged, drop all capabilities, read-only root filesystem, run as non-root, seccomp default profile, user namespaces, patch runtime and kernel, use sandboxed runtimes for untrusted code.
+code: Docker: `docker run --read-only --cap-drop ALL --security-opt no-new-privileges --user 10001 image`. K8s `securityContext: { runAsNonRoot: true, allowPrivilegeEscalation: false, capabilities: { drop: [ALL] } }`.
+lab: In a local VM, run a container with and without `--privileged` and compare `capsh --print` and visible devices; then enforce a Pod Security Admission "restricted" profile.
+rel: CNT-02, OSA-02, WEB-11, SUP-04.
+mis: "Containers are VMs." "Root in container is harmless."
+key: Isolation depends on configuration; remove privileges and patch the shared kernel.
+q: What do namespaces provide? || Isolated views of system resources.
+q: Dangerous mount? || docker.sock.
+q: Control against privilege gain? || no-new-privileges and dropped capabilities.
+q: Tool for runtime detection? || Falco.
+q: Stronger isolation option? || gVisor or Kata Containers.
+ref: NIST SP 800-190 https://csrc.nist.gov/pubs/sp/800/190/final ; CIS Docker Benchmark https://www.cisecurity.org/benchmark/docker ; CVE-2019-5736 https://nvd.nist.gov/vuln/detail/CVE-2019-5736
+
+@ CNT-02 | CNT-01 | 3 | Kubernetes API Abuse and RBAC Misconfiguration | MUST | 60 | CNT-01, IAM-01
+desc: Explain how exposed or over-privileged Kubernetes APIs, service account tokens and RBAC grants lead to cluster compromise.
+def: Kubernetes API abuse is use of the API server or kubelet (via stolen tokens, anonymous access or excessive RBAC) to run workloads, read secrets or alter cluster state.
+why: The API server is the control plane for everything; default permissive configurations and auto-mounted service account tokens expand reach.
+how: 1) Attacker finds an exposed API, dashboard or kubelet, or compromises a pod with a service account token. 2) Enumerates permissions (`can-i`). 3) With rights to create pods or read secrets, deploys a privileged pod or reads credentials. 4) Escalates to cluster-admin and pivots to cloud.
+cls: Anonymous or exposed API server/kubelet, over-broad ClusterRoleBindings, token theft, malicious pod creation, secrets exfiltration, admission controller bypass, etcd exposure.
+int: RBAC (Role, ClusterRole, bindings), ServiceAccount tokens (bound, projected), admission controllers, Pod Security Admission, NetworkPolicy, etcd encryption at rest, audit logging.
+ex: [Documented] 2018 Tesla's exposed Kubernetes dashboard without password was used for cryptomining (RedLock report); 2018 Kubernetes privilege escalation CVE-2018-1002105 affected the API server proxying.
+imp: Cluster takeover, secret theft, cryptojacking, cloud pivot.
+det: Audit logs for `create pods` with privileged settings, unusual `secrets get`, anonymous requests, new ClusterRoleBindings.
+prev: No public API/dashboard, disable anonymous auth, least-privilege RBAC and regular review, `automountServiceAccountToken: false` where unneeded, Pod Security Admission restricted, NetworkPolicies, audit logging, etcd encryption, workload identity.
+code: `kubectl auth can-i --list --as=system:serviceaccount:default:app` to review rights; RBAC Role limited to `get` on a single ConfigMap name.
+lab: In kind or minikube, create a service account with excess rights, demonstrate with `can-i` what it can do, then rewrite to least privilege and run `kube-bench` and `kubescape`.
+rel: CNT-01, CNT-03, IAM-01, CLD-03.
+mis: "Internal clusters need no hardening." "Secrets are encrypted by default" (base64 only).
+key: Protect the API server, minimise RBAC, constrain pods, audit everything.
+q: What is a ClusterRoleBinding? || Grants a ClusterRole to subjects cluster-wide.
+q: Are Kubernetes Secrets encrypted by default? || No, only base64 encoded unless encryption is configured.
+q: How to restrict pod privilege? || Pod Security Admission/policies.
+q: Tool to audit CIS benchmark? || kube-bench.
+q: Why disable token automount? || Prevent unneeded API credentials in pods.
+ref: Kubernetes Security docs https://kubernetes.io/docs/concepts/security/ ; NSA/CISA Kubernetes Hardening Guide https://media.defense.gov/2022/Aug/29/2003066362/-1/-1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF ; MITRE ATT&CK Containers Matrix https://attack.mitre.org/matrices/enterprise/containers/
+
+@ CNT-03 | CNT-02 | 3 | Kubernetes and Container Hardening Blueprint | SHOULD | 50 | CNT-01, CNT-02, SUP-04
+desc: Combine image scanning, admission policy, network policy and runtime detection into a defensible cluster baseline.
+def: A hardening blueprint layers controls across build (minimal, scanned, signed images), deploy (admission policy), run (restricted pods, network segmentation) and detect (audit and runtime monitoring).
+why: Single controls fail; clusters host many workloads of different trust.
+how: 1) Build from minimal base and scan in CI. 2) Sign images and verify at admission. 3) Enforce Pod Security restricted profile. 4) Default-deny NetworkPolicy then allow required flows. 5) Store secrets in an external vault. 6) Enable audit logs and Falco alerts.
+cls: Preventive, detective, corrective controls mapped to CIS Kubernetes Benchmark sections.
+int: Distroless images, Trivy/Grype scanners, Kyverno/Gatekeeper, CNI that enforces policy, external secrets operators, node hardening.
+ex: [Hypothetical] A cluster adopts default-deny egress; a compromised pod cannot reach the metadata IP or internet C2, limiting damage.
+imp: Reduced blast radius and faster detection after compromise.
+det: Falco rules (shell in container, write below /etc), audit policy, drift detection, scanner reports.
+prev: As above; also separate namespaces and node pools for untrusted workloads, regular patching, resource quotas.
+code: Default deny: `apiVersion: networking.k8s.io/v1 kind: NetworkPolicy metadata: {name: default-deny} spec: {podSelector: {}, policyTypes: [Ingress, Egress]}`.
+lab: In kind with Calico, apply default-deny then allow only app-to-db traffic; verify with `kubectl exec` and curl tests.
+rel: CNT-01, CNT-02, SUP-04, SEC-03.
+mis: "Scanning images once is enough."
+key: Layer build, admission, runtime and network controls.
+q: What does default-deny egress limit? || Callbacks and lateral movement.
+q: What enforces NetworkPolicy? || The CNI plugin.
+q: Why distroless? || Smaller attack surface.
+q: Where to verify signatures? || Admission controller.
+q: What detects shell in container? || Falco.
+ref: CIS Kubernetes Benchmark https://www.cisecurity.org/benchmark/kubernetes ; Falco https://falco.org/docs/ ; Kubernetes NetworkPolicy https://kubernetes.io/docs/concepts/services-networking/network-policies/
+
+#MODULE Operating System and Memory Attacks
+@ OSA-01 | - | 3 | Buffer Overflow and Memory Corruption | MUST | 70 | FND-06, FND-03
+desc: Explain stack and heap overflows at a conceptual level, the mitigations (stack canaries, DEP, ASLR) and memory-safe alternatives.
+def: A buffer overflow (CWE-120, CWE-787) is writing data beyond the bounds of a buffer, corrupting adjacent memory such as saved control data, which can crash the program or let an attacker redirect execution.
+why: C and C++ do not enforce bounds checks; input length is often trusted.
+how: 1) Program copies input into a fixed-size buffer without checking length. 2) Excess bytes overwrite adjacent memory (stack frame data, heap metadata). 3) Control flow or data is corrupted. 4) Modern mitigations make reliable exploitation harder but not impossible.
+cls: Stack overflow, heap overflow, use-after-free, integer overflow leading to overflow, format string bugs, out-of-bounds read (Heartbleed).
+int: Stack frame layout, return address, stack canaries, non-executable memory (NX/DEP), ASLR, control flow integrity, shadow stacks, bounds-checked languages (Rust, Go).
+ex: [Documented] Morris worm (1988) used a buffer overflow in `fingerd`; Slammer (2003, SQL Server) spread in minutes via a single UDP packet overflow; Heartbleed was an over-read.
+imp: Code execution, privilege escalation, crash (denial of service), information disclosure.
+det: Crash dumps and sanitiser reports, fuzzing findings, EDR exploit-protection events, abnormal child processes.
+prev: Memory-safe languages for new code, safe string APIs, compiler hardening (`-fstack-protector-strong -D_FORTIFY_SOURCE=2 -fPIE -Wl,-z,relro,-z,now`), ASan and fuzzing in CI, patching.
+code: Unsafe `strcpy(buf, input)` versus `snprintf(buf, sizeof buf, "%s", input)`; compile test builds with `-fsanitize=address,undefined`.
+lab: Compile a tiny C program with a fixed buffer in a VM, run with AddressSanitizer to see the detected overflow and read the report; fix with length checks. Study conceptually, no exploitation of real targets needed.
+rel: OSA-02, WEB-11, CRY-03, INF-02.
+mis: "Mitigations make overflows harmless." "Only C code is affected" (any native extension may be).
+key: Bounds errors corrupt control data; prefer memory-safe languages and layered mitigations.
+q: What CWE is out-of-bounds write? || CWE-787.
+q: What does ASLR randomise? || Memory layout addresses.
+q: Role of stack canary? || Detects stack smashing before return.
+q: Tool to find memory errors in testing? || AddressSanitizer or fuzzers.
+q: Example worm using overflow? || Morris worm or SQL Slammer.
+ref: CWE-787 https://cwe.mitre.org/data/definitions/787.html ; CISA Memory Safety roadmaps https://www.cisa.gov/resources-tools/resources/case-memory-safe-roadmaps ; Aleph One "Smashing the Stack" (historical) https://phrack.org/issues/49/14.html
+
+@ OSA-02 | OSA-01 | 3 | Operating System Privilege Escalation | MUST | 60 | FND-06, AUT-05
+desc: Classify local privilege escalation paths on Linux and Windows and how to audit and harden against them.
+def: Privilege escalation raises an attacker's rights from an ordinary account or service to administrator, root or SYSTEM, by exploiting bugs, misconfigurations or credential exposure.
+why: Initial access is often through low-privileged footholds; OS complexity and legacy configuration give many paths upward.
+how: 1) Attacker enumerates the system (users, services, scheduled tasks, SUID files, installed software, token privileges). 2) Identifies a weakness: unpatched kernel, writable service path, unquoted service path, sudo misconfiguration, credentials in files. 3) Uses it to run code at higher privilege.
+cls: Kernel exploits, SUID/sudo misconfiguration, weak file permissions, unquoted or writable service paths, DLL search-order hijack, token abuse, credential harvesting, container-to-host escape.
+int: Linux capabilities and SUID, sudoers rules, cron, Windows services, access tokens, UAC, integrity levels, LSA protection.
+ex: [Documented] Dirty COW (CVE-2016-5195) and Dirty Pipe (CVE-2022-0847) are Linux kernel LPEs; PrintNightmare (CVE-2021-34527) enabled SYSTEM-level code execution via Windows Print Spooler.
+imp: Full host control, credential theft, disabling security tools, domain compromise.
+det: Unexpected setuid changes, new services or tasks, sudo anomalies, token manipulation events, EDR privilege-change alerts.
+prev: Timely patching, least privilege, remove unused SUID bits and services, harden sudoers (no wildcards), quote service paths, application control, credential guard, disable Print Spooler on servers that do not need it.
+code: Audit tools in your own lab: `linpeas` is a defender-friendly enumerator, or `lynis audit system` for hardening checks; Windows: `PrivescCheck` or `Get-Acl` on service binary directories.
+lab: Run Lynis on a Linux VM, fix its top three findings, rerun; on Windows, review services running as SYSTEM with writable paths.
+rel: OSA-01, OSA-03, CNT-01, AUT-05, IAM-02.
+mis: "Non-admin compromise is minor." "Only kernel bugs matter" (misconfiguration is more common).
+key: Reduce rights, patch, and audit permissions routinely.
+q: Common Linux misconfiguration? || Wildcards or NOPASSWD in sudoers; risky SUID files.
+q: Windows example CVE? || PrintNightmare CVE-2021-34527.
+q: First attacker step? || Enumeration.
+q: Tool to audit hardening? || Lynis.
+q: Control for service paths? || Quote and secure permissions.
+ref: MITRE ATT&CK TA0004 https://attack.mitre.org/tactics/TA0004/ ; CVE-2022-0847 https://nvd.nist.gov/vuln/detail/CVE-2022-0847 ; CIS Benchmarks https://www.cisecurity.org/cis-benchmarks
+
+@ OSA-03 | OSA-02 | 3 | Persistence and Lateral Movement | SHOULD | 55 | OSA-02, IAM-02
+desc: Explain how attackers retain access and spread through a network and the telemetry that exposes them.
+def: Persistence keeps attacker access across reboots and password changes; lateral movement uses valid credentials and remote services to reach additional systems.
+why: Initial access points are fragile; adversaries need durable footholds and access to valuable systems.
+how: 1) Attacker establishes persistence (scheduled tasks, services, registry run keys, SSH keys, startup items, web shells). 2) Harvests credentials. 3) Moves via remote services (RDP, SMB, WinRM, SSH). 4) Repeats until target data or domain controllers are reached.
+cls: Persistence (ATT&CK TA0003), lateral movement (TA0008), living-off-the-land binaries, pass-the-hash, remote service abuse, cloud and identity persistence.
+int: Windows event IDs (4624 logon types, 4688 process creation, 7045 service install), Sysmon, authentication logs, SSH authorized_keys, network segmentation.
+ex: [Documented] NotPetya (2017) spread laterally using EternalBlue plus credential harvesting and PsExec/WMI, causing large global losses (Maersk and others).
+imp: Wider compromise and longer dwell time.
+det: New services and tasks, remote logons from workstations to many hosts, lateral protocols between peers, admin tool use from non-admin hosts.
+prev: Network segmentation, LAPS for local admin passwords, restrict remote admin to jump hosts, tiered admin, disable SMBv1, EDR, MFA for admin, regular credential rotation.
+code: Sysmon config capturing process creation and network connections; Splunk/Sigma rule idea: alert on logon type 3 from one source to over 10 hosts in 10 minutes.
+lab: In a lab with 3 Windows VMs and Sysmon, perform an authorised admin remote execution (such as PsExec by your own admin account) then find all related events in the logs and write a Sigma rule.
+rel: OSA-02, IAM-02, NET-05, APT-02.
+mis: "Attackers always use malware" (they often use admin tools).
+key: Segment, limit admin credentials, and monitor remote execution telemetry.
+q: Windows event for service install? || 7045.
+q: What is LAPS? || Randomises local administrator passwords per machine.
+q: Why jump hosts? || Concentrate and monitor admin access.
+q: Lateral movement ATT&CK tactic ID? || TA0008.
+q: Living off the land? || Using built-in tools to avoid dropping malware.
+ref: MITRE ATT&CK TA0003 https://attack.mitre.org/tactics/TA0003/ ; MITRE ATT&CK TA0008 https://attack.mitre.org/tactics/TA0008/ ; SigmaHQ https://github.com/SigmaHQ/sigma
+
+#MODULE Database, Infrastructure and Zero-Day Exposure
+@ DBS-01 | - | 2 | Database Attack Surface and Hardening | MUST | 50 | WEB-02, FND-07
+desc: Identify database exposure paths and apply least privilege, network isolation, encryption and auditing.
+def: Database security addresses the confidentiality, integrity and availability of data stores against network exposure, weak authentication, excessive privileges, injection and data theft.
+why: Databases hold the crown-jewel data; they are often deployed with default ports, default or shared accounts and broad privileges.
+how: 1) Database port is reachable beyond the app tier or uses default credentials. 2) Attacker authenticates or injects through the app. 3) Over-privileged account reads or exports all tables. 4) Backups or snapshots with weak protection provide an alternate path.
+cls: Exposed instances (MongoDB, Elasticsearch, Redis without auth), default credentials, privilege abuse, injection (SQL and NoSQL), backup theft, insider data export, ransom of exposed databases.
+int: Authentication modes, roles and grants, row-level security, TDE and column encryption, audit logging, network ACLs, connection pooling accounts.
+ex: [Documented] 2017 wave of MongoDB ransom attacks hit tens of thousands of internet-exposed instances with no authentication, deleting data and leaving ransom notes.
+imp: Mass data theft or loss, compliance penalties.
+det: Database audit logs, unusual query volume or large exports, logins from unexpected hosts, schema changes.
+prev: Private subnets, no public exposure, strong auth and per-app accounts with minimal grants, TLS in transit, encryption at rest, patching, backups encrypted and access controlled, DB activity monitoring.
+code: PostgreSQL: `REVOKE ALL ON SCHEMA public FROM PUBLIC; CREATE ROLE app LOGIN PASSWORD '...'; GRANT SELECT,INSERT,UPDATE ON orders TO app;` and `pg_hba.conf` restricting to app subnet with `scram-sha-256`.
+lab: In Docker run PostgreSQL, create a least-privilege app role, enable `log_statement='ddl'`, and verify the role cannot drop tables.
+rel: WEB-02, API-03, INS-01, CLD-01.
+mis: "Internal databases do not need auth." "Encryption at rest stops SQL injection."
+key: Keep databases private, least-privileged, encrypted, and audited.
+q: Why separate app accounts? || Limit blast radius and enable attribution.
+q: Does TDE prevent injection data theft? || No.
+q: 2017 mass attack target? || Unauthenticated MongoDB.
+q: Auth method recommended for Postgres? || scram-sha-256.
+q: What to audit? || Logins, DDL, privilege changes, bulk reads.
+ref: CIS PostgreSQL Benchmark https://www.cisecurity.org/benchmark/postgresql ; OWASP Database Security Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Database_Security_Cheat_Sheet.html
+
+@ INF-01 | - | 2 | Server Misconfiguration and Exposed Services | MUST | 45 | FND-03, FND-06
+desc: Find and fix misconfigurations such as default credentials, open management ports, verbose errors and directory listings.
+def: Security misconfiguration (OWASP A05) is insecure default, incomplete or ad hoc configuration of servers, frameworks, cloud services and applications.
+why: Systems ship with convenience defaults, and complex stacks have many settings that drift over time.
+how: 1) Service deployed with defaults (admin console exposed, sample apps, debug mode). 2) Scanner or attacker finds it by port and banner enumeration. 3) Default credentials or verbose errors reveal access or internals.
+cls: Default accounts, exposed admin interfaces (RDP, SSH, Jenkins, phpMyAdmin), debug endpoints (Spring Actuator), directory listing, missing security headers, outdated TLS, unnecessary services, exposed `.git` or `.env` files.
+int: Port and service enumeration, banners, configuration baselines (CIS Benchmarks), configuration management and drift detection.
+ex: [Documented] 2019 and later exposures of Spring Boot Actuator endpoints leaking environment variables and heap dumps; Shodan-indexed exposed RDP and databases are a regular source of intrusions.
+imp: Initial access, data leakage, platform takeover.
+det: External attack surface scanning of your own ranges, config drift alerts, vulnerability scanners (Nessus, OpenVAS), log review of probing.
+prev: Hardening baselines (CIS), minimal install, remove defaults, restrict management interfaces to VPN/jump host, disable debug in production, infrastructure as code with review, automated scanning.
+code: Spring Boot: `management.endpoints.web.exposure.include=health,info` and secure the rest; nginx: `server_tokens off; autoindex off;`.
+lab: Scan your own lab VM with `nmap -sV` and OpenVAS, map each open service to a necessity, and close or restrict the rest.
+rel: DBS-01, CLD-01, INF-02, WEB-01.
+mis: "Obscure ports are secure." "Defaults are fine behind a firewall."
+key: Minimise, baseline, and continuously verify configuration.
+q: OWASP category? || A05 Security Misconfiguration.
+q: Tool to scan own hosts? || nmap, OpenVAS.
+q: Why disable debug in prod? || It leaks internals.
+q: Where to expose management? || Only via VPN or jump host.
+q: What is drift? || Deviation from the approved baseline.
+ref: OWASP A05:2021 https://owasp.org/Top10/A05_2021-Security_Misconfiguration/ ; CIS Benchmarks https://www.cisecurity.org/cis-benchmarks ; Nmap https://nmap.org/book/
+
+@ INF-02 | INF-01 | 4 | Zero-Day and N-Day Exploitation and Vulnerability Management | MUST | 70 | OSA-01, WEB-11, SEC-01
+desc: Explain the zero-day lifecycle, coordinated disclosure and how defenders operate when no patch exists.
+def: A zero-day is a vulnerability unknown to the vendor (or without an available patch) that is exploited or exploitable; an n-day is a known vulnerability exploited after disclosure but before patching.
+why: Software is complex; discovery by attackers can precede vendor knowledge, and patch adoption lags disclosure.
+how: 1) A researcher or attacker discovers a flaw (code audit, fuzzing, patch diffing). 2) An exploit is developed. 3) Use may be targeted and stealthy. 4) Discovery by defenders (crash analysis, telemetry) leads to a patch and CVE. 5) Public disclosure triggers n-day mass exploitation.
+cls: Zero-day in browser, OS, edge device, enterprise software; supply-chain zero-days; vulnerability research methods (fuzzing, static analysis, variant analysis).
+int: Coordinated vulnerability disclosure (90-day policies), CVE CNAs, bug bounty, exploit brokers, patch diffing, mitigations as virtual patches, KEV catalog.
+ex: [Documented] MOVEit Transfer (CVE-2023-34362, May 2023): SQL injection zero-day exploited by the Cl0p group to steal data from many organisations; Stuxnet (2010) used multiple Windows zero-days; Google Project Zero tracks in-the-wild zero-days annually.
+imp: No patch means exposure windows measured in days or weeks, with high-value targets compromised first.
+det: Behavioural detection (web server spawning shells), anomaly detection, threat intel feeds, compromise assessment after advisories, honeypots.
+prev: Reduce attack surface, defence in depth and segmentation, virtual patching (WAF), rapid emergency patch process using KEV, EDR, egress control, assume breach and hunt retroactively.
+code: Patch SLA example: KEV items with internet exposure patched or mitigated within 48 to 72 hours; automated inventory query by version via SBOM.
+lab: Take a past advisory (for example MOVEit) and write the detection hypotheses and a hunting query from the vendor's published indicators; build a decision flowchart for "no patch available".
+rel: WEB-11, OSA-01, SUP-01, SEC-02, SEC-03.
+mis: "Zero-days are the main way breaches happen" (most use known flaws and weak credentials).
+key: Reduce exposure and build detection and response that does not depend on a patch.
+q: Zero-day vs n-day? || Unknown to vendor vs known but unpatched.
+q: Which catalog drives patch urgency? || CISA KEV.
+q: Standard disclosure window? || Commonly 90 days (Project Zero).
+q: What is virtual patching? || Blocking exploit traffic at WAF/IPS before vendor patch.
+q: Which group exploited MOVEit? || Cl0p.
+ref: CISA MOVEit advisory AA23-158A https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-158a ; Google Project Zero policy https://googleprojectzero.blogspot.com/p/vulnerability-disclosure-policy.html ; CVE-2023-34362 https://nvd.nist.gov/vuln/detail/CVE-2023-34362

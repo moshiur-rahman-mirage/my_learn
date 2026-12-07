@@ -1,3 +1,4 @@
+import { reduceMotion } from '@/platform/motion'
 import { useEffect, useRef, useState } from 'react'
 import { Animated, Pressable, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -86,9 +87,10 @@ export function Celebrations() {
     if (!current) return
     haptic.success()
     shift.setValue(0)
-    Animated.spring(shift, { toValue: 1, useNativeDriver: true, friction: 7 }).start()
+    if (reduceMotion()) shift.setValue(1)
+    else Animated.spring(shift, { toValue: 1, useNativeDriver: true, friction: 7 }).start()
     const timer = setTimeout(() => {
-      Animated.timing(shift, { toValue: 0, duration: 220, useNativeDriver: true }).start(() => setQueue((q) => q.slice(1)))
+      Animated.timing(shift, { toValue: 0, duration: reduceMotion() ? 0 : 220, useNativeDriver: true }).start(() => setQueue((q) => q.slice(1)))
     }, current.tier ? TIER_MS[current.tier] : SHOW_MS)
     return () => clearTimeout(timer)
   }, [current, shift])

@@ -3,6 +3,7 @@ import { FlatList, Keyboard, type ScrollViewInstance, Linking, Modal, PanRespond
 import * as Battery from 'expo-battery'
 import * as Clipboard from 'expo-clipboard'
 import * as ScreenOrientation from 'expo-screen-orientation'
+import { applyDefaultOrientation } from '@/platform/orientation'
 import * as Brightness from 'expo-brightness'
 import { useKeepAwake } from 'expo-keep-awake'
 import Ionicons from '@expo/vector-icons/Ionicons'
@@ -33,7 +34,7 @@ export default function BookReaderScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const book = useLibrary((s) => s.books.find((b) => b.id === id))
   const loadedLib = useLibrary((s) => s.loaded)
-  if (!book) return loadedLib ? <EmptyState title="This book is gone" /> : <View style={{ flex: 1 }} />
+  if (!book) return loadedLib ? <EmptyState icon="trash-outline" title="This book is gone" /> : <View style={{ flex: 1 }} />
   return <Reader key={book.id} bookId={book.id} />
 }
 
@@ -261,8 +262,8 @@ function Reader({ bookId }: { bookId: string }) {
   // rotation: portrait by default (like the rest of the app); "Unlock rotation" in the menu lets it
   // follow the phone, and leaving the book puts portrait back
   useEffect(() => {
-    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {})
-    return () => { void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}) }
+    applyDefaultOrientation()
+    return () => applyDefaultOrientation()
   }, [])
   const toggleRot = async () => {
     try {
@@ -389,7 +390,7 @@ function Reader({ bookId }: { bookId: string }) {
       ) : null}
       {error ? (
         <View style={{ ...absFill, backgroundColor: ui.bg }}>
-          <EmptyState title="Can’t open this book" message={error}
+          <EmptyState icon="alert-circle-outline" title="Can’t open this book" message={error}
             action={<Pressable onPress={() => router.back()} accessibilityRole="button" style={{ padding: space.md }}><Text style={{ color: ui.bar, fontWeight: '800' }}>Back</Text></Pressable>} />
         </View>
       ) : null}

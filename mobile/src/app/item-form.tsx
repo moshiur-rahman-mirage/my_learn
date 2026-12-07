@@ -97,7 +97,7 @@ export default function ItemForm() {
             <Chip label="Topic" on={type === 'TOPIC'} onPress={() => setType('TOPIC')} />
             <Chip label="Module" on={type === 'MODULE'} onPress={() => setType('MODULE')} />
           </View>
-          <Text style={{ color: c.faint, fontSize: 12 }}>
+          <Text style={{ color: c.muted, fontSize: 12 }}>
             {type === 'TOPIC' ? 'Something to learn. Without sub-items it gets a checkbox.' : 'A container for topics; its progress comes from them.'}
           </Text>
         </View>

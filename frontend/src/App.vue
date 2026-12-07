@@ -132,16 +132,20 @@ onBeforeUnmount(() => {
       <span class="font-semibold">Learning Tracker</span>
     </header>
 
-    <div v-if="mobileOpen" class="fixed inset-0 z-40 bg-slate-900/50 md:hidden" @click="mobileOpen = false" />
+    <Transition name="fade">
+      <div v-if="mobileOpen" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[2px] md:hidden" @click="mobileOpen = false" />
+    </Transition>
 
     <!-- sidebar -->
     <aside
-      class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 dark:border-slate-800 dark:bg-slate-900"
+      class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out md:sticky md:top-0 md:h-screen md:translate-x-0 dark:border-slate-800 dark:bg-slate-900"
       :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
     >
       <div class="flex items-center gap-2 px-4 py-4">
-        <GraduationCap class="size-6 text-emerald-600" />
-        <span class="flex-1 font-semibold">Learning Tracker</span>
+        <span class="grid size-8 place-items-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 shadow-sm">
+          <GraduationCap class="size-5 text-white" />
+        </span>
+        <span class="flex-1 text-base font-semibold tracking-tight">Learning Tracker</span>
         <button class="icon-btn md:hidden" aria-label="Close menu" @click="mobileOpen = false"><X class="size-4" /></button>
       </div>
 
@@ -150,9 +154,9 @@ onBeforeUnmount(() => {
           v-for="item in nav"
           :key="item.to"
           :to="item.to"
-          class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium"
+          class="relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
           :class="isActive(item)
-            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+            ? 'bg-emerald-50 text-emerald-700 before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-emerald-500 dark:bg-emerald-500/10 dark:text-emerald-300'
             : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'"
         >
           <component :is="item.icon" class="size-4" /> <span class="flex-1">{{ item.label }}</span>
@@ -216,7 +220,11 @@ onBeforeUnmount(() => {
 
     <main class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10">
       <div class="mx-auto max-w-6xl">
-        <RouterView />
+        <RouterView v-slot="{ Component, route: r }">
+          <Transition name="page" appear>
+            <component :is="Component" :key="r.path" />
+          </Transition>
+        </RouterView>
       </div>
     </main>
   </div>

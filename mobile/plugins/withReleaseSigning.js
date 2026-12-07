@@ -18,6 +18,9 @@ if (tomoKsFile.exists()) {
         throw new GradleException("keystore.properties must define storeFile, storePassword, keyAlias, keyPassword")
     }
 }
+if (tomoKeystoreProps == null) {
+    logger.warn("WARNING: android/keystore.properties not found - the release APK is signed with the DEBUG key (fine for sideloading, not for publishing).")
+}
 ${MARKER} (end)
 `;
 

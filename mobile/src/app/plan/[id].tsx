@@ -4,6 +4,8 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
 import { getPlan } from '@/data/plans'
+import { getPlanEstimate } from '@/data/planEstimate'
+import { formatDuration } from '@/domain/planEstimate'
 import { isShortReadPlanIncluded, setShortReadPlanIncluded } from '@/data/shortRead'
 import { loadTree } from '@/data/tree'
 import { RuleError, setCompletion } from '@/data/items'
@@ -11,7 +13,7 @@ import { exportPlanCsv } from '@/data/exportCsv'
 import { StaleError, updatePlan } from '@/data/structure'
 import { haptic } from '@/platform/haptics'
 import { shareTextFile } from '@/platform/share'
-import { percentLabel } from '@/domain/progress'
+import { percentLabel, percentShort } from '@/domain/progress'
 import { walk } from '@/domain/tree'
 import type { Plan, TreeNode } from '@/domain/types'
 import { isDone, parentIds, visibleRows } from '@/domain/visibleRows'
@@ -25,7 +27,8 @@ import { Chip, EmptyState, ErrorText, Loading, PriorityBadge } from '@/ui/compon
 import { itemActions } from '@/ui/itemActions'
 import { PaceBadge } from '@/ui/PaceBadge'
 import { PlanCover } from '@/ui/PlanCover'
-import { radius, space, type, useColors } from '@/ui/theme'
+import { PlanPath } from '@/ui/PlanPath'
+import { radius, space, type, useColors, useDesign } from '@/ui/theme'
 
 const openTopic = (node: TreeNode) =>
   node.hasNotes
@@ -41,6 +44,8 @@ export default function PlanScreen() {
   const bump = useDataVersion((s) => s.bump)
   const runSync = useSync((s) => s.run)
   const syncRunning = useSync((s) => s.running)
+  const design = useDesign()
+  const [pathMode, setPathMode] = useState(true)
   const [hideDone, setHideDone] = useState(false)
   const [sheet, setSheet] = useState<{ title: string; actions: SheetAction[] } | null>(null)
   const { data, error } = useQuery(async (d) => ({
@@ -48,6 +53,9 @@ export default function PlanScreen() {
     tree: await loadTree(d, planId),
     shortReadIncluded: await isShortReadPlanIncluded(d, planId),
   }), `plan:${planId}`)
+
+  // reading time left: a separate, slower query so the table of contents appears first
+  const { data: estimate } = useQuery((d) => getPlanEstimate(d, planId), `plan-estimate:${planId}`)
 
   const expandedIds = useExpanded((s) => s.byPlan[planId])
   const setExpanded = useExpanded((s) => s.set)
@@ -58,8 +66,15 @@ export default function PlanScreen() {
     [expandedIds, data],
   )
   const rows = useMemo(() => (data ? visibleRows(data.tree, expanded, hideDone) : []), [data, expanded, hideDone])
-  // chapter numbers: position among the top-level items
-  const chapterNo = useMemo(() => new Map((data?.tree ?? []).map((n, i) => [n.id, i + 1])), [data])
+  // priority chips earn their place only when a plan mixes priorities
+  const mixedPriorities = useMemo(() => {
+    const seen = new Set<string>()
+    for (const n of walk(data?.tree ?? [])) seen.add(n.priority ?? '')
+    return seen.size > 1
+  }, [data])
+  // chapter numbers: only top-level items that are chapters (have children) are counted, so loose
+  // top-level topics between them don't leave gaps (01, 02, 03… not 01, 03, 04)
+  const chapterNo = useMemo(() => new Map((data?.tree ?? []).filter((n) => !n.leaf).map((n, i) => [n.id, i + 1])), [data])
   // the first topic not yet done, in reading order: where "Continue" takes you
   const resume = useMemo(() => {
     if (!data) return null
@@ -100,7 +115,7 @@ export default function PlanScreen() {
   [db, planId, bump])
 
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
-  if (!data.plan) return <EmptyState title="This plan is gone" message="It was deleted, maybe on your computer." />
+  if (!data.plan) return <EmptyState icon="trash-outline" title="This plan is gone" message="It was deleted, maybe on your computer." />
   const plan: Plan = data.plan
   const allIds = parentIds(data.tree)
 
@@ -108,7 +123,7 @@ export default function PlanScreen() {
   const toggleArchived = async () => {
     try {
       await updatePlan(db, plan.id, {
-        name: plan.name, description: plan.description, targetDate: plan.targetDate,
+        name: plan.name, description: plan.description, targetDate: plan.targetDate, tag: plan.tag,
         status: plan.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE', version: plan.version,
       })
       bump()
@@ -196,9 +211,11 @@ It will be sent with the next successful sync.`
           title: '',
           headerStyle: { backgroundColor: c.bg },
           headerRight: () => (
-            <View style={{ flexDirection: 'row', gap: space.lg }}>
-              <Pressable onPress={addTopLevel} hitSlop={12} accessibilityRole="button" accessibilityLabel="Add a top-level item">
-                <Ionicons name="add" size={26} color={c.text} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+              <Pressable onPress={addTopLevel} hitSlop={8} accessibilityRole="button" accessibilityLabel="Add a chapter or topic"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1, borderColor: c.border }}>
+                <Ionicons name="add" size={18} color={c.text} />
+                <Text style={{ color: c.text, fontWeight: '600', fontSize: 13 }}>Add</Text>
               </Pressable>
               <Pressable onPress={planMenu} hitSlop={12} accessibilityRole="button" accessibilityLabel="Plan actions">
                 <Ionicons name="ellipsis-vertical" size={22} color={c.text} />
@@ -208,6 +225,19 @@ It will be sent with the next successful sync.`
         }}
       />
       <ActionSheet visible={sheet !== null} onClose={() => setSheet(null)} title={sheet?.title} actions={sheet?.actions ?? []} />
+      {design.id === 'playful' && pathMode ? (
+        <PlanPath
+          tree={data.tree}
+          header={{
+            title: plan.name,
+            progress: `${percentShort(plan.progress)} · ${plan.progress.completed}/${plan.progress.total} topics${estimate && estimate.notesLeft > 0 ? ` · ~${formatDuration(estimate.leftMinutes)} left` : ''}`,
+            onList: () => setPathMode(false),
+          }}
+          onTick={onTick}
+          onOpen={openTopic}
+          bottomPad={resume ? 96 : space.xl}
+        />
+      ) : (
       <FlatList
         data={rows}
         keyExtractor={(r) => String(r.node.id)}
@@ -217,19 +247,28 @@ It will be sent with the next successful sync.`
         ListHeaderComponent={
           <View style={{ paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.lg, gap: space.lg }}>
             <View style={{ alignItems: 'center', gap: space.md }}>
-              <PlanCover name={plan.name} width={120} height={164} />
+              <PlanCover name={plan.name} width={72} height={98} />
               <Text style={{ ...type.display, fontSize: 26, lineHeight: 32, color: c.text, textAlign: 'center' }} numberOfLines={3}>{plan.name}</Text>
               {plan.description ? <Text style={{ ...type.body, color: c.muted, textAlign: 'center' }} numberOfLines={3}>{plan.description}</Text> : null}
             </View>
             <View style={{ flexDirection: 'row', borderRadius: radius.card, borderWidth: 1, borderColor: c.border, backgroundColor: c.card }}>
-              <Fact value={percentLabel(plan.progress)} label="read" accent />
-              <Fact value={`${plan.progress.completed}/${plan.progress.total}`} label="topics" />
+              <Fact value={percentShort(plan.progress)} label={`${plan.progress.completed} of ${plan.progress.total} read`} accent />
               <Fact value={String(data.tree.length)} label="chapters" />
+              {estimate && estimate.notes > 0 ? (
+                <Fact value={estimate.notesLeft === 0 ? 'Done' : `~${formatDuration(estimate.leftMinutes)}`} label={estimate.notesLeft === 0 ? 'all notes read' : 'left to read'} />
+              ) : null}
             </View>
+            {estimate && estimate.notes > 0 && estimate.notesLeft > 0 ? (
+              <Text style={{ ...type.caption, color: c.muted, textAlign: 'center', marginTop: -space.sm }}>
+                Estimated from {estimate.notesLeft} note{estimate.notesLeft === 1 ? '' : 's'} at your reading speed
+                {estimate.notes < data.plan.progress.total ? ` · ${data.plan.progress.total - estimate.notes} topics have no note` : ''}
+              </Text>
+            ) : null}
             <PaceBadge pace={plan.pace} detailed />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ ...type.overline, color: c.muted }}>CONTENTS</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
+                {design.id === 'playful' ? <Chip label="Path" on={false} onPress={() => setPathMode(true)} /> : null}
                 <Chip label="Hide done" on={hideDone} onPress={() => setHideDone((h) => !h)} />
                 <Chip
                   label={expanded.size > 0 ? 'Collapse' : 'Expand'}
@@ -241,7 +280,7 @@ It will be sent with the next successful sync.`
           </View>
         }
         ListEmptyComponent={
-          <EmptyState title={hideDone ? 'Everything here is done' : 'This plan is empty'} message={hideDone ? 'Nice work.' : undefined} />
+          <EmptyState icon={hideDone ? 'checkmark-done-outline' : 'list-outline'} title={hideDone ? 'Everything here is done' : 'This plan is empty'} message={hideDone ? 'Nice work.' : undefined} />
         }
         renderItem={({ item }) => (
           <TocRow
@@ -249,12 +288,14 @@ It will be sent with the next successful sync.`
             depth={item.depth}
             chapter={item.depth === 0 && !item.node.leaf ? chapterNo.get(item.node.id) ?? null : null}
             expanded={expanded.has(item.node.id)}
+            showPriority={mixedPriorities}
             onToggle={onToggleExpand}
             onTick={onTick}
             onMenu={rowMenu}
           />
         )}
       />
+      )}
       {resume ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: space.lg }}>
           <Pressable
@@ -291,8 +332,10 @@ function Fact({ value, label, accent }: { value: string; label: string; accent?:
   )
 }
 
-const TocRow = memo(function TocRow({ node, depth, chapter, expanded, onToggle, onTick, onMenu }: {
+const TocRow = memo(function TocRow({ node, depth, chapter, expanded, showPriority, onToggle, onTick, onMenu }: {
   node: TreeNode
+  /** false when every topic shares one priority: the chip would then say nothing */
+  showPriority: boolean
   depth: number
   /** set on top-level modules: shown as a chapter number */
   chapter: number | null
@@ -320,7 +363,10 @@ const TocRow = memo(function TocRow({ node, depth, chapter, expanded, onToggle, 
           {String(chapter).padStart(2, '0')}
         </Text>
         <View style={{ flex: 1, gap: 6 }}>
-          <Text style={{ ...type.bookTitle, color: done ? c.faint : c.text, opacity: done ? 0.55 : 1, textDecorationLine: done ? 'line-through' : 'none', textDecorationColor: c.text }} numberOfLines={2}>{node.name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ ...type.bookTitle, color: done ? c.muted : c.text, flexShrink: 1 }} numberOfLines={2}>{node.name}</Text>
+            {done ? <Ionicons name="checkmark-circle" size={16} color={c.done} accessibilityLabel="finished" /> : null}
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <View style={{ flex: 1, maxWidth: 140, height: 3, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
               <View style={{ width: `${node.progress.percent ?? 0}%`, height: '100%', backgroundColor: c.primary }} />
@@ -363,24 +409,24 @@ const TocRow = memo(function TocRow({ node, depth, chapter, expanded, onToggle, 
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, flexWrap: 'wrap' }}>
           <Text style={{
-            color: done ? c.faint : c.text, opacity: done ? 0.55 : 1, textDecorationLine: done ? 'line-through' : 'none', textDecorationColor: c.text, fontSize: 15, lineHeight: 21,
+            color: done ? c.muted : c.text, fontSize: 15, lineHeight: 21,
             fontWeight: node.type === 'MODULE' ? '700' : '400', flexShrink: 1,
           }}>
             {node.name}
           </Text>
-          <PriorityBadge priority={node.priority} />
+          {showPriority ? <PriorityBadge priority={node.priority} /> : null}
         </View>
         {!node.leaf ? (
-          <Text style={{ ...type.caption, color: c.faint }}>{percentLabel(node.progress)} · {node.progress.completed}/{node.progress.total}</Text>
+          <Text style={{ ...type.caption, color: c.muted }}>{percentLabel(node.progress)} · {node.progress.completed}/{node.progress.total}</Text>
         ) : node.type === 'MODULE' ? (
-          <Text style={{ ...type.caption, color: c.faint }}>Empty module</Text>
+          <Text style={{ ...type.caption, color: c.muted }}>Empty module</Text>
         ) : null}
       </Pressable>
       {node.hasNotes ? <Ionicons name="book-outline" size={15} color={c.faint} accessibilityLabel="has a note" /> : null}
       {node.flashcards > 0 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: 6 }} accessibilityLabel={`${node.flashcards} flashcards`}>
           <Ionicons name="albums-outline" size={13} color={c.faint} />
-          <Text style={{ color: c.faint, fontSize: 11 }}>{node.flashcards}</Text>
+          <Text style={{ color: c.muted, fontSize: 11 }}>{node.flashcards}</Text>
         </View>
       ) : null}
       <Pressable onPress={() => onMenu(node)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Actions for ${node.name}`}

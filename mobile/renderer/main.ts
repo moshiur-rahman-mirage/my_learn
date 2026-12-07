@@ -27,7 +27,7 @@ interface Payload {
   /** page background: 'auto' follows dark/light */
   readingTheme?: 'auto' | 'paper' | 'sepia' | 'night'
   /** 'page': the reader, a full-screen scrolling page (reports scroll progress); default: embedded */
-  mode?: 'embedded' | 'page'
+  mode?: 'embedded' | 'page' | 'preview'
 }
 
 declare global {
@@ -58,7 +58,7 @@ window.renderNote = async (p: Payload) => {
   html.dataset.theme = theme
   html.dataset.mode = p.mode ?? 'embedded'
   html.dataset.font = p.font ?? 'sans'
-  html.style.fontSize = `${(p.mode === 'page' ? 17 : 16) * (p.fontScale ?? 1)}px`
+  html.style.fontSize = `${(p.mode === 'page' || p.mode === 'preview' ? 17 : 16) * (p.fontScale ?? 1)}px`
   html.style.setProperty('--line-height', String(p.lineHeight ?? 1.65))
   const names = new Set(p.names)
   if (p.format === 'MARKDOWN') {

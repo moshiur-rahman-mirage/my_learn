@@ -13,7 +13,7 @@ export async function pickAndAddBooks(): Promise<void> {
   try {
     res = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true })
   } catch (e) {
-    Alert.alert('Could not open files', e instanceof Error ? e.message : String(e))
+    Alert.alert('Couldn’t open files', e instanceof Error ? e.message : String(e))
     return
   }
   if (res.canceled || !res.assets.length) return

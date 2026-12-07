@@ -42,6 +42,10 @@ export interface ForcedPlan {
   planName: string
   requestedAt: string
   changes: Change[]
+  /** a large copy travels in several requests: true on every piece but the last (rows written, nothing deleted) */
+  more?: boolean
+  /** on the last piece of a split copy: `entity:key` of every row of the whole copy, so the rest can be deleted */
+  keep?: string[]
 }
 
 /** The id a received plan is acknowledged by (backend SyncDtos.ForcedPlan.id). */

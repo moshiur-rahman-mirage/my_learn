@@ -17,7 +17,7 @@ import { highlightsMarkdown, toMarks, type HlColor, type NoteHighlight } from '@
 import { estimateReadingTime } from '@/domain/shortRead'
 import { speechText } from '@/domain/speechText'
 import { haptic } from '@/platform/haptics'
-import { handingOver, setHandingOver, speak, stopSpeaking, useListening } from '@/platform/speech'
+import { handingOver, pauseSpeaking, resumeSpeaking, seekSpeaking, setHandingOver, speak, stopSpeaking, useListening } from '@/platform/speech'
 import { NoteView, type NoteViewHandle, type PageSelection } from '@/note/NoteView'
 import { usePrefs } from '@/state/prefs'
 import { useDataVersion } from '@/state/stores'
@@ -108,10 +108,10 @@ export default function ReaderScreen() {
     patch({ read: true })
     haptic.success()
     try {
-      await markShortRead(db, itemId)
+      if (!isRead) await markShortRead(db, itemId)
       // read means done: finishing a note ticks its topic (the read log stays for streak and XP)
-      const row = await db.first<{ completed: number }>('SELECT completed FROM learning_item WHERE id = ?', [itemId])
-      if (row && !row.completed) {
+      const row = await db.first<{ is_completed: number }>('SELECT is_completed FROM learning_item WHERE id = ?', [itemId])
+      if (row && !row.is_completed) {
         try {
           await setCompletion(db, itemId, true)
           patch({ completed: true })
@@ -130,8 +130,11 @@ export default function ReaderScreen() {
 
   // remember how far you got, a moment after you stop scrolling
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingSave = useRef<(() => void) | null>(null)
+  // leaving within the 1.2 s pause still saves where you were (it used to be dropped)
   useEffect(() => () => {
     if (saveTimer.current) clearTimeout(saveTimer.current)
+    pendingSave.current?.()
   }, [])
   const onProgress = (fraction: number) => {
     setRead((r) => {
@@ -139,22 +142,28 @@ export default function ReaderScreen() {
       const finished = was ? fraction >= LEAVE_END : fraction >= END
       return r.itemId === itemId && r.fraction === fraction && r.finished === finished ? r : { itemId, fraction, finished }
     })
-    // reaching the end of a note marks it read
-    if (fraction >= END && content) {
-      if (!isRead) void markAsRead()
-      recordSpeed()
-    }
+    // reaching the end only records reading speed; the reader taps Done themselves
+    if (fraction >= END && content) recordSpeed()
     if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => void saveReadingProgress(db, itemId, fraction), 1200)
+    const save = () => {
+      pendingSave.current = null
+      void saveReadingProgress(db, itemId, fraction)
+    }
+    pendingSave.current = save
+    saveTimer.current = setTimeout(save, 1200)
   }
 
   // read aloud: from the top of this note to its end, then on into the next note (see platform/speech)
   const listening = useListening((s) => s.listening)
   const rateRef = useRef(prefs.speechRate)
+  const progressRef = useRef(0)
+  // already listening when this page opened = carried over from the previous note: start at its top
+  const carried = useRef(useListening.getState().listening)
   const navRef = useRef(nav)
   const markRef = useRef(markAsRead)
   useEffect(() => {
     rateRef.current = prefs.speechRate
+    progressRef.current = progress
     navRef.current = nav
     markRef.current = markAsRead
   })
@@ -163,6 +172,9 @@ export default function ReaderScreen() {
     if (!listening || !content || !format) return
     setHandingOver(false)
     const text = speechText(content, format)
+    // start where the reader is in the page (not at the top), unless carried over from the last note
+    const from = carried.current ? 0 : progressRef.current > 0.02 ? progressRef.current : 0
+    carried.current = false
     speak(`${title}.
 ${text}`, () => rateRef.current, () => {
       void markRef.current()
@@ -170,7 +182,7 @@ ${text}`, () => rateRef.current, () => {
       if (next === null) { stopSpeaking(); return }
       setHandingOver(true)
       router.replace({ pathname: '/read/[id]', params: { id: String(next) } })
-    })
+    }, undefined, from)
   }, [listening, content, format, title, itemId])
   useEffect(() => () => {
     if (handingOver) { stopSpeaking(true); setHandingOver(false) } else if (useListening.getState().listening) stopSpeaking() // leaving must not cut off the Saved queue's voice
@@ -222,7 +234,7 @@ ${text}`, () => rateRef.current, () => {
 
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
   const { detail } = data
-  if (!detail) return <EmptyState title="This topic is gone" />
+  if (!detail) return <EmptyState icon="trash-outline" title="This topic is gone" />
 
   const theme: Theme = prefs.readingTheme === 'auto' ? (scheme === 'dark' ? 'night' : 'paper') : prefs.readingTheme
   const ui = chromeFor(prefs.accent)[theme]
@@ -242,6 +254,24 @@ ${text}`, () => rateRef.current, () => {
       haptic.tap()
       setPeek(preview)
     } else Alert.alert('No such topic', `There’s no item named “${target}” in this plan.`)
+  }
+  // one "done" for both ideas: ticking it logs the reading and ticks the topic; tapping again undoes the tick
+  const finish = async () => {
+    if (!detail.checkable) {
+      if (!isRead) await markAsRead()
+      return
+    }
+    if (item.completed) return markDone()
+    patch({ completed: true, read: true })
+    haptic.success()
+    try {
+      if (!isRead) await markShortRead(db, itemId)
+      await setCompletion(db, itemId, true)
+      bump()
+    } catch (e) {
+      patch({ completed: false, read: isRead })
+      Alert.alert('Can’t mark as done', e instanceof Error ? e.message : String(e))
+    }
   }
   const markDone = async () => {
     const was = item.completed
@@ -269,7 +299,7 @@ ${text}`, () => rateRef.current, () => {
             onWikiLink={openWiki} onProgress={onProgress} onTap={toggleChrome} ref={noteView}
             highlights={marks} onSelection={setSelection} onHighlightTap={setEditing} />
         ) : (
-          <EmptyState title="No notes for this topic yet" message="Write one from the topic screen; it appears here as a full page." />
+          <EmptyState icon="document-text-outline" title="No notes for this topic yet" message="Write one from the topic screen; it appears here as a full page." />
         )}
       </View>
 
@@ -283,12 +313,12 @@ ${text}`, () => rateRef.current, () => {
             <IconButton color={ui.fg} name="chevron-back" label="Back" onPress={() => router.back()} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: ui.muted, fontSize: 11 }} numberOfLines={1}>
-                {[detail.planName, ...detail.path].join(' › ')}
+                {detail.path.length ? detail.path[detail.path.length - 1] : detail.planName}
               </Text>
               <Text style={{ color: ui.fg, fontSize: 15, fontFamily: SERIF }} numberOfLines={1}>{item.name}</Text>
             </View>
             {content ? (
-              <IconButton color={highlights.length ? ui.bar : ui.fg} name={highlights.length ? 'color-fill' : 'color-fill-outline'}
+              <IconButton color={highlights.length ? ui.bar : ui.fg} name={highlights.length ? 'bookmarks' : 'bookmarks-outline'}
                 label={`Highlights and notes${highlights.length ? `, ${highlights.length}` : ''}`} onPress={() => setListOpen(true)} />
             ) : null}
             {content ? (
@@ -305,14 +335,15 @@ ${text}`, () => rateRef.current, () => {
 
       {/* bottom: the finish card at the end of the note, otherwise the controls */}
       <View pointerEvents="box-none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-        {atEnd ? (
+        {listening ? <ReadAloudBar ui={ui} bottom={insets.bottom} /> : null}
+        {atEnd && !listening ? (
           <FinishedCard
             ui={ui}
             bottom={insets.bottom}
             minutes={minutes}
-            checkable={detail.checkable}
-            completed={item.completed}
-            onDone={() => void markDone()}
+            checkable
+            completed={detail.checkable ? item.completed : isRead}
+            onDone={() => void finish()}
             nextId={nav?.nextId ?? null}
             onNext={() => go(nav?.nextId ?? null)}
           />
@@ -329,12 +360,18 @@ ${text}`, () => rateRef.current, () => {
                 </Text>
               ) : null}
               <Text style={{ color: ui.muted, fontSize: 11 }}>
-                {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count}` : ' '}
+                {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count} in this plan` : ' '}
               </Text>
             </View>
             {detail.checkable ? (
-              <IconButton color={item.completed ? ui.bar : ui.fg} name={item.completed ? 'checkmark-circle' : 'checkmark-circle-outline'}
-                label={item.completed ? 'Done, tap to undo' : 'Mark as done'} onPress={() => void markDone()} />
+              <Pressable onPress={() => void finish()} accessibilityRole="button" accessibilityLabel={item.completed ? 'Read. Tap to mark as not read' : 'Mark as read'}
+                style={({ pressed }) => ({
+                  flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18,
+                  backgroundColor: item.completed ? 'transparent' : ui.bar, borderWidth: item.completed ? 1 : 0, borderColor: ui.line, opacity: pressed ? 0.8 : 1,
+                })}>
+                <Ionicons name={item.completed ? 'checkmark-circle' : 'checkmark'} size={16} color={item.completed ? ui.bar : ui.bg} />
+                <Text style={{ color: item.completed ? ui.fg : ui.bg, fontWeight: '700', fontSize: 13 }}>{item.completed ? 'Read' : 'Mark read'}</Text>
+              </Pressable>
             ) : null}
             <IconButton color={ui.fg} name="chevron-forward-circle-outline" label="Next note" onPress={() => go(nav?.nextId ?? null)} disabled={!nav?.nextId} />
           </View>
@@ -361,6 +398,38 @@ ${text}`, () => rateRef.current, () => {
   )
 }
 
+/** Media-style controls while reading aloud: play/pause, a seekable progress bar, and stop. */
+function ReadAloudBar({ ui, bottom }: { ui: Chrome; bottom: number }) {
+  const { paused, index, total } = useListening()
+  const width = useRef(1)
+  const [drag, setDrag] = useState<number | null>(null)
+  const shown = drag ?? (total > 1 ? index / (total - 1) : 0)
+  const at = (x: number) => Math.min(1, Math.max(0, x / width.current))
+  return (
+    <View style={{
+      flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingTop: space.xs,
+      paddingBottom: bottom + space.xs, borderTopWidth: 1, borderTopColor: ui.line, backgroundColor: ui.panel,
+    }}>
+      <IconButton color={ui.bar} name={paused ? 'play-circle' : 'pause-circle'} label={paused ? 'Resume reading aloud' : 'Pause reading aloud'}
+        onPress={() => (paused ? resumeSpeaking() : pauseSpeaking())} />
+      <View style={{ flex: 1, height: 36, justifyContent: 'center' }}
+        onLayout={(e) => { width.current = Math.max(1, e.nativeEvent.layout.width) }}
+        onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}
+        onResponderGrant={(e) => setDrag(at(e.nativeEvent.locationX))}
+        onResponderMove={(e) => setDrag(at(e.nativeEvent.locationX))}
+        onResponderRelease={(e) => { seekSpeaking(at(e.nativeEvent.locationX)); setDrag(null) }}
+        onResponderTerminate={() => setDrag(null)}
+        accessibilityRole="adjustable" accessibilityLabel="Reading aloud position">
+        <View style={{ height: 4, borderRadius: 2, backgroundColor: ui.line }}>
+          <View style={{ height: 4, borderRadius: 2, width: `${Math.round(shown * 100)}%`, backgroundColor: ui.bar }} />
+        </View>
+        <View pointerEvents="none" style={{ position: 'absolute', left: `${shown * 100}%`, marginLeft: -7, width: 14, height: 14, borderRadius: 7, backgroundColor: ui.bar }} />
+      </View>
+      <IconButton color={ui.fg} name="stop-circle-outline" label="Stop reading aloud" onPress={() => stopSpeaking()} />
+    </View>
+  )
+}
+
 /** The end of a note: a quiet moment of done, then where to go next. */
 function FinishedCard({ ui, bottom, minutes, checkable, completed, onDone, nextId, onNext }: {
   ui: Chrome
@@ -380,7 +449,7 @@ function FinishedCard({ ui, bottom, minutes, checkable, completed, onDone, nextI
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ color: ui.fg, fontFamily: SERIF, fontSize: 20 }}>You finished this note</Text>
-          <Text style={{ color: ui.muted, fontSize: 12 }}>About {minutes} min · marked as read</Text>
+          <Text style={{ color: ui.muted, fontSize: 12 }}>About {minutes} min</Text>
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -391,7 +460,7 @@ function FinishedCard({ ui, bottom, minutes, checkable, completed, onDone, nextI
               borderRadius: radius.pill, borderWidth: 1.5, borderColor: ui.bar, backgroundColor: 'transparent',
             }}>
             <Ionicons name={completed ? 'checkmark-circle' : 'checkmark-done-outline'} size={18} color={ui.bar} />
-            <Text style={{ color: ui.bar, fontWeight: '800' }}>{completed ? 'Topic done' : 'Mark topic done'}</Text>
+            <Text style={{ color: ui.bar, fontWeight: '800' }}>{completed ? 'Done' : 'Mark as done'}</Text>
           </Pressable>
         ) : null}
         <Pressable onPress={nextId ? onNext : () => router.back()} accessibilityRole="button"

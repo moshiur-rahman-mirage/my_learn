@@ -1,0 +1,210 @@
+#MODULE Security Principles and Risk Vocabulary
+@ FND-01 | - | 1 | CIA Triad and Core Security Principles | MUST | 45 | -
+desc: Explain confidentiality, integrity and availability and apply least privilege, defence in depth and fail-safe defaults to a system.
+def: The CIA triad is the model that defines what security protects: confidentiality (only authorised parties read data), integrity (data and systems change only in authorised ways) and availability (authorised users can use the system when needed). Core design principles (least privilege, defence in depth, fail-safe defaults, separation of duties, complete mediation, economy of mechanism) describe how to achieve those goals.
+why: Systems are built for function first. Without an explicit model of what must be protected, controls are added ad hoc and attackers find the unprotected property. The triad gives a shared vocabulary for classifying every attack in this course.
+how: 1) List the assets (data, services, accounts). 2) For each asset decide which of C, I, A matters most. 3) Choose controls per property: encryption and access control for C, hashing, signatures and validation for I, redundancy and rate limiting for A. 4) Layer controls so one failure does not expose the asset (defence in depth). 5) Default to deny and grant minimum rights (least privilege).
+cls: Attacks are classified by the property they break: disclosure (confidentiality), tampering or forgery (integrity), disruption or destruction (availability). Many attacks break several, for example ransomware breaks availability and, with data theft, confidentiality. Related properties: authenticity, non-repudiation, accountability.
+int: Controls are preventive (firewall, MFA), detective (logging, IDS) or corrective (backup restore, patching). Principle of complete mediation means every access is checked, not only the first. Saltzer and Schroeder (1975) listed the classic design principles still used in NIST guidance.
+ex: [Documented] 2017 Equifax breach: a missed patch for Apache Struts (CVE-2017-5638) let attackers read personal data of about 147 million people (confidentiality), and weak segmentation and expired certificate monitoring meant defence in depth failed at several layers (US GAO report GAO-18-559).
+imp: Confidentiality loss causes regulatory fines and identity theft; integrity loss corrupts decisions, financial records or safety systems; availability loss halts revenue and operations. Impact is usually measured as business cost, not technical severity.
+det: Detection is mapped per property: DLP and anomalous data egress alerts (C), file integrity monitoring and signed artifacts (I), uptime and capacity monitoring (A).
+prev: Pick the property that matters most for each asset, apply least privilege and deny-by-default, never rely on one control, and record who accessed what (accountability).
+code: Deny-by-default firewall policy example (nftables): `table inet f { chain input { type filter hook input priority 0; policy drop; ct state established,related accept; tcp dport 443 accept } }`. Only listed traffic is allowed, which is fail-safe defaults in one rule set.
+lab: In a notebook, pick a personal blog app. Write a table of 5 assets, the C/I/A priority of each, one threat per property and one control per threat. No tooling needed; review with a peer.
+rel: See FND-02 (risk), FND-07 (authentication and authorisation), SEC-01 (threat modelling), every attack subject in later phases.
+mis: "Security means secrecy" (it also means integrity and availability). "A firewall makes us secure" (single control, no depth). "Availability is an ops problem" (DDoS and ransomware are security attacks).
+key: Every attack breaks C, I or A (often more than one). Layer controls, default to deny, grant least privilege.
+q: What does the I in CIA protect? || Integrity: data and systems change only in authorised, detectable ways.
+q: Which CIA property does a DDoS attack target? || Availability.
+q: Why is defence in depth preferred to one strong control? || Any single control can fail or be bypassed; layers limit blast radius.
+q: What does fail-safe default mean? || Access is denied unless explicitly granted, so errors fail closed.
+q: Give a control that is preventive and one that is detective. || Preventive: MFA. Detective: audit log alerting.
+ref: NIST SP 800-53 Rev. 5 https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final ; NIST SP 800-160 Vol. 1 https://csrc.nist.gov/pubs/sp/800/160/v1/r1/final ; US GAO-18-559 https://www.gao.gov/products/gao-18-559
+
+@ FND-02 | FND-01 | 1 | Threats, Vulnerabilities, Risk and Attack Surface | MUST | 45 | FND-01
+desc: Distinguish threat, vulnerability, exploit, risk and attack surface and estimate risk qualitatively.
+def: A vulnerability is a weakness; a threat is a potential cause of harm; an exploit is a technique or code that uses a vulnerability; risk is the likelihood of a threat exploiting a vulnerability multiplied by the impact; attack surface is the sum of points where an attacker can interact with a system.
+why: Teams cannot fix everything. Risk reasoning decides what to fix first and prevents spending on low-value controls.
+how: 1) Enumerate assets and entry points (attack surface). 2) Identify threat actors and their capability. 3) Identify vulnerabilities (scans, reviews, tests). 4) Rate likelihood and impact (for example 1 to 5). 5) Prioritise, then accept, mitigate, transfer or avoid each risk.
+cls: Vulnerability classes: design flaws, implementation bugs, misconfiguration, human factors. Threat actors: opportunistic criminals, organised crime, insiders, hacktivists, nation states. Risk treatments: mitigate, transfer, avoid, accept.
+int: Likelihood inputs include exposure (internet facing), exploit availability and attacker skill. Impact inputs include data sensitivity and business criticality. Frameworks: NIST RMF (SP 800-37), ISO 27005, FAIR for quantitative analysis.
+ex: [Documented] CISA's Known Exploited Vulnerabilities (KEV) catalog prioritises vulnerabilities with confirmed active exploitation, showing that exploitation evidence changes risk ranking more than raw severity score.
+imp: Poor risk reasoning leaves critical, exposed flaws unpatched while effort goes to low-risk findings.
+det: Track attack surface drift: asset inventory, external attack surface scans of your own ranges, new open ports or domains.
+prev: Reduce the surface (turn off unused services), keep an asset inventory, patch by exposure plus exploitation evidence, review risk register regularly.
+code: Simple risk score in Python: `risk = likelihood * impact  # each 1..5; treat >= 15 as high` then sort findings descending to build a patch queue.
+lab: Take 10 findings from a scan of your own lab VM (or an invented list). Score likelihood and impact, rank them, then re-rank after checking whether each appears in CISA KEV.
+rel: FND-09 (CVE, CWE, CVSS), SEC-01 (threat modelling), INF-02 (patching and zero-days).
+mis: "High CVSS means high risk" (CVSS measures severity, not your risk). "No known exploit means safe" (exploit may exist privately).
+key: Risk = likelihood x impact. Shrink the attack surface and prioritise using exposure and active exploitation.
+q: Define attack surface. || All points where an attacker can interact with or supply input to a system.
+q: Is a vulnerability the same as risk? || No; risk also needs a threat, likelihood and impact.
+q: Name four risk treatments. || Mitigate, transfer, avoid, accept.
+q: Why use the KEV catalog? || It lists vulnerabilities known to be exploited in the wild, helping prioritisation.
+q: What does CVSS not measure? || Your organisation's exposure and business impact.
+ref: NIST SP 800-30 Rev. 1 https://csrc.nist.gov/pubs/sp/800/30/r1/final ; CISA KEV https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+
+#MODULE Networking, Web and DNS Foundations
+@ FND-03 | - | 1 | TCP/IP and Network Layers | MUST | 60 | -
+desc: Describe the TCP/IP layers, the TCP handshake, addressing and common ports, and explain where each attack class later in the course operates.
+def: TCP/IP is the layered protocol suite of the internet: link (Ethernet, Wi-Fi), internet (IP, ICMP), transport (TCP, UDP) and application (HTTP, DNS, SMTP). Each layer encapsulates data from the layer above and adds headers.
+why: Protocols were designed for interoperability on trusted networks, with little authentication. Many network attacks exist because lower layers trust claims such as source address or MAC address.
+how: 1) An application writes data to a socket. 2) TCP splits it into segments with sequence numbers and port numbers. 3) IP adds source and destination addresses and routes packets hop by hop. 4) The link layer wraps frames with MAC addresses for the local hop. 5) The receiver reverses the process. TCP opens with SYN, SYN-ACK, ACK.
+cls: By layer: L2 (ARP, switching), L3 (IP, ICMP, routing), L4 (TCP, UDP), L7 (HTTP, DNS, SMTP). Stateful versus stateless filtering. Unicast, broadcast, multicast.
+int: IPv4 header fields (TTL, protocol, checksum), TCP flags (SYN, ACK, FIN, RST), NAT, subnetting and CIDR, ARP maps IP to MAC on a LAN, default ports (22 SSH, 53 DNS, 80/443 HTTP/S, 3389 RDP, 445 SMB).
+ex: [Hypothetical] A café Wi-Fi shares one broadcast domain; any device can answer ARP requests, which is why local network position is dangerous (see NET-01).
+imp: Network weaknesses can expose confidentiality (sniffing), integrity (injection) and availability (floods).
+det: Flow records (NetFlow/IPFIX), firewall logs, IDS signatures and packet captures show unusual sources, scans and handshakes.
+prev: Segment networks, filter by least needed ports, authenticate and encrypt traffic (TLS, VPN, 802.1X), disable unused services.
+code: Inspect a handshake safely on your own machine: `tcpdump -i any -n 'tcp port 443 and (tcp[tcpflags] & tcp-syn != 0)'` then open any HTTPS site and observe SYN, SYN-ACK.
+lab: Capture your own browser loading a page in Wireshark. Identify the Ethernet, IP, TCP and TLS headers of one packet and label the layer of each.
+rel: NET-01 to NET-05, FND-04 (HTTP/TLS), FND-05 (DNS).
+mis: "HTTPS hides everything" (IP addresses, SNI and timing are visible). "UDP cannot be abused" (amplification attacks rely on it).
+key: Know the layers; attacks target the layer that trusts unverified claims.
+q: Which layer does ARP serve? || It resolves IP to MAC on the local link (layer 2/3 boundary).
+q: Name the TCP handshake steps. || SYN, SYN-ACK, ACK.
+q: Why is source IP unreliable evidence? || It can be forged, especially over UDP.
+q: What does NAT change? || It rewrites addresses and ports between private and public networks.
+q: Which port is HTTPS by default? || 443.
+ref: RFC 9293 (TCP) https://www.rfc-editor.org/rfc/rfc9293 ; RFC 791 (IP) https://www.rfc-editor.org/rfc/rfc791
+
+@ FND-04 | FND-03 | 1 | HTTP, HTTPS and TLS Basics | MUST | 60 | FND-03
+desc: Trace an HTTP request/response, cookies and headers, and explain how TLS provides confidentiality, integrity and server authentication.
+def: HTTP is the stateless application protocol of the web (request method, URL, headers, body, status code). HTTPS is HTTP carried over TLS, which provides an encrypted, integrity-protected channel and authenticates the server through an X.509 certificate.
+why: HTTP sends data in clear text and has no identity. TLS was added so that credentials and sessions can cross untrusted networks.
+how: 1) Client resolves the name and opens TCP. 2) TLS handshake: client hello, server certificate, key exchange (ephemeral Diffie-Hellman), keys derived. 3) Client validates the certificate chain, expiry and hostname. 4) HTTP request travels inside encrypted records. 5) Server sets cookies; the browser returns them on later requests.
+cls: HTTP methods (GET, POST, PUT, DELETE), safe versus unsafe, status classes (2xx to 5xx), cookie attributes (Secure, HttpOnly, SameSite), TLS 1.2 versus 1.3.
+int: Same-origin policy, CORS, HSTS, certificate authorities and certificate transparency, ALPN, HTTP/2 framing. Statelessness is why sessions use cookies or tokens.
+ex: [Documented] Heartbleed (CVE-2014-0160) was a bug in OpenSSL's heartbeat extension, not in TLS design; it shows that correct protocols still fail through implementation bugs (see CRY-02).
+imp: Missing or weak TLS enables sniffing and tampering; cookie flags decide whether XSS or CSRF can steal or abuse a session.
+det: Scan your own sites for TLS versions, certificate expiry and missing headers; monitor certificate transparency logs for unexpected certificates for your domains.
+prev: TLS 1.2+ only, HSTS, Secure and HttpOnly and SameSite cookies, automated certificate renewal, redirect HTTP to HTTPS.
+code: Response headers: `Strict-Transport-Security: max-age=31536000; includeSubDomains` and `Set-Cookie: sid=...; Secure; HttpOnly; SameSite=Lax`.
+lab: Use browser dev tools on a site you own or on OWASP Juice Shop. List request headers, find the cookie and its flags, and view the certificate chain.
+rel: FND-05, FND-07, WEB-05 (XSS), WEB-06 (CSRF), CRY-02 (TLS attacks), NET-02 (MITM).
+mis: "The padlock means the site is safe" (it only proves an encrypted channel to that name). "HttpOnly stops XSS" (it only stops script reading the cookie).
+key: HTTP is stateless and clear; TLS adds encryption, integrity and server authentication; cookie flags and headers matter.
+q: What three things does TLS give? || Confidentiality, integrity, server authentication.
+q: What does HttpOnly do? || Blocks JavaScript from reading the cookie.
+q: What does HSTS do? || Tells browsers to use HTTPS only for the domain.
+q: Why does HTTP need cookies for sessions? || HTTP is stateless.
+q: Is a padlock proof of a trustworthy site? || No; it proves an encrypted channel, not honest intent.
+ref: RFC 9110 https://www.rfc-editor.org/rfc/rfc9110 ; RFC 8446 (TLS 1.3) https://www.rfc-editor.org/rfc/rfc8446 ; MDN HTTP https://developer.mozilla.org/docs/Web/HTTP
+
+@ FND-05 | FND-03 | 1 | DNS Fundamentals | MUST | 45 | FND-03
+desc: Explain recursive and authoritative resolution, record types, caching and why DNS is a frequent attack target.
+def: DNS translates names into IP addresses and other data through a distributed hierarchy of authoritative servers, queried by recursive resolvers that cache answers for the record's TTL.
+why: Humans use names; routers use addresses. DNS was designed in the 1980s without authentication of answers, so resolvers historically trusted whichever response arrived first.
+how: 1) Stub resolver asks the recursive resolver. 2) On a cache miss the resolver asks root, then TLD, then the authoritative server. 3) The answer is cached for TTL seconds. 4) The client connects to the address returned.
+cls: Record types A, AAAA, CNAME, MX, TXT, NS, SOA. Resolver roles: stub, recursive, authoritative. Transports: UDP/53, TCP/53, DoT, DoH. DNSSEC adds signatures.
+int: Query ID and source port randomness, glue records, negative caching, zone transfers (AXFR), DNSSEC chain of trust (DS, DNSKEY, RRSIG).
+ex: [Documented] The Kaminsky cache-poisoning disclosure (2008) showed weak query randomness allowed forged answers; vendors responded with source-port randomisation (CVE-2008-1447).
+imp: DNS compromise redirects users to attacker infrastructure, breaks email delivery, and enables data exfiltration via tunnelling.
+det: Log resolver queries; alert on rare domains, high-entropy names, large TXT responses, sudden TTL or NS changes.
+prev: DNSSEC signing, randomised ports and IDs, restrict recursion to internal clients, registrar lock and MFA on registrar accounts, monitor zone changes.
+code: Query your own record with validation: `dig +dnssec example.com A` and check the `ad` flag when asking a validating resolver.
+lab: Use `dig +trace` for a domain, list each referral, then change TTL on a record in a lab zone and observe cache expiry.
+rel: NET-03 (DNS spoofing), CLD-01, SUP-03 (typosquatting), SOC-01 (phishing).
+mis: "DNS is just a lookup" (it controls where traffic goes). "HTTPS makes DNS attacks harmless" (denial and misdirection remain).
+key: DNS is a trusted, cached, unauthenticated-by-default system; protect registrar, zone and resolvers.
+q: What is a recursive resolver? || A server that resolves names on behalf of clients and caches results.
+q: What does TTL control? || How long an answer may be cached.
+q: What does DNSSEC provide? || Authenticity and integrity of DNS data via signatures.
+q: Why is the registrar account critical? || Taking it over lets an attacker change nameservers.
+q: What makes DNS good for exfiltration? || It is rarely blocked and can carry data in names.
+ref: RFC 1034 https://www.rfc-editor.org/rfc/rfc1034 ; RFC 4033 (DNSSEC) https://www.rfc-editor.org/rfc/rfc4033 ; CVE-2008-1447 https://nvd.nist.gov/vuln/detail/CVE-2008-1447
+
+#MODULE Operating Systems, Identity and Cryptography Foundations
+@ FND-06 | - | 1 | Operating System Security Fundamentals | MUST | 60 | -
+desc: Describe processes, users, file permissions, privilege rings and memory layout and how they enforce isolation.
+def: The OS mediates access to hardware through the kernel, isolates processes with virtual memory, and enforces file and resource access using user identities, groups and permission bits or ACLs.
+why: Programs from different users and trust levels share one machine; without isolation any bug would compromise everything.
+how: 1) A process runs with a user ID and a virtual address space. 2) System calls cross from user mode into the kernel, which checks permissions. 3) File access is checked against owner, group and mode or ACL. 4) Services run as dedicated accounts. 5) Logs record security events.
+cls: Access models: discretionary (Unix mode), mandatory (SELinux, AppArmor), role based. Privilege levels: user, administrator or root, kernel. Windows: tokens, UAC, services; Linux: capabilities, setuid.
+int: Process memory layout (text, heap, stack), setuid bit, sudoers, Windows access tokens and integrity levels, file system ACLs, auditd and Windows Event Log.
+ex: [Documented] Dirty COW (CVE-2016-5195) was a Linux kernel race condition that let unprivileged users write to read-only memory mappings, demonstrating that kernel flaws collapse isolation.
+imp: OS compromise gives control over every application and its data on the host.
+det: Audit logins, sudo use, new services, setuid binaries and permission changes; use file integrity monitoring.
+prev: Least privilege accounts, patching, disk encryption, mandatory access control, drop capabilities, remove unneeded software.
+code: Find unexpected setuid files on your own Linux lab: `find / -perm -4000 -type f 2>/dev/null` and compare with a known baseline.
+lab: In a Linux VM create two users, set a file to 640, confirm the other user is denied, then grant access using a group.
+rel: OSA-01, OSA-02, OSA-03, CNT-01, FND-07.
+mis: "Root only matters on servers" (every OS has privileged accounts). "Antivirus replaces patching" (it does not close kernel flaws).
+key: The OS enforces isolation by identity and permission; its bugs and misconfigurations bypass every layer above.
+q: What does a setuid binary do? || Runs with its owner's privileges, often root.
+q: Which memory regions exist in a process? || Text, data, heap, stack.
+q: What is mandatory access control? || Policy enforced by the system regardless of owner choices (SELinux).
+q: Why run services as separate accounts? || To limit damage if one service is compromised.
+q: What is a system call? || A controlled entry from user code into the kernel.
+ref: Linux man pages https://man7.org/linux/man-pages/ ; CVE-2016-5195 https://nvd.nist.gov/vuln/detail/CVE-2016-5195 ; Microsoft security documentation https://learn.microsoft.com/windows/security/
+
+@ FND-07 | FND-01 | 1 | Authentication and Authorization Fundamentals | MUST | 50 | FND-01
+desc: Separate identification, authentication and authorisation, and describe password, MFA, session and token mechanisms.
+def: Identification claims an identity, authentication proves it (something you know, have or are), and authorisation decides what that identity may do. Sessions or tokens carry the result of authentication across requests.
+why: Servers cannot see who is typing. Every access decision depends on a trustworthy answer to "who is this" and "may they".
+how: 1) User submits credentials. 2) Server verifies against a stored password hash, optionally a second factor. 3) Server issues a session ID or signed token. 4) Each later request presents the token. 5) The server checks authorisation (role, ownership, policy) on every request.
+cls: Factors: knowledge, possession, inherence. Models: RBAC, ABAC, ACL. Mechanisms: cookies, JWT, OAuth 2.0 and OpenID Connect, Kerberos, SAML.
+int: Password hashing with salt (bcrypt, scrypt, Argon2id), TOTP and WebAuthn/FIDO2 (phishing resistant), token expiry and revocation, OAuth scopes and grant types.
+ex: [Documented] Many breaches are traced to stolen credentials; Verizon's DBIR repeatedly lists credential use among top initial access methods.
+imp: Failing authentication allows impersonation; failing authorisation lets legitimate users exceed their rights (see AUT-05).
+det: Log successful and failed logins with source, impossible-travel alerts, privilege changes, token anomalies.
+prev: Strong password hashing, MFA (prefer FIDO2), short-lived tokens, server-side authorisation checks on every request, rate limiting.
+code: Argon2id with Python: `from argon2 import PasswordHasher; ph=PasswordHasher(); h=ph.hash(pw); ph.verify(h, pw)`.
+lab: In OWASP Juice Shop, register a user, inspect the issued JWT, and list which checks are enforced server side versus client side.
+rel: AUT-01 to AUT-06, IAM-01, SOC-03, WEB-06.
+mis: "Login equals authorisation" (each request needs a check). "SMS MFA is unbreakable" (SIM swap, phishing).
+key: AuthN proves who; AuthZ decides what. Check both on the server on every request.
+q: Difference between authentication and authorisation? || Authentication verifies identity; authorisation decides permitted actions.
+q: Why salt password hashes? || To defeat precomputed tables and make identical passwords hash differently.
+q: Which MFA is phishing resistant? || FIDO2/WebAuthn.
+q: What does a JWT signature protect? || Integrity of its claims, not their secrecy.
+q: Where must authorisation checks occur? || On the server, for every request.
+ref: NIST SP 800-63B https://pages.nist.gov/800-63-4/sp800-63b.html ; OWASP Authentication Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+
+@ FND-08 | FND-01 | 1 | Cryptography Fundamentals for Security | MUST | 60 | FND-01
+desc: Distinguish hashing, symmetric and asymmetric encryption, signatures and MACs and choose the right primitive for a need.
+def: Cryptographic primitives provide confidentiality (encryption), integrity (hashes, MACs), authenticity (signatures, MACs) and key agreement. Security depends on key secrecy, not algorithm secrecy.
+why: Data crosses and rests on untrusted media. Math allows protection without a shared physical secure channel.
+how: 1) Symmetric ciphers (AES-GCM) encrypt bulk data with a shared key. 2) Asymmetric schemes (RSA, ECDH, Ed25519) establish keys and sign. 3) Hash functions (SHA-256) fingerprint data. 4) A MAC (HMAC) authenticates with a shared key. 5) Protocols combine them (TLS).
+cls: Symmetric, asymmetric, hash, MAC, KDF, CSPRNG. Authenticated encryption versus unauthenticated modes (ECB, CBC without MAC).
+int: Nonce or IV uniqueness, key length, key derivation (HKDF, PBKDF2), certificates bind keys to identities, forward secrecy using ephemeral keys.
+ex: [Documented] MD5 and SHA-1 collision attacks (SHAttered, 2017 by CWI and Google) led to their retirement for signatures and certificates.
+imp: Wrong primitive or key handling silently destroys confidentiality or integrity while the system still appears to work.
+det: Crypto inventory scans, code review for deprecated algorithms, certificate and key expiry monitoring.
+prev: Use vetted libraries and high-level APIs, authenticated encryption, random nonces, store keys in a KMS or HSM, rotate keys.
+code: AES-GCM in Python: `from cryptography.hazmat.primitives.ciphers.aead import AESGCM; k=AESGCM.generate_key(256); n=os.urandom(12); ct=AESGCM(k).encrypt(n,data,aad)`.
+lab: Hash a file with sha256sum, flip one bit, re-hash and compare. Then compute an HMAC with openssl and show a changed key gives a changed tag.
+rel: CRY-01 to CRY-03, AUT-01, FND-04.
+mis: "Encryption equals integrity" (unauthenticated ciphertext can be altered). "Roll your own crypto is fine if the algorithm is secret".
+key: Use standard primitives via high-level libraries; protect keys; prefer authenticated encryption.
+q: What does a hash provide? || A fixed-size fingerprint for integrity checking; not secrecy.
+q: HMAC versus hash? || HMAC needs a secret key so it authenticates the sender.
+q: Why use ephemeral keys? || Forward secrecy.
+q: What is a nonce? || A value that must not be reused with the same key.
+q: Why avoid ECB? || It leaks plaintext patterns.
+ref: NIST SP 800-57 https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final ; OWASP Cryptographic Storage Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html ; shattered.io https://shattered.io/
+
+#MODULE Vulnerability Vocabulary and Ethics
+@ FND-09 | FND-02 | 1 | CVE, CWE, CVSS, ATT&CK and Safe Lab Practice | MUST | 50 | FND-02
+desc: Read CVE, CWE, CVSS and ATT&CK references and set up a legal, isolated practice lab.
+def: CVE identifies a specific vulnerability; CWE classifies the weakness type; CVSS scores severity; MITRE ATT&CK catalogues adversary tactics and techniques; OWASP Top 10 ranks web risk categories. Authorised practice requires written permission and isolated targets.
+why: Defenders need shared names to coordinate patches, detection and reporting; learners need rules so skills are used lawfully.
+how: 1) A flaw is found and assigned a CVE by a CNA. 2) NVD enriches it with CWE and CVSS. 3) Vendors publish advisories. 4) Defenders map techniques to ATT&CK for detection coverage. 5) Learners practise only on own or explicitly authorised systems.
+cls: CVE (instance), CWE (class, for example CWE-89 SQL injection), CVSS base/temporal/environmental, ATT&CK tactics (Initial Access, Execution, Persistence, ...) and techniques (T-numbers).
+int: CVSS v3.1/v4.0 vectors (attack vector, complexity, privileges, user interaction, impact), CVE JSON 5 records, KEV, EPSS probability scores.
+ex: [Documented] Log4Shell, CVE-2021-44228, CWE-502/CWE-917 related, CVSS 10.0, listed in KEV; one ID let thousands of organisations search inventories.
+imp: Without common IDs, patch campaigns and incident reports fragment and exposure lasts longer.
+det: Subscribe to vendor advisories and KEV; match SBOM or asset inventory against new CVEs.
+prev: Practise safe: use isolated VMs, host-only networking, intentionally vulnerable apps, never test third parties without written scope; follow coordinated disclosure.
+code: Query NVD for one CVE: `curl -s "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2021-44228"` and read the CWE and CVSS fields.
+lab: Install a hypervisor, create a host-only network, deploy OWASP Juice Shop in Docker (`docker run -p 3000:3000 bkimminich/juice-shop`) bound to localhost, and write a scope note stating what you may test.
+rel: FND-02, INF-02, SEC-04, all subjects (each cites CWE/ATT&CK).
+mis: "A CVE number means a working exploit exists." "CVSS 10 is always your worst problem."
+key: CVE names it, CWE classifies it, CVSS scores it, ATT&CK describes how adversaries use it. Stay in scope.
+q: What does CWE classify? || Types of weakness.
+q: What is ATT&CK? || A knowledge base of adversary tactics and techniques.
+q: Is CVSS your organisation risk? || No; it is a severity score.
+q: What is KEV? || CISA's list of vulnerabilities exploited in the wild.
+q: What makes testing authorised? || Written permission for a defined scope.
+ref: MITRE CVE https://www.cve.org/ ; MITRE CWE https://cwe.mitre.org/ ; MITRE ATT&CK https://attack.mitre.org/ ; FIRST CVSS https://www.first.org/cvss/ ; OWASP Juice Shop https://owasp.org/www-project-juice-shop/

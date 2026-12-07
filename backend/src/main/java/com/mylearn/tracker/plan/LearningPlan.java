@@ -39,6 +39,9 @@ public class LearningPlan extends TimestampedEntity {
     @Column(name = "target_date")
     private LocalDate targetDate;
 
+    /** Optional subject area, one of {@link PlanTag} (stored as its name). */
+    private String tag;
+
     @Version
     private long version;
 
@@ -85,6 +88,14 @@ public class LearningPlan extends TimestampedEntity {
 
     public void setTargetDate(LocalDate targetDate) {
         this.targetDate = targetDate;
+    }
+
+    public String getTag() {
+        return tag;
+    }
+
+    public void setTag(String tag) {
+        this.tag = tag;
     }
 
     public long getVersion() {

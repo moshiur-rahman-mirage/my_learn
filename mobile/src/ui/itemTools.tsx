@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, Linking, Pressable, Text, TextInput, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { useDb } from '@/db/DbProvider'
-import { addLink, deleteLink, logTime, rateConfidence, setTags } from '@/data/extras'
+import { addLink, deleteLink, deleteTime, logTime, rateConfidence, setTags } from '@/data/extras'
 import type { Link } from '@/domain/types'
 import { usePomodoro } from '@/state/pomodoro'
 import { useDataVersion } from '@/state/stores'
@@ -65,9 +65,22 @@ export function TimeCard({ itemId, itemName, minutes }: { itemId: number; itemNa
   const bump = useDataVersion((s) => s.bump)
   const running = usePomodoro((s) => s.running)
   const start = usePomodoro((s) => s.start)
+  // the last quick log on this screen, so a mistaken tap can be taken back
+  const [last, setLast] = useState<{ id: number; minutes: number } | null>(null)
   const add = async (m: number) => {
     try {
-      await logTime(db, itemId, m)
+      const id = await logTime(db, itemId, m)
+      setLast({ id, minutes: m })
+      bump()
+    } catch (e) {
+      fail(e)
+    }
+  }
+  const undo = async () => {
+    if (!last) return
+    try {
+      await deleteTime(db, last.id)
+      setLast(null)
       bump()
     } catch (e) {
       fail(e)
@@ -85,6 +98,13 @@ export function TimeCard({ itemId, itemName, minutes }: { itemId: number; itemNa
           </Pressable>
         ))}
       </View>
+      {last ? (
+        <Pressable onPress={() => void undo()} accessibilityRole="button" accessibilityLabel={`Undo: remove the ${last.minutes} minutes just logged`}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36 }}>
+          <Ionicons name="arrow-undo-outline" size={16} color={c.primary} />
+          <Text style={{ color: c.primary, fontWeight: '700' }}>Undo +{last.minutes}′</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         onPress={() => (running ? undefined : void start(db, itemId, itemName, 25))}
         disabled={!!running}

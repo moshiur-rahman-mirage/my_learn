@@ -23,7 +23,7 @@ class SyncSnapshots {
     Map<String, Object> read(String entity, String key) {
         return switch (entity) {
             case "plan" -> one("""
-                    SELECT name, description, status, target_date AS targetDate, created_at AS createdAt, updated_at AS updatedAt
+                    SELECT name, description, status, target_date AS targetDate, tag, created_at AS createdAt, updated_at AS updatedAt
                     FROM learning_plan WHERE external_id = ?""", key);
             case "item" -> {
                 Map<String, Object> row = one("""

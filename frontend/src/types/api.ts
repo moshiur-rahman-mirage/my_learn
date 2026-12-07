@@ -26,6 +26,19 @@ export interface Pace {
   status: PaceStatus
 }
 
+export type PlanTag = 'CS' | 'MATH' | 'SCIENCE' | 'FINANCE' | 'BUSINESS' | 'LANGUAGE' | 'HUMANITIES' | 'OTHER'
+
+export const PLAN_TAGS: { value: PlanTag; label: string }[] = [
+  { value: 'CS', label: 'Computer science' },
+  { value: 'MATH', label: 'Mathematics' },
+  { value: 'SCIENCE', label: 'Science' },
+  { value: 'FINANCE', label: 'Finance & accounting' },
+  { value: 'BUSINESS', label: 'Business & leadership' },
+  { value: 'LANGUAGE', label: 'Language' },
+  { value: 'HUMANITIES', label: 'Humanities & thinking' },
+  { value: 'OTHER', label: 'Other' },
+]
+
 export interface Plan {
   id: number
   name: string
@@ -38,6 +51,8 @@ export interface Plan {
   /** yyyy-MM-dd, or null */
   targetDate: string | null
   pace: Pace | null
+  /** subject area, or null */
+  tag: PlanTag | null
 }
 
 export interface Link {

@@ -1,7 +1,8 @@
 import { htmlToPlainText } from './text'
 import type { NoteFormat } from './types'
 
-const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu
+// \p{M}: vowel signs and other combining marks belong to the word (Bengali, Hindi, Thai…)
+const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}\p{N}]+)*/gu
 /** The reading speed used until the app has measured yours. */
 export const DEFAULT_WPM = 180
 

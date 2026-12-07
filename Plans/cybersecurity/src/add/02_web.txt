@@ -1,0 +1,247 @@
+@+ WEB-01
+deep: A useful mental model is the "trust boundary at every parse": whenever bytes from the client are turned into something with meaning (a SQL string, an HTML fragment, a file path, an object, a URL, a shell command, an XML document), a different attack class appears. That is why the Top 10 categories map to interpreters: injection, XSS, deserialization, SSRF, XXE. The other group is about decisions that surround requests: access control, authentication, session handling, configuration, logging, and component hygiene. The OWASP Top 10 is an awareness list ordered by data and expert survey; for building and testing use the Application Security Verification Standard (ASVS), which contains testable requirements by level (L1 baseline, L2 for most apps, L3 high assurance). The 2021 list is the current published edition at the time of writing; check the OWASP site for a newer edition.
+jcode: A Spring Boot request path with its trust boundaries marked:
+```
+@PostMapping("/orders")                                  // boundary 1: HTTP body -> object
+Order create(@Valid @RequestBody CreateOrder dto,         //   validate shape, size, ranges
+             @AuthenticationPrincipal User u) {           // boundary 2: identity from the session, not the body
+  var o = new Order(u.getId(), dto.items());              // never take userId from the request
+  return repo.save(o);                                    // boundary 3: ORM -> SQL (parameterised)
+}
+record CreateOrder(@NotEmpty @Size(max=50) List<@Valid Item> items) {}
+```
+steps: 1) Start OWASP Juice Shop (`docker run -p 127.0.0.1:3000:3000 bkimminich/juice-shop`). 2) Open its Score Board and filter by category. 3) Pick one challenge each from injection, broken access control and XSS and read only the hints. 4) For each, write the trust boundary where the flaw lives and the control that would have prevented it. 5) Skim the ASVS V5 (Validation) and V4 (Access control) chapters and copy three requirements you can test in your own app. Expected outcome: a table mapping three flaws to boundaries and ASVS requirements.
+scen: A reviewer notices `userId` is read from the JSON body in an "update profile" endpoint. Which category and fix? || Broken access control; derive identity from the authenticated principal and ignore body-supplied IDs.
+scen: A report page builds an HTML table from database text without encoding. Which category? || Injection (XSS); use encoding or auto-escaping templates.
+scen: Your app uses a 5-year-old framework version with known CVEs. Category and action? || Vulnerable and outdated components; inventory with SCA, upgrade and set a patch SLA.
+scen: You must choose between the OWASP Top 10 and ASVS for acceptance tests. Which and why? || ASVS, because it has specific testable requirements; the Top 10 is for awareness.
+scen: A penetration test finds no vulnerabilities but your app has no logging of failed logins. Is it secure? || No; missing monitoring (A09) means attacks go unnoticed even if no flaw was found that day.
+
+@+ WEB-02
+deep: The core issue is that SQL text mixes code and data. In `SELECT * FROM users WHERE name='X'`, anything the attacker puts in X that contains a quote can end the string literal and add syntax. Prepared statements fix this at the protocol level: the database parses the statement once with placeholders, then receives values separately as typed data, so they can never alter the structure. Blind injection works when the application shows no query output: boolean variants infer one bit per request from a page difference; time-based variants infer it from a delay (`SLEEP`, `pg_sleep`). In Java stacks the risk lives in string-built JDBC, `JdbcTemplate` with concatenation, JPQL or native queries built by concatenation, Hibernate `createQuery("... " + input)`, and dynamic `ORDER BY` or column names (which cannot be parameterised). Spring Data derived queries and `@Query` with named parameters are safe; `@Query` with SpEL concatenation or native strings are not automatically safe.
+jcode: Vulnerable versus safe in Spring (JdbcTemplate and JPA):
+```
+// VULNERABLE: concatenation
+jdbc.query("SELECT * FROM users WHERE name = '" + name + "'", mapper);
+em.createQuery("FROM User u WHERE u.name = '" + name + "'").getResultList();
+
+// SAFE: bind parameters
+jdbc.query("SELECT * FROM users WHERE name = ?", mapper, name);
+em.createQuery("FROM User u WHERE u.name = :n", User.class).setParameter("n", name).getResultList();
+
+// SAFE: Spring Data
+@Query("select u from User u where u.name = :name")
+List<User> byName(@Param("name") String name);
+
+// Dynamic sort: map to an allow-list
+String col = switch (sort) { case "name" -> "name"; case "created" -> "created_at"; default -> "id"; };
+jdbc.query("SELECT * FROM users ORDER BY " + col, mapper);
+```
+steps: 1) Run DVWA locally (Docker image `vulnerables/web-dvwa` or the official project) on localhost only. 2) At security level low, in the SQL Injection page, enter a single quote and read the error. 3) Read the PHP source behind "View Source" and write down the unsafe line. 4) Switch to the "impossible" level source and note the prepared statement. 5) Reproduce the same vulnerable pattern in a small Spring Boot and H2 project with `JdbcTemplate`, write a JUnit test that posts `' OR '1'='1` and fails on the vulnerable version, then fix it using bind parameters. Expected outcome: a failing-then-passing test that proves the fix.
+scen: A search endpoint uses `"... LIKE '%" + term + "%'"`. How do you fix it while keeping wildcards? || Use `LIKE ?` and pass `"%" + term + "%"` as a bound value (escape `%` and `_` in term if literal matching is needed).
+scen: A report feature lets users choose the sort column from a dropdown, and the code appends the column name to the query. Is it safe? || Not unless the value is mapped to an allow-list; identifiers cannot be parameterised, and client-side dropdowns can be altered.
+scen: Your WAF blocks common injection strings, yet an attacker still extracts data using time delays. What does this say? || WAFs are a secondary control; fix the code with parameters and least-privilege DB accounts.
+scen: A web app connects to the database as `root`. What additional damage can SQL injection cause compared to a limited account? || Read all schemas, modify data, drop tables or use file and command features; use per-app least-privilege accounts.
+scen: Errors containing SQL fragments appear in HTTP 500 pages. Which two actions reduce risk? || Return generic error messages (log details server-side) and fix the underlying injection.
+
+@+ WEB-03
+deep: A repeatable review method: (1) find sinks, the places where queries are executed (`executeQuery`, `createNativeQuery`, `JdbcTemplate.query*`, `@Query(nativeQuery=true)`); (2) trace backwards to see whether any value from a request, file, queue or database column reaches the sink; (3) check whether the value is bound or concatenated; (4) check identifiers (table, column, sort) against allow-lists; (5) check the database account privileges; (6) add tests. Static analysis tools (Semgrep, CodeQL, SpotBugs with Find Security Bugs) automate steps 1 to 3 but produce false positives and misses; treat them as a safety net. Second-order injection happens when stored data is later concatenated; so "validated on input" is not enough, the sink must be safe regardless of the source. Defence in depth: least privilege (no DDL rights for the app account), separate read and write roles, stored procedures only if they do not build dynamic SQL, and monitoring of database errors.
+jcode: A Semgrep rule you can adapt for string-built JDBC calls, plus a regression test:
+```
+rules:
+- id: jdbc-string-concat
+  languages: [java]
+  severity: ERROR
+  message: "SQL built by concatenation; use bind parameters"
+  patterns:
+    - pattern-either:
+        - pattern: $J.query($A + $B, ...)
+        - pattern: $J.queryForObject($A + $B, ...)
+        - pattern: $S.createNativeQuery($A + $B)
+```
+```
+@Test void searchTreatsInputAsData() throws Exception {
+  mvc.perform(get("/users").param("name", "x' OR '1'='1"))
+     .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+}
+```
+steps: 1) Clone a deliberately vulnerable Java project (OWASP WebGoat) or write 3 vulnerable methods yourself. 2) Run `semgrep --config p/java` and also your custom rule. 3) For each finding classify it as true or false positive by tracing the input. 4) Fix the true positives with bind parameters and add the JUnit test above for each. 5) Add Semgrep to CI as a failing check. Expected outcome: zero findings from the rule, tests that prevent regression, and a note of any false positives you saw.
+scen: A scanner reports no SQL injection but a manual review finds an `ORDER BY` built from a request parameter. Why did the scanner miss it? || Automated tools may not exercise identifier injection or rely on error signals; combine manual review, tests and SAST.
+scen: A stored procedure builds a query using `EXEC('SELECT ... ' + @name)`. Is it safe? || No; dynamic SQL inside a procedure is injectable. Use `sp_executesql` with parameters.
+scen: After you fix the endpoint, how do you prove it for the audit? || Provide the code diff, a regression test that failed before the fix, scan results and DB privilege review.
+scen: A legacy report tool lets analysts write raw SQL on the production database. Risk and control? || Excessive privilege and injection-like abuse; use read-only replicas, restricted views, query logging and approval.
+scen: Which metric tells you the prevention is working in production? || Absence of SQL errors in logs from user input, plus alerts on anomalous queries and tests passing in CI.
+
+@+ WEB-04
+deep: A shell parses its command line: separators (`;`, `&&`, `|`), substitutions (`$()`, backticks), redirects and globbing. If an application passes a string to a shell, input can add commands. Even without a shell, argument injection exists: an attacker-controlled value that starts with `-` may be read as an option (`--output=/etc/...`), so use `--` separators and validate. In Java `Runtime.exec(String)` tokenises on whitespace and does not use a shell, but `Runtime.exec(new String[]{"sh","-c", cmd})` does. Path traversal follows the same pattern: the OS resolves `..` and symlinks after your string checks, so canonicalise the path first and then compare with the allowed base directory. Archive extraction ("zip slip") is traversal in entry names. Defence: avoid calling OS commands (use libraries), use fixed arguments, validate against an allow-list, run with least privilege and in a restricted container.
+jcode: Java path confinement and process execution:
+```
+// path traversal
+Path base = Path.of("/data/files").toRealPath();
+Path p = base.resolve(userSuppliedName).normalize();
+if (!p.startsWith(base)) throw new SecurityException("bad path");
+try (InputStream in = Files.newInputStream(p)) { ... }
+
+// command execution without a shell and with validated argument
+if (!host.matches("[A-Za-z0-9.-]{1,253}")) throw new IllegalArgumentException();
+Process pr = new ProcessBuilder("ping", "-c", "1", "--", host).redirectErrorStream(true).start();
+```
+Zip slip fix: for each entry compute `target = dest.resolve(entry.getName()).normalize()` and require `target.startsWith(dest)`.
+steps: 1) Start DVWA locally and open the Command Injection page (security low). 2) Read the source and identify the shell call. 3) In a small Java program write a vulnerable function that runs `sh -c "ping " + host`, then a safe version using `ProcessBuilder` arguments with validation. 4) Write tests that pass `127.0.0.1; id` and `../../etc/passwd` and assert rejection. 5) Run the app under a non-root user with a read-only filesystem except its data folder. Expected outcome: tests proving injection and traversal are blocked, and a short explanation of why a shell is the root cause.
+scen: A feature converts uploaded images by calling `convert` through `sh -c` with the filename. What can go wrong? || A crafted filename can add commands. Use a library or ProcessBuilder with fixed args and generated filenames.
+scen: A download endpoint serves `/files/{name}` from `/data/files`. A tester requests `/files/..%2F..%2Fetc%2Fpasswd`. What fix? || Canonicalise and check the resolved path starts with the base; also reject path separators in `name`.
+scen: A zip import writes entries to disk using entry names. Risk? || Zip slip (entries with `../`) overwriting files; check each resolved path.
+scen: Your container runs as root with a writable root filesystem. How does that worsen command injection? || The attacker can modify the system and persist; run as non-root with a read-only filesystem and dropped capabilities.
+scen: Input validation rejects `;` and `|` but allows `$(...)`. Why is this bad design? || Blacklists are incomplete; use allow-lists and avoid shells.
+
+@+ WEB-05
+deep: XSS is a context problem: the same string is safe or dangerous depending on where it lands. In HTML body text you must encode `<`, `&`; in an attribute you must also encode quotes; inside a `<script>` block or an `onclick` handler you need JavaScript string escaping (and best avoid putting data there); in a URL you must validate the scheme (`javascript:` is executable); in CSS other rules apply. This is why the control is "context-aware output encoding" at the point of output, not generic input filtering. Frameworks help: Thymeleaf `th:text` escapes, `th:utext` does not; React escapes by default and `dangerouslySetInnerHTML` bypasses it; Angular sanitises bindings. DOM XSS happens entirely in browser code: reading `location.hash` and writing to `innerHTML`. CSP adds a second wall by restricting which scripts run; a nonce-based policy blocks injected inline scripts. Trusted Types forces dangerous sinks to receive vetted values. HttpOnly cookies reduce the damage but do not prevent action on behalf of the user.
+jcode: Thymeleaf and Spring:
+```
+<!-- SAFE: escaped -->
+<p th:text="${comment.body}"></p>
+<!-- DANGEROUS: raw HTML -->
+<p th:utext="${comment.body}"></p>
+```
+If rich text is required, sanitise with an allow-list library (OWASP Java HTML Sanitizer):
+```
+PolicyFactory policy = Sanitizers.FORMATTING.and(Sanitizers.LINKS);
+String safe = policy.sanitize(userHtml);
+```
+CSP with a per-response nonce in Spring Security 6 (use a filter to set the nonce attribute and header), for example `Content-Security-Policy: script-src 'nonce-<random>' 'strict-dynamic'; object-src 'none'; base-uri 'none'`.
+steps: 1) Run Juice Shop locally. 2) Find a reflected search field and observe how your input appears in the HTML source (view source). 3) Identify the context (text, attribute, script). 4) Read the Thymeleaf difference between `th:text` and `th:utext` and switch a toy page between them to show escaping. 5) Add a CSP header and watch the console report violations when an inline script is blocked. Expected outcome: you can identify the output context and choose the right encoding.
+scen: A comments page uses `th:utext` because "formatting looks nicer". What do you propose? || Use `th:text` or sanitise with an allow-list policy for a small set of tags, and add CSP.
+scen: A single-page app writes `location.hash` into `innerHTML`. Class of bug and fix? || DOM-based XSS; use `textContent` or sanitise, and enable Trusted Types.
+scen: Security headers include `HttpOnly` cookies but a stored XSS exists. What can the attacker still do? || Perform actions as the user, read page data and phish credentials, even without reading the cookie.
+scen: A WAF blocks `<script>` yet XSS payloads using event handlers pass. What does this prove? || Filtering is incomplete; fix by output encoding and CSP.
+scen: Your CSP uses `script-src 'self' 'unsafe-inline'`. How effective is it against XSS? || Little; inline script injection is allowed. Use nonces or hashes and remove `unsafe-inline`.
+
+@+ WEB-06
+deep: CSRF works because browsers attach cookies by destination, not by origin of the request. Defences: (1) SameSite cookies: `Lax` (the default in modern browsers) blocks cookies on cross-site POST and subresource requests but allows top-level GET navigations, `Strict` blocks more; (2) synchroniser token: a random per-session or per-request token in a hidden field or header that the server verifies, which an attacker cannot read because of the same-origin policy; (3) double-submit cookie with a signed token; (4) check `Origin` or `Sec-Fetch-Site`; (5) require custom headers for APIs, which triggers a CORS preflight. APIs authenticated with `Authorization: Bearer` headers that script sets explicitly are not vulnerable to classic CSRF because the browser does not add them automatically, but then token storage and XSS become the concerns. Login CSRF logs the victim into the attacker's account, which can capture later activity.
+jcode: Spring Security with a single-page app that reads the CSRF token from a cookie:
+```
+http.csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+               .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler()));  // see Spring docs for SPA
+```
+Server-rendered Thymeleaf forms include the token automatically via `th:action`. Test:
+```
+mvc.perform(post("/transfer").with(user("alice")).param("to","bob"))   // no csrf()
+   .andExpect(status().isForbidden());
+mvc.perform(post("/transfer").with(user("alice")).with(csrf()).param("to","bob"))
+   .andExpect(status().isOk());
+```
+steps: 1) In DVWA (low) open the CSRF page and observe the GET request that changes the password. 2) Write an HTML page on a different local port with a form targeting that URL (own lab only) and observe the browser sending cookies. 3) Switch the cookie `SameSite` attribute to Lax and see the difference. 4) Build the Spring Boot endpoint above with CSRF enabled and run the two MockMvc tests. 5) Check `Set-Cookie` in dev tools. Expected outcome: you can show a forged request succeed on a vulnerable app and fail on a protected one.
+scen: A team disables CSRF for all endpoints because the frontend fetch calls failed with 403. Better fix? || Send the token in a header from the SPA (read from the cookie), keep CSRF protection and SameSite cookies.
+scen: An endpoint changes email on GET `/profile/email?new=x`. Why is this dangerous? || An image tag on another site can trigger it; use POST with token and require re-authentication.
+scen: Your API uses JWTs sent in the `Authorization` header from JavaScript. Do you still need CSRF tokens? || Not for classic CSRF, but you must protect against XSS stealing the token and use CORS carefully.
+scen: A partner site must POST into your app on behalf of users. How do you allow it? || Use a server-to-server API or OAuth, not shared browser cookies; if needed, signed requests with scoped tokens.
+scen: How do you test CSRF defences continuously? || Automated tests per state-changing endpoint verifying that requests without a valid token are rejected.
+
+@+ WEB-07
+deep: SSRF turns your server into a proxy for the attacker. What can be reached depends on the server's network position: loopback services (admin ports), internal APIs without authentication, cloud metadata (`169.254.169.254`), and Kubernetes services. Bypasses of naive filters: alternate IP encodings (decimal, hex, octal, IPv6-mapped), DNS names that resolve to internal addresses, redirects from an allowed host to an internal one, DNS rebinding (the name resolves to a public IP at validation and an internal IP at use), and URL parser differences. Robust design: do not accept arbitrary URLs; if you must, (1) allow-list schemes and hostnames, (2) resolve the name yourself, (3) check the resulting IP against block ranges, (4) connect to that IP while keeping the Host or SNI, (5) disable or re-validate redirects, (6) limit response size and time, (7) run the fetcher in a network segment that cannot reach internal services, and (8) require IMDSv2 and minimal roles for the workload.
+jcode: Java validation before an outbound fetch:
+```
+URI u = URI.create(input);
+if (!"https".equals(u.getScheme()) || !ALLOWED_HOSTS.contains(u.getHost())) throw new BadRequest();
+InetAddress a = InetAddress.getByName(u.getHost());
+if (a.isAnyLocalAddress() || a.isLoopbackAddress() || a.isLinkLocalAddress() || a.isSiteLocalAddress())
+    throw new BadRequest("blocked address");
+HttpClient c = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
+        .connectTimeout(Duration.ofSeconds(3)).build();
+```
+Better: pin the connection to the validated address via a custom resolver or a fetch proxy, so the check and use see the same IP.
+steps: 1) Create a Spring Boot app with `/preview?url=` that fetches a URL with `RestTemplate`. 2) Start a tiny local "internal" HTTP server on 127.0.0.1:9000 that returns a secret string. 3) Show that your endpoint returns the secret when given `http://127.0.0.1:9000`. 4) Apply the validation above and check that the same request is rejected. 5) Test a redirect from an allowed host (a local test server) to the internal address and verify it is blocked by `Redirect.NEVER`. Expected outcome: a working demonstration and fix of SSRF in a controlled local setup.
+scen: A webhook feature lets customers register callback URLs. How do you make it SSRF-safe? || Require HTTPS, resolve and block internal ranges, disable redirects, send from an isolated egress proxy, and apply timeouts and size limits.
+scen: A PDF generator renders customer-supplied HTML and fetches images. A pentester reads metadata credentials through it. Which controls apply? || Block internal addresses and metadata, enforce IMDSv2 with hop limit, run the renderer without cloud credentials, and use an allow-list of image hosts.
+scen: Your SSRF filter blocks `127.0.0.1` but not `2130706433`. What lesson? || Representations vary; parse to a canonical IP and compare ranges, not strings.
+scen: How would you detect SSRF exploitation in production? || Alerts on outbound requests from app servers to internal or metadata IPs, and cloud audit logs showing role credentials used from unexpected hosts.
+scen: Is SSRF only a problem if the response is returned to the attacker? || No; blind SSRF can still reach internal services, trigger actions or exfiltrate via out-of-band channels.
+
+@+ WEB-08
+deep: Java native serialization (`ObjectInputStream`) reconstructs an object graph and calls methods such as `readObject` automatically. A gadget chain is a sequence of classes already on the classpath whose methods, when triggered in order during deserialization, reach a dangerous action (such as invoking a method by reflection or starting a process). The attacker does not supply code; they supply data that selects existing code. Any library on the classpath can supply gadgets, which is why dependency updates matter. Other ecosystems have similar issues (Python `pickle`, PHP `unserialize`, .NET `BinaryFormatter`, YAML unsafe loaders). Jackson is a data binder that is safe in normal use, but "default typing" or `@JsonTypeInfo` with `Id.CLASS` on untrusted input lets the payload choose the class to instantiate and has produced many CVEs. Defences: avoid native serialization for untrusted data, use JSON with explicit DTO classes and no polymorphic typing on untrusted input, use JEP 290 serialization filters, and keep libraries current.
+jcode: Java serialization filter (process-wide) and safe Jackson usage:
+```
+// JVM option
+-Djdk.serialFilter="com.example.dto.*;java.base/*;!*"
+
+// code
+ObjectInputFilter f = ObjectInputFilter.Config.createFilter("com.example.dto.*;!*");
+ois.setObjectInputFilter(f);
+
+// Jackson: bind to concrete types; do not enable default typing for untrusted JSON
+ObjectMapper m = new ObjectMapper();                  // no activateDefaultTyping(...)
+m.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);
+Order o = m.readValue(body, Order.class);
+```
+Replace Java serialization for sessions or caches with JSON or a schema-based format (Protobuf).
+steps: 1) Review the WebGoat "Insecure Deserialization" lesson (local). 2) Search your own Java projects for `ObjectInputStream`, `readObject`, `XMLDecoder`, `enableDefaultTyping` and `@JsonTypeInfo(use = Id.CLASS)`. 3) For each find, decide whether the input can be influenced by a user. 4) Replace one use with a DTO and JSON. 5) Add the JVM filter flag in a test run and confirm that unexpected classes are rejected. Expected outcome: a short inventory of risky usages and one verified fix.
+scen: A legacy app stores a Java-serialized object in a cookie. What can an attacker do and what do you change? || Send a crafted object to trigger gadget chains. Replace with a signed server-side session or signed JSON token and remove native deserialization.
+scen: A queue consumer reads Java-serialized messages from a topic that multiple teams can write to. Risk? || Any writer can attack the consumer. Use schema-based formats and authenticate producers.
+scen: A dependency update note says "fixed deserialization gadget in library X". How do you act? || Treat as security, check usage via SBOM, upgrade, and review whether you deserialize untrusted data at all.
+scen: An API uses Jackson default typing "for flexibility". Concern? || The client can choose classes to instantiate; remove default typing or use a strict allow-list of subtypes.
+scen: How would you detect exploitation attempts? || Alerts for deserialization exceptions mentioning unexpected classes, abnormal child processes from the JVM, and outbound connections from the app server.
+
+@+ WEB-09
+deep: HTTP/1.1 defines the body length by `Content-Length` or chunked transfer encoding; if both appear the standard says `Transfer-Encoding` wins and the sender is at fault, but older software and variations (obfuscated header names, whitespace, duplicate headers) lead components to disagree. In a chain like CDN, WAF, load balancer and application server, each hop parses the same byte stream into requests. If hop A thinks a body ends earlier than hop B does, the leftover bytes become the start of the next request on a reused connection, and may be attributed to a different user. HTTP/2 uses explicit framing, but downgrade to HTTP/1.1 behind the edge can reintroduce ambiguity (H2.CL, H2.TE). Impact is large because it bypasses edge controls such as WAF rules and authentication at the proxy, poisons caches and captures other users' requests. Defence: use HTTP/2 or HTTP/3 end to end, normalise or reject ambiguous requests at the edge, keep proxies and servers patched, and do not reuse back-end connections across users where you cannot ensure strict parsing.
+jcode: Defensive configuration is mostly about versions and strict parsing, because the fix lives in the HTTP parsers:
+```
+# Spring Boot (embedded Tomcat): keep strict limits and stay on a patched version
+server.max-http-request-header-size=16KB
+server.tomcat.max-swallow-size=2MB
+server.tomcat.connection-timeout=5s
+```
+At the edge: use a maintained reverse proxy or CDN, enable HTTP/2 or HTTP/3 to the origin where supported, and configure a WAF or edge rule that rejects requests carrying both `Content-Length` and `Transfer-Encoding` (the exact syntax depends on the product). Verify with a raw request against your own stack, for example with `curl` using both headers and `--http1.1`, and confirm that the edge returns a 400 and that the origin log shows no request.
+steps: 1) Read the PortSwigger Web Security Academy request smuggling theory pages. 2) Set up nginx as a reverse proxy in front of a Spring Boot app (Docker Compose, local only). 3) Use `curl --raw`/`nc` to send a normal chunked request and observe both logs. 4) Send a request with conflicting `Content-Length` and `Transfer-Encoding` to your own stack and compare what the proxy and the origin log. 5) Configure the proxy to reject it, update to current versions and re-test. Expected outcome: you understand desync by seeing a mismatch in logs, and have a rejecting configuration.
+scen: Your CDN and origin are from different vendors and a researcher reports response mix-ups between users. What do you suspect? || A desynchronisation (request smuggling) caused by parsing differences; test with ambiguous requests, patch, and force HTTP/2 to the origin where possible.
+scen: Why is smuggling especially dangerous when the proxy enforces authentication? || A smuggled request reaches the origin without going through the proxy's checks.
+scen: Does enabling HTTP/2 at the edge remove the risk? || Not if it is downgraded to HTTP/1.1 behind the edge; use end-to-end HTTP/2 and strict translation.
+scen: What log signal could reveal an attempted desync? || Requests with both `Content-Length` and `Transfer-Encoding`, unexpected methods or paths at the origin, and elevated 400/501 from the origin.
+scen: An engineer wants to turn off connection reuse to the origin to remove the risk. Trade-offs? || It reduces cross-request contamination but increases latency and load; consider it temporarily while patching.
+
+@+ WEB-10
+deep: A race condition needs a window between "check" and "update" and a way to run requests concurrently. Web examples: redeeming a single-use coupon twice, withdrawing more than the balance, applying a discount repeatedly, creating duplicate accounts with the same email, confirming a reset token twice, bypassing a rate limit with a burst before the counter updates. The single-packet technique sends many requests in one TCP packet so the server processes them at nearly the same instant. In Java apps, `@Transactional` alone is not enough: under the default `READ COMMITTED` isolation, two transactions can both read "unused" and both write. Solutions: atomic conditional updates, unique constraints, optimistic locking (`@Version`), pessimistic locks (`SELECT ... FOR UPDATE`), idempotency keys, or a serialised queue for each key. Business-logic flaws more broadly are sequences that the designer did not anticipate (skipping a payment step, negative quantities); defend with explicit state machines and server-side validation of each transition.
+jcode: Vulnerable and fixed redemption in Spring Data JPA:
+```
+// VULNERABLE: check-then-act
+@Transactional
+public void redeem(long id) {
+  Coupon c = repo.findById(id).orElseThrow();
+  if (c.isUsed()) throw new IllegalStateException();
+  c.setUsed(true); credit(c.getValue());
+}
+// FIXED: atomic conditional update
+@Modifying @Query("update Coupon c set c.used = true where c.id = :id and c.used = false")
+int markUsed(@Param("id") long id);
+
+@Transactional
+public void redeem(long id) {
+  if (repo.markUsed(id) != 1) throw new IllegalStateException("already used");
+  credit(valueOf(id));
+}
+```
+Also add a unique constraint on `(coupon_id, order_id)` for the ledger.
+steps: 1) Create a Spring Boot app with the vulnerable `redeem` and an H2 or PostgreSQL database. 2) Write a JUnit test using an `ExecutorService` with 20 threads calling `redeem` at once, and count how many credits were issued. 3) Observe more than one succeeding. 4) Implement the atomic update, rerun the test and verify exactly one success. 5) Add `@Version` on the entity and test an optimistic-locking conflict. Expected outcome: a reproducible race and a verified fix.
+scen: Your wallet service checks the balance and then debits in two statements. Customers exploit parallel requests to overspend. Fix? || Single atomic `UPDATE wallet SET balance = balance - :x WHERE id = :id AND balance >= :x` and verify one row updated, or use row locking.
+scen: A signup endpoint checks for an existing email and then inserts. Duplicates appear. How do you fix it? || Add a unique constraint and handle the violation, not just an application-level check.
+scen: A payment webhook is delivered twice by the provider and you ship two orders. What pattern solves it? || Idempotency keys or event IDs stored with a unique constraint.
+scen: A single-use password reset token can be used twice by parallel requests. Fix? || Delete or mark used atomically in the same statement that validates it.
+scen: A tester says "the race window is milliseconds, nobody can hit it". Response? || Parallel request techniques make small windows reliably exploitable; fix the design.
+
+@+ WEB-11
+deep: RCE is not one bug class but the end state of many. Route 1: injection into an interpreter (shell, SQL features like `xp_cmdshell`, template engines, expression languages such as SpEL, OGNL, EL). Route 2: unsafe deserialization or class loading. Route 3: memory corruption in native code (see OSA-01). Route 4: file upload plus execution (webshell). Route 5: vulnerable libraries (Log4Shell, Struts, Spring4Shell, Text4Shell for Apache Commons Text interpolation). Common pre-conditions: untrusted data reaching a powerful feature, reachable endpoint, and a process with outbound network or file write ability. In the Equifax case, a Struts OGNL expression in the `Content-Type` header was evaluated; in Log4Shell, a JNDI lookup string in a logged field caused the JVM to fetch and load remote content. Containment is as important as prevention: least privilege, no shell in images, read-only filesystems, restricted egress (blocks the callback), and monitoring for unexpected child processes.
+jcode: Spring Expression Language injection and a safe approach:
+```
+// VULNERABLE: user input evaluated as an expression
+ExpressionParser p = new SpelExpressionParser();
+Object v = p.parseExpression(request.getParameter("expr")).getValue(ctx);
+
+// SAFER: never evaluate user input; if needed use a restricted context
+var ctx2 = SimpleEvaluationContext.forReadOnlyDataBinding().build();   // no type refs, no method calls
+```
+Containment (Kubernetes pod): `securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}` plus a default-deny egress `NetworkPolicy`.
+steps: 1) Read the CISA and Apache pages for Log4Shell. 2) Build a table with columns: bug class, entry point, why code ran, which control would have blocked it, for Log4Shell, Struts CVE-2017-5638 and Spring4Shell. 3) In a local VM run a software composition scan (`trivy fs .` or Dependency-Check) on a sample project to see how a vulnerable version is reported. 4) Apply the container hardening settings to a Docker run (`--read-only --cap-drop ALL --user 10001`) and verify the app still starts. 5) Write an alert rule for a Java process spawning `sh`. Expected outcome: a comparison table and a hardened runtime profile.
+scen: A new CVE appears for a library used in 40 services. What is your first hour? || Identify affected services via SBOM or scan, assess exposure and exploit availability, apply mitigations (config flag or WAF rule), schedule patching and hunt for indicators.
+scen: A pen test shows an RCE but outbound network is blocked and the container is read-only. How does this change impact? || Impact is reduced but not zero (memory-only actions, in-network access); still fix the root cause promptly.
+scen: Developers use SpEL to let admins define pricing formulas. What is your advice? || Do not evaluate arbitrary expressions; use a restricted DSL, `SimpleEvaluationContext`, strict allow-list functions, and review access.
+scen: Your WAF has a rule for Log4Shell strings but attacks still succeed. Why? || Obfuscation and alternate injection points bypass rules; patch the library and restrict outbound LDAP/RMI.
+scen: How do you decide whether to take an app offline during an active RCE campaign? || Weigh exposure, data sensitivity, availability of mitigations and detection capability; if you cannot mitigate or monitor quickly, isolate it.

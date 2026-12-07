@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { Alert, Modal, Pressable, ScrollView, Switch, Text, TextInput, View, useColorScheme } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import Constants from 'expo-constants'
@@ -27,10 +26,13 @@ Retrieval practice strengthens memory: each time you **recall** an idea, it beco
 
 > Read a section, close it, then explain it in your own words.`
 
+/** Where each section starts, for the jump links at the top. */
+const sectionY = new Map<string, number>()
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const c = useColors()
   return (
-    <View style={{ gap: space.sm }}>
+    <View style={{ gap: space.sm }} onLayout={(e) => sectionY.set(title, e.nativeEvent.layout.y)}>
       <Text style={{ color: c.muted, fontSize: 13, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' }}>{title}</Text>
       <View style={{ backgroundColor: c.card, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.lg }}>
         {children}
@@ -43,7 +45,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Segmented<T extends string | number>({ label, value, options, onChange }: {
   label?: string
   value: T
-  options: { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap }[]
+  /** size: draw the label at this font size (text-size picker shows each size as it is) */
+  options: { value: T; label: string; icon?: keyof typeof Ionicons.glyphMap; size?: number; a11y?: string }[]
   onChange: (v: T) => void
 }) {
   const c = useColors()
@@ -59,13 +62,14 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
               onPress={() => onChange(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
+              accessibilityLabel={o.a11y}
               style={{
                 flex: 1, minHeight: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6,
                 backgroundColor: on ? c.card : 'transparent', elevation: on ? 2 : 0,
               }}
             >
               {o.icon ? <Ionicons name={o.icon} size={16} color={on ? c.primary : c.muted} /> : null}
-              <Text style={{ color: on ? c.text : c.muted, fontWeight: on ? '700' : '500' }}>{o.label}</Text>
+              <Text style={{ color: on ? c.text : c.muted, fontWeight: on ? '700' : '500', ...(o.size ? { fontSize: o.size, lineHeight: o.size + 4 } : null) }}>{o.label}</Text>
             </Pressable>
           )
         })}
@@ -101,7 +105,10 @@ function DesignSwatch({ id, dark, accent }: { id: Design; dark: boolean; accent:
   )
 }
 
+const SECTIONS = ['Appearance', 'Reading', 'Daily goal', 'Reading reminder', 'Privacy / App lock', 'Data', 'Sync'] as const
+
 export default function SettingsScreen() {
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
   const db = useDb()
   const c = useColors()
   const p = usePrefs()
@@ -124,7 +131,7 @@ export default function SettingsScreen() {
     readDailyReminderSettings(db).then((settings) => {
       if (active && mounted.current) setReminder(settings)
     }).catch((error: unknown) => {
-      if (active && mounted.current) Alert.alert('Could not load reminder settings', error instanceof Error ? error.message : String(error))
+      if (active && mounted.current) Alert.alert('Couldn’t load reminder settings', error instanceof Error ? error.message : String(error))
     })
     return () => {
       active = false
@@ -157,7 +164,7 @@ export default function SettingsScreen() {
     } catch (error) {
       if (mounted.current) {
         if (!saved) setReminder(reminder)
-        Alert.alert('Could not update reminder', error instanceof Error ? error.message : String(error))
+        Alert.alert('Couldn’t update reminder', error instanceof Error ? error.message : String(error))
       }
     } finally {
       if (mounted.current) setReminderBusy(false)
@@ -172,7 +179,7 @@ export default function SettingsScreen() {
           return
         }
       } catch (error) {
-        if (mounted.current) Alert.alert('Could not request notifications', error instanceof Error ? error.message : String(error))
+        if (mounted.current) Alert.alert('Couldn’t request notifications', error instanceof Error ? error.message : String(error))
         return
       }
     }
@@ -372,12 +379,23 @@ export default function SettingsScreen() {
       if (kind === 'csv') await shareTextFile('learning-tracker-sample.csv', SAMPLE_CSV, 'text/csv')
       else await shareTextFile('learning-tracker-llm-prompt.md', LLM_PROMPT, 'text/markdown')
     } catch (e) {
-      Alert.alert('Could not share', e instanceof Error ? e.message : String(e))
+      Alert.alert('Couldn’t share', e instanceof Error ? e.message : String(e))
     }
   }
 
+  const jump = (title: string) => scroller.current?.scrollTo({ y: Math.max(0, (sectionY.get(title) ?? 0) - space.sm), animated: true })
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.xl, paddingBottom: space.xl * 2 }}>
+    <ScrollView ref={scroller} contentContainerStyle={{ padding: space.lg, gap: space.xl, paddingBottom: space.xl * 2 }}>
+      {/* a long page: jump links instead of scrolling past everything */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} style={{ marginHorizontal: -space.lg, paddingHorizontal: space.lg, flexGrow: 0 }}>
+        {SECTIONS.map((t) => (
+          <Pressable key={t} onPress={() => jump(t)} accessibilityRole="link" accessibilityLabel={`Jump to ${t}`}
+            style={({ pressed }) => ({ minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.chipOn : c.card })}>
+            <Text style={{ color: c.text, fontWeight: '600', fontSize: 13 }}>{t}</Text>
+          </Pressable>
+        ))}
+        <View style={{ width: space.lg }} />
+      </ScrollView>
       <Section title="Appearance">
         <View style={{ gap: space.xs }}>
           <Text style={{ color: c.text, fontWeight: '600' }}>Design</Text>
@@ -449,7 +467,7 @@ export default function SettingsScreen() {
           label="Text size"
           value={p.textScale}
           onChange={(v) => p.set(db, 'textScale', v)}
-          options={TEXT_SCALES.map((s, i) => ({ value: s, label: ['A−', 'A', 'A+', 'A++', 'A+++'][i] }))}
+          options={TEXT_SCALES.map((s) => ({ value: s, label: 'A', size: Math.round(15 * s), a11y: `${Math.round(s * 100)}% text size` }))}
         />
         <Segmented<number>
           label="Line spacing"
@@ -477,8 +495,8 @@ export default function SettingsScreen() {
             })}
           </View>
         </View>
-        <View style={{ height: 230, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: c.border }}>
-          <NoteView content={SAMPLE} format="MARKDOWN" names={[]} mode="page" />
+        <View style={{ height: 260, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: c.border }}>
+          <NoteView content={SAMPLE} format="MARKDOWN" names={[]} mode="preview" />
         </View>
       </Section>
 
@@ -548,7 +566,7 @@ export default function SettingsScreen() {
             </View>
           </Modal>
         ) : null}
-        <Text style={{ color: c.faint, fontSize: 12 }}>Uses local time. Android may deliver a little later.</Text>
+        <Text style={{ color: c.muted, fontSize: 12 }}>Uses local time. Android may deliver a little later.</Text>
       </Section>
 
       <Section title="Privacy / App lock">
@@ -648,7 +666,7 @@ export default function SettingsScreen() {
         </Pressable>
       </Section>
 
-      <Text style={{ color: c.faint, textAlign: 'center', fontSize: 12 }}>
+      <Text style={{ color: c.muted, textAlign: 'center', fontSize: 12 }}>
         Tomo {Constants.expoConfig?.version ?? ''} · your data stays on this phone and your computer
       </Text>
     </ScrollView>

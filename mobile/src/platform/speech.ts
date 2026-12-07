@@ -1,15 +1,21 @@
-import * as Speech from 'expo-speech'
+import * as Speech from '../../modules/tomo-speech'
 import { create } from 'zustand'
 import { speechChunks } from '@/domain/speechText'
 import { usePrefs } from '@/state/prefs'
 
 /**
- * Read aloud with the phone's text-to-speech engine (Google's, normally). `listening` outlives a
+ * Read aloud with the phone's text-to-speech engine: whichever is the default in Android settings right now (Google's, BookFusion Voice...), including after it is changed while the app is open. `listening` outlives a
  * screen: when a note ends the reader opens the next one, which sees `listening` and carries on.
+ * `index`/`total` are the piece being spoken, for a seek bar; `paused` keeps `listening` on.
  */
-export const useListening = create<{ listening: boolean; set: (v: boolean) => void }>((set) => ({
+export const useListening = create<{
+  listening: boolean; paused: boolean; index: number; total: number; set: (v: boolean) => void
+}>((set) => ({
   listening: false,
-  set: (listening) => set({ listening }),
+  paused: false,
+  index: 0,
+  total: 0,
+  set: (listening) => set(listening ? { listening } : { listening, paused: false, index: 0, total: 0 }),
 }))
 
 let run = 0
@@ -17,18 +23,57 @@ let run = 0
 export let handingOver = false
 export const setHandingOver = (v: boolean) => { handingOver = v }
 
-/** Speaks the pieces in order; calls onDone after the last one (not when stopped or replaced). */
-export function speak(text: string, getRate: () => number, onDone: () => void, onFail?: () => void): void {
+/** Short pieces so seeking lands close to where you point. */
+const PIECE = 500
+let current: { chunks: string[]; getRate: () => number; onDone: () => void; onFail?: () => void } | null = null
+
+function playFrom(i: number): void {
+  const s = current
+  if (!s) return
   void Speech.stop()
   const id = ++run
-  const chunks = speechChunks(text)
-  const next = (i: number) => {
+  useListening.setState({ paused: false })
+  const next = (k: number) => {
     if (id !== run) return
-    if (i >= chunks.length) { onDone(); return }
+    if (k >= s.chunks.length) { s.onDone(); return }
+    useListening.setState({ index: k })
     const voice = usePrefs.getState().speechVoice
-    Speech.speak(chunks[i], { rate: getRate(), ...(voice ? { voice } : {}), onDone: () => next(i + 1), onError: () => { if (id === run) { useListening.getState().set(false); onFail?.() } } })
+    Speech.speak(s.chunks[k], { rate: s.getRate(), ...(voice ? { voice } : {}), onDone: () => next(k + 1), onError: () => { if (id === run) { useListening.getState().set(false); s.onFail?.() } } })
   }
-  next(0)
+  next(i)
+}
+
+/**
+ * Speaks the pieces in order, beginning `startFraction` (0..1) of the way in; calls onDone after the
+ * last one (not when stopped or replaced).
+ */
+export function speak(text: string, getRate: () => number, onDone: () => void, onFail?: () => void, startFraction = 0): void {
+  void Speech.stop()
+  run++
+  const chunks = speechChunks(text, PIECE)
+  current = { chunks, getRate, onDone, onFail }
+  const start = Math.min(chunks.length - 1, Math.max(0, Math.floor(startFraction * chunks.length)))
+  useListening.setState({ total: chunks.length, index: start })
+  playFrom(Math.max(0, start))
+}
+
+export function pauseSpeaking(): void {
+  run++
+  void Speech.stop()
+  useListening.setState({ paused: true })
+}
+
+export function resumeSpeaking(): void {
+  playFrom(useListening.getState().index)
+}
+
+/** Jumps to `fraction` (0..1) of the text; stays paused if it was paused. */
+export function seekSpeaking(fraction: number): void {
+  const { total, paused } = useListening.getState()
+  if (!current || total === 0) return
+  const i = Math.min(total - 1, Math.max(0, Math.floor(fraction * total)))
+  if (paused) useListening.setState({ index: i })
+  else playFrom(i)
 }
 
 /** Silences the voice. `keep` leaves `listening` on (a hand-over to the next note). */

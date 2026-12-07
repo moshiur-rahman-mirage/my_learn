@@ -1,0 +1,417 @@
+#MODULE Wireless, Mobile, IoT and Insider Threats
+@ WLS-01 | - | 2 | Wi-Fi Attacks: Evil Twin, Weak Encryption and Rogue Access Points | SHOULD | 50 | FND-03, NET-01
+desc: Explain Wi-Fi threats and configure WPA3/WPA2-Enterprise networks with rogue AP detection.
+def: Wi-Fi attacks target the shared radio medium and its authentication: rogue and evil-twin access points that imitate legitimate SSIDs, capture of WPA handshakes for offline guessing, and deauthentication-based disruption.
+why: Radio signals can be received and spoofed by anyone in range; open networks lack encryption and clients auto-join remembered SSIDs.
+how: 1) Attacker sets up an access point with a trusted SSID (evil twin). 2) Clients connect. 3) Traffic or credentials are intercepted unless TLS protects them. For WPA2-PSK, a captured handshake allows offline guessing of weak passphrases. Management frame spoofing can disconnect clients when 802.11w is absent.
+cls: Evil twin, rogue AP, KRACK-class protocol flaws (CVE-2017-13077 and others), WPA2-PSK offline guessing, deauthentication, captive portal phishing, WPS PIN weaknesses.
+int: 802.11 management frames, 4-way handshake, SAE in WPA3, 802.1X with EAP-TLS or PEAP, Protected Management Frames (802.11w), certificate validation on clients.
+ex: [Documented] KRACK (2017, Vanhoef) demonstrated key reinstallation in the WPA2 handshake, patched across vendors; evil-twin and rogue AP attacks are documented by CISA and the "Pineapple" class of tools in authorised testing.
+imp: Credential and session capture, network access, user redirection.
+det: Wireless IDS or controller alerts for unknown BSSIDs using your SSID, deauth floods, signal anomalies, certificate warnings reported by users.
+prev: WPA3 or WPA2-Enterprise with certificate-validating EAP, strong long passphrases for PSK, 802.11w, disable WPS, client isolation, rogue AP scanning, VPN and TLS on untrusted networks, disable auto-join for open networks.
+code: hostapd for your lab AP: `wpa=2 wpa_key_mgmt=SAE ieee80211w=2`. Client policy: require server certificate validation in WPA-Enterprise profiles.
+lab: In your own home lab, review your router settings against the list above, test that WPS is disabled, and read Wireshark captures of a normal connection on your own network.
+rel: NET-01, NET-02, WLS-02.
+mis: "Hidden SSID is a defence." "WPA2 with any password is secure."
+key: Use strong auth and management-frame protection, and treat open Wi-Fi as hostile.
+q: What is an evil twin? || A rogue AP imitating a legitimate SSID.
+q: What does 802.11w protect? || Management frames against spoofed deauthentication.
+q: WPA3's handshake? || SAE.
+q: Why avoid WPS? || PIN weaknesses.
+q: Best protection on public Wi-Fi? || TLS everywhere plus VPN.
+ref: Wi-Fi Alliance Security https://www.wi-fi.org/discover-wi-fi/security ; KRACK https://www.krackattacks.com/ ; NIST SP 800-153 https://csrc.nist.gov/pubs/sp/800/153/final
+
+@ WLS-02 | WLS-01 | 3 | Bluetooth and Short-Range Wireless Attacks | NICE | 40 | WLS-01
+desc: Describe pairing, eavesdropping and spoofing risks in Bluetooth and BLE and the controls that mitigate them.
+def: Bluetooth attacks exploit weaknesses in pairing, protocol stacks or implementations of Bluetooth Classic and Low Energy to eavesdrop, impersonate devices, or execute code.
+why: Devices use short-range radio with convenience-oriented pairing (Just Works), and stacks are complex and often unpatched in embedded products.
+how: 1) Attacker within radio range scans for discoverable or connectable devices. 2) Exploits weak pairing, a stack bug or impersonates a trusted peripheral. 3) Gains data access or code execution.
+cls: Pairing downgrade and impersonation (BIAS, KNOB), stack vulnerabilities (BlueBorne CVE-2017-0781 and others), BLE tracking and relay attacks, unauthenticated GATT services.
+int: Pairing methods (Just Works, Passkey, Numeric Comparison), LE Secure Connections, encryption key length negotiation, GATT services and characteristics, MAC randomisation.
+ex: [Documented] BlueBorne (Armis, 2017) affected billions of devices through stack flaws; BLE relay attacks on passive keyless entry in some vehicles (documented by NCC Group, 2022).
+imp: Data leakage, device takeover, unauthorised physical access.
+det: Unknown devices pairing, unexpected GATT access, device logs, RF scanning in regulated environments.
+prev: Patch OS and firmware, disable Bluetooth when unused, LE Secure Connections with authentication, require user confirmation to pair, limit discoverable mode, application-layer authentication and encryption in BLE services.
+code: Mobile policy: enforce OS updates through MDM; BLE firmware: require bonding with MITM protection (`BLE_GAP_SEC_MITM`).
+lab: Inventory your own Bluetooth devices, review their pairing methods in OS settings, and use a BLE scanner app to see what services your own devices expose.
+rel: WLS-01, IOT-01, MOB-01.
+mis: "Short range means not exposed."
+key: Patch, require authenticated pairing, and do not trust the radio link.
+q: What is Just Works? || Pairing without user verification, vulnerable to MITM.
+q: BlueBorne was? || Set of stack vulnerabilities in 2017.
+q: Fix for BLE services? || Application-layer authentication plus secure pairing.
+q: Why disable when unused? || Reduces attack surface.
+q: What is a relay attack? || Forwarding signals to fool proximity checks.
+ref: Bluetooth SIG Security https://www.bluetooth.com/learn-about-bluetooth/key-attributes/bluetooth-security/ ; NIST SP 800-121 Rev. 2 https://csrc.nist.gov/pubs/sp/800/121/r2/upd1/final ; BlueBorne https://www.armis.com/research/blueborne/
+
+@ MOB-01 | - | 3 | Mobile Application Attacks and OWASP MASVS | SHOULD | 60 | API-01, FND-08
+desc: Identify mobile threats (insecure storage, weak transport, reverse engineering, exposed components) and verify apps against OWASP MASVS.
+def: Mobile application security addresses risks from apps running on devices outside the organisation's control, where attackers can inspect binaries, storage and traffic.
+why: Mobile apps ship their code and secrets to users, run on possibly rooted or compromised devices, and rely on backend APIs that attackers can call directly.
+how: 1) Attacker obtains the app package and decompiles it to find endpoints, keys, logic. 2) Inspects local storage and logs. 3) Intercepts traffic if certificate validation is weak. 4) Calls backend APIs directly. Defenders do the same in authorised tests to find issues.
+cls: Insecure data storage, insecure communication, hard-coded secrets, improper platform usage (exported components, intents, deep links), tampering and repackaging, weak biometric or session handling.
+int: Android Keystore and iOS Keychain, certificate pinning, app sandbox, deep link validation, code obfuscation and integrity attestation (Play Integrity, App Attest), OWASP MASVS and MASTG.
+ex: [Documented] Security researchers regularly report mobile apps shipping hard-coded cloud keys or storing tokens in plaintext (for example in public bug-bounty write-ups); the lesson in every case is that anything shipped in or stored by the client can be read by the device owner.
+imp: Account and data compromise, fraud, backend abuse through extracted secrets.
+det: Mobile app security testing in CI, backend telemetry for abnormal clients, attestation failures, store monitoring for repackaged clones.
+prev: Store secrets server-side, use Keychain/Keystore for tokens, TLS with validated certs (pinning where appropriate), minimise permissions, validate deep links, server-side authorisation for every call, obfuscate as defence-in-depth only.
+code: Android network security config: `<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>`; store tokens with `EncryptedSharedPreferences` or Keystore-backed keys.
+lab: Build and test your own app (or OWASP MASTG's UnCrackable apps / OWASP "MASTG Hacks" in a lab emulator): review manifest exports, local storage and network traffic with a proxy on your own device.
+rel: API-01, API-02, WLS-02, FND-08.
+mis: "Obfuscation secures secrets." "Backend can trust the app."
+key: Assume the client is hostile; keep secrets and authorisation on the server.
+q: Where to store tokens on iOS? || Keychain.
+q: Role of certificate pinning? || Resist rogue-CA interception.
+q: Standard for verification? || OWASP MASVS.
+q: Why not embed API secrets? || They can be extracted from the binary.
+q: What is attestation? || Evidence the app/device is genuine.
+ref: OWASP MASVS https://mas.owasp.org/MASVS/ ; OWASP MASTG https://mas.owasp.org/MASTG/ ; NIST SP 800-163 Rev. 1 https://csrc.nist.gov/pubs/sp/800/163/r1/final
+
+@ IOT-01 | - | 3 | IoT and Embedded Device Attack Surface | SHOULD | 55 | FND-06, NET-04, WLS-02
+desc: Identify IoT attack paths (default credentials, insecure updates, exposed services, debug interfaces) and secure device lifecycle.
+def: IoT and embedded device security covers constrained devices with firmware, network connectivity and long lifetimes, where compromise affects privacy, safety and availability.
+why: Devices are cheap, ship with weak defaults, rarely receive updates and are physically accessible to attackers.
+how: 1) Attacker finds the device via scanning or physical access. 2) Exploits default credentials, an exposed service, a firmware flaw or debug port (UART/JTAG). 3) Extracts firmware and credentials or takes control. 4) Reuses the flaw across the whole device fleet.
+cls: Default credentials, unauthenticated services, insecure update mechanisms, hardcoded keys, exposed debug interfaces, weak cloud APIs, supply chain firmware tampering.
+int: Firmware images, bootloader and secure boot, signed updates, TPM or secure elements, MQTT/CoAP security, hardware debug ports, ETSI EN 303 645 baseline.
+ex: [Documented] Mirai (2016) exploited default credentials of cameras and routers; 2015 Jeep Cherokee research (Miller and Valasek) demonstrated remote vehicle compromise via the infotainment system, leading to a 1.4 million vehicle recall.
+imp: Botnets, privacy loss, physical safety risk, persistent network foothold.
+det: Device inventory and anomaly monitoring, outbound traffic baselines per device class, scanning your own IoT VLAN for open services.
+prev: Unique per-device credentials, secure boot and signed OTA updates, minimal services, disable debug ports in production, network segmentation, vulnerability disclosure and support period, follow ETSI EN 303 645 and NIST IR 8259.
+code: Network isolation: put IoT on a separate VLAN with default-deny to the LAN and allow only required cloud endpoints.
+lab: Inventory devices in your own home network, change default passwords, update firmware, and move IoT to a guest VLAN; capture their DNS queries to see what they contact.
+rel: MAL-03, WLS-02, FND-03, SUP-01.
+mis: "Nobody wants my smart device." "Updates are optional."
+key: Unique credentials, signed updates, segmentation and a support lifecycle.
+q: Why default credentials are dangerous? || Fleet-wide compromise (Mirai).
+q: What is secure boot? || Verifies firmware signature at startup.
+q: Standard for consumer IoT baseline? || ETSI EN 303 645.
+q: Why segment IoT? || Limit lateral movement.
+q: UART/JTAG risk? || Physical debug access to firmware and memory.
+ref: NIST IR 8259 https://csrc.nist.gov/pubs/ir/8259/final ; ETSI EN 303 645 https://www.etsi.org/deliver/etsi_en/303600_303699/303645/ ; OWASP IoT Top 10 https://owasp.org/www-project-internet-of-things/
+
+@ INS-01 | - | 3 | Insider Threats: Types, Indicators and Controls | SHOULD | 50 | IAM-01, FND-01
+desc: Distinguish malicious, negligent and compromised insiders and design technical and organisational controls.
+def: An insider threat is risk from people with authorised access (employees, contractors, partners) who misuse it intentionally, accidentally, or whose credentials are used by others.
+why: Insiders bypass perimeter controls and understand systems, data value and detection gaps.
+how: 1) A person with access has motive (financial, grievance, coercion), carelessness or is compromised. 2) They collect or alter data, sabotage systems or share credentials. 3) Actions look like normal access unless baselined. 4) Impact is realised through exfiltration, fraud or sabotage.
+cls: Malicious (theft, sabotage, fraud), negligent (misdirected email, misconfiguration), compromised (stolen credentials), collusive. CERT pathways: IP theft, IT sabotage, fraud, espionage.
+int: User and entity behaviour analytics, DLP, privileged access management, separation of duties, HR-security integration, access recertification, audit logging.
+ex: [Documented] Edward Snowden (2013) used privileged system administrator access for mass disclosure; Tesla (2023) saw former employees leak personal data of tens of thousands (Handelsblatt reporting and company filing).
+imp: IP loss, regulatory exposure, safety and reputational damage.
+det: Unusual data downloads, off-hours access, access to data outside role, USB or cloud upload spikes, repeated policy violations, departing-employee monitoring.
+prev: Least privilege and need-to-know, separation of duties, PAM with session recording, DLP on egress, prompt offboarding, security culture and reporting channels, legal and privacy review of monitoring.
+code: SIEM rule idea: alert when a user downloads > N times their 30-day baseline of records or when a resignation-flagged user accesses repositories outside their team.
+lab: Design a role matrix for a small company, flag 5 toxic permission combinations (for example create vendor and approve payment) and propose compensating controls.
+rel: IAM-01, DBS-01, SEC-02, CLD-02.
+mis: "Insider threat means only malicious staff."
+key: Combine access minimisation, monitoring and fair HR processes.
+q: Three insider types? || Malicious, negligent, compromised.
+q: What is separation of duties? || No single person controls an entire sensitive process.
+q: Technical control for data movement? || DLP.
+q: Why offboarding matters? || Remove access promptly.
+q: What is UEBA? || Behaviour baselining to detect anomalies.
+ref: CERT Common Sense Guide to Mitigating Insider Threats https://www.sei.cmu.edu/library/common-sense-guide-to-mitigating-insider-threats-seventh-edition/ ; CISA Insider Threat https://www.cisa.gov/topics/physical-security/insider-threat-mitigation
+
+#MODULE Threat Modelling and Attack Chain Analysis
+@ SEC-01 | - | 3 | Threat Modelling with STRIDE and Attack Trees | MUST | 60 | FND-02, WEB-01
+desc: Create a data-flow diagram, identify threats with STRIDE and rank mitigations.
+def: Threat modelling is a structured process to identify what can go wrong in a system, decide what to do about it and verify the result; STRIDE categorises threats as Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.
+why: Design flaws are cheaper to fix before code exists, and checklists miss system-specific risks.
+how: 1) Draw a data flow diagram with processes, stores, data flows and trust boundaries. 2) For each element and flow apply STRIDE. 3) Record threats and rate them (for example DREAD alternatives or likelihood/impact). 4) Choose mitigations. 5) Validate and revisit as the design changes.
+cls: Methods: STRIDE, PASTA, LINDDUN (privacy), attack trees, kill-chain based modelling. Tools: OWASP Threat Dragon, Microsoft Threat Modeling Tool.
+int: Trust boundaries, assets, entry points, abuse cases, mapping threats to controls and tests (ASVS), MITRE ATT&CK and CAPEC as threat catalogues.
+ex: [Documented] Microsoft's SDL popularised STRIDE after the Trustworthy Computing initiative (2002); the Threat Modeling Manifesto (2020) states the shared principles.
+imp: Fewer design-level vulnerabilities and better-targeted testing.
+det: Threat models drive detection requirements (which events to log, which techniques to hunt).
+prev: This subject is prevention-by-design: integrate threat modelling into design reviews and update on architectural change.
+code: Threat Dragon JSON model stored in the repo alongside code, reviewed in pull requests; each threat linked to a ticket.
+lab: Model a small web app with login, API and database: draw the DFD, list at least 2 threats per STRIDE category, assign mitigations and write the test for the top 3.
+rel: FND-02, WEB-01, API-01, SEC-05.
+mis: "Threat modelling is one-off paperwork." "Only experts can do it."
+key: Draw it, apply STRIDE at trust boundaries, act on the output, repeat.
+q: What does the R in STRIDE mean? || Repudiation.
+q: Where to focus first? || Trust boundaries.
+q: Name a threat modelling tool. || OWASP Threat Dragon.
+q: Which STRIDE category is a JWT forgery? || Spoofing / elevation of privilege.
+q: When to update the model? || When architecture or data flows change.
+ref: Threat Modeling Manifesto https://www.threatmodelingmanifesto.org/ ; OWASP Threat Modeling Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html ; MITRE CAPEC https://capec.mitre.org/
+
+@ APT-01 | SEC-01 | 4 | Advanced Persistent Threats and the Attack Lifecycle | MUST | 60 | MAL-02, OSA-03, SEC-01
+desc: Describe APT characteristics and map their campaigns to the Cyber Kill Chain and MITRE ATT&CK.
+def: An APT is a well-resourced, goal-driven adversary that maintains long-term, stealthy access to targets to steal data, spy or disrupt, adapting to defenders.
+why: States and professional groups pursue strategic objectives and invest in custom tooling and patience.
+how: 1) Reconnaissance and weaponisation. 2) Initial access (spear-phishing, edge device exploits, supply chain). 3) Foothold and persistence. 4) Privilege escalation and credential access. 5) Lateral movement. 6) Collection and exfiltration or impact. 7) Maintaining access and cleaning up.
+cls: Nation-state (espionage, sabotage), state-aligned criminal groups, access brokers. ATT&CK groups catalogue (for example APT29, APT28, Lazarus). Lifecycle models: Lockheed Martin Cyber Kill Chain, ATT&CK matrices, Unified Kill Chain.
+int: Tactics (TA0001 to TA0043), techniques and sub-techniques, procedures; living off the land; tooling like Cobalt Strike (also used by defenders in red teams); infrastructure rotation.
+ex: [Documented] 2020 SolarWinds campaign (see SUP-01) is a documented APT intrusion; the 2015 and 2016 attacks on Ukrainian power distribution (Sandworm; E-ISAC and CISA analysis) combined phishing, credential theft and ICS manipulation.
+imp: Strategic data loss, IP theft, infrastructure disruption, long cleanup (months to years).
+det: Multi-source correlation (identity, endpoint, network), anomalous admin behaviour, rare outbound destinations, threat hunting against ATT&CK techniques.
+prev: Defence in depth, zero trust, MFA, segmentation, patching of edge devices, logging retention, tested incident response, intelligence-led detection.
+code: ATT&CK Navigator layer (JSON) marking techniques you can detect to visualise coverage gaps.
+lab: Take the ATT&CK page for one group (read-only research), list its top 10 techniques and for each write which log source in your environment would show it.
+rel: SUP-01, OSA-03, SEC-02, SEC-04, APT-02.
+mis: "APTs are undefeatable." "Only governments are targeted."
+key: APT defence is about detection and response across the whole lifecycle, not one perfect control.
+q: Define APT. || Resourced, persistent, stealthy, goal-driven adversary.
+q: Name two lifecycle frameworks. || Cyber Kill Chain, MITRE ATT&CK.
+q: Why log retention? || APT dwell time spans months.
+q: Common APT initial access? || Spear-phishing, edge device exploits, supply chain.
+q: What is a TTP? || Tactics, techniques and procedures.
+ref: MITRE ATT&CK Groups https://attack.mitre.org/groups/ ; Lockheed Martin Cyber Kill Chain https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html ; CISA ICS Alert IR-ALERT-H-16-056-01 https://www.cisa.gov/news-events/ics-alerts/ir-alert-h-16-056-01
+
+@ APT-02 | APT-01 | 4 | Multi-Stage Attack Chain Analysis | MUST | 70 | APT-01, OSA-03, CLD-02
+desc: Reconstruct a complex intrusion end to end from evidence and identify where each control could have broken the chain.
+def: Attack chain analysis decomposes an intrusion into ordered stages and links each to techniques, evidence and potential disruption points to understand root cause and improve defences.
+why: Real breaches combine several weaknesses; fixing one stage without understanding the chain leaves alternative paths.
+how: 1) Collect timeline evidence (logs, EDR, network, cloud). 2) Map each event to ATT&CK techniques. 3) Identify initial access, privilege gain, movement, objective. 4) For each link, list the control that failed or was absent. 5) Prioritise changes that break multiple chains.
+cls: Chains by objective: ransomware, data theft, supply chain pivot, cloud takeover, business email compromise. Representation: kill chain, ATT&CK flow (Attack Flow), diamond model.
+int: Attack Flow format (MITRE Center for Threat-Informed Defense), timelines, evidence quality, hypothesis-driven analysis, pivoting across data sources.
+ex: [Documented] Target (2013): attackers used credentials stolen from an HVAC vendor (phishing malware), accessed the network, moved to the payment systems, installed POS malware and exfiltrated about 40 million card records (US Senate Commerce Committee report, 2014).
+imp: Better root-cause analysis and risk reduction beyond single fixes.
+det: Analysis uses detection data; it also reveals visibility gaps.
+prev: Use findings to implement segmentation, vendor access controls, additional detections and exercises.
+code: Attack Flow YAML/JSON file with action nodes (technique ID, description, evidence) and links; render with Attack Flow Builder.
+lab: Read the US Senate report on the Target breach, build an attack flow of it in Attack Flow Builder, and annotate three controls (vendor segmentation, MFA, egress monitoring) that would break the chain.
+rel: APT-01, SUP-01, OSA-03, CLD-02, SEC-03.
+mis: "There is one root cause." "Chain analysis is only for forensics."
+key: Break chains at multiple points and use analysis to find visibility gaps.
+q: First stage in Target breach? || Compromised vendor credentials.
+q: What is Attack Flow? || Format to describe sequences of adversary behaviour.
+q: Aim of analysis? || Identify control failures at every stage.
+q: Why map to ATT&CK? || Common language for detection coverage.
+q: Is there always one root cause? || No; multiple contributing causes.
+ref: US Senate Commerce Committee Target report https://www.commerce.senate.gov/services/files/24d3c229-4f2f-405d-b8db-a3a67f183883 ; MITRE Attack Flow https://center-for-threat-informed-defense.github.io/attack-flow/ ; MITRE ATT&CK https://attack.mitre.org/
+
+@ SEC-02 | SEC-01 | 4 | Detection Engineering and Threat Hunting | MUST | 65 | NET-05, OSA-03, APT-01
+desc: Build, test and maintain detections (Sigma, SIEM rules) and run hypothesis-driven hunts.
+def: Detection engineering designs, tests and maintains analytics that identify malicious behaviour from telemetry; threat hunting proactively searches for activity that evaded those detections, guided by hypotheses.
+why: Prevention fails; detections decay as attackers change tactics and environments evolve.
+how: 1) Pick an ATT&CK technique and identify telemetry. 2) Write a rule (Sigma) and map to SIEM. 3) Test against benign and simulated malicious activity (Atomic Red Team in a lab). 4) Tune false positives. 5) Measure coverage and maintain. Hunting: form hypothesis, query data, document findings, convert to detections.
+cls: Signature, behavioural, anomaly, correlation, intelligence-driven (IOC), TTP-based detection; hunting types: structured, unstructured, situational.
+int: Log sources (Windows Security, Sysmon, EDR, DNS, proxy, cloud audit), Sigma rule format, SIEM query languages, detection-as-code, MITRE D3FEND, Pyramid of Pain.
+ex: [Hypothetical] Hypothesis: "service accounts are used interactively." Query for interactive logon type 2 or 10 for service-account names, review, create a rule.
+imp: Shorter dwell time and cheaper incidents.
+det: This subject is detection: measure by technique coverage, mean time to detect, false-positive rate.
+prev: Detections give defenders time to prevent damage; feed findings back into hardening.
+code: Sigma: `title: Suspicious Service Install; logsource: {product: windows, service: system}; detection: {selection: {EventID: 7045}, condition: selection}`; convert with `sigma convert`.
+lab: In a lab VM with Sysmon, run an Atomic Red Team test for T1053.005 (scheduled task) in an isolated environment you own and write a Sigma rule that fires on it.
+rel: NET-05, OSA-03, APT-01, SEC-04, SEC-03.
+mis: "More alerts means more security." "Hunting replaces detection."
+key: Detect behaviours, test your rules, tune, and turn hunts into detections.
+q: What is Sigma? || A vendor-neutral detection rule format.
+q: Pyramid of Pain top? || TTPs.
+q: What is Atomic Red Team? || Small tests simulating ATT&CK techniques.
+q: Hunting starts with? || A hypothesis.
+q: Metric for detection quality? || Coverage and false-positive rate.
+ref: Sigma https://sigmahq.io/ ; Atomic Red Team https://atomicredteam.io/ ; MITRE D3FEND https://d3fend.mitre.org/ ; David Bianco Pyramid of Pain https://detect-respond.blogspot.com/2013/03/the-pyramid-of-pain.html
+
+@ SEC-03 | SEC-02 | 4 | Incident Response and Digital Forensics | MUST | 70 | SEC-02, MAL-02
+desc: Run the incident response lifecycle, preserve evidence and communicate during a security incident.
+def: Incident response (IR) is the organised approach to preparing for, detecting, containing, eradicating and recovering from security incidents and learning from them; digital forensics preserves and analyses evidence.
+why: Incidents are inevitable; the speed and quality of response determine impact and legal outcomes.
+how: 1) Preparation (plan, roles, tools, contacts). 2) Detection and analysis (triage, scoping). 3) Containment (isolate hosts, disable accounts). 4) Eradication (remove persistence, patch). 5) Recovery (restore, monitor). 6) Lessons learned (post-incident review). Forensics: preserve volatile data, image disks, maintain chain of custody.
+cls: Severity levels, incident types (ransomware, BEC, data breach, DDoS), NIST SP 800-61 Rev. 3 and SANS PICERL phases.
+int: Playbooks, EDR isolation, memory acquisition, log preservation, timeline analysis, legal holds, breach notification laws (GDPR 72h, SEC 4 business days for material incidents in the US).
+ex: [Documented] Maersk NotPetya recovery (2017): a surviving domain controller in Ghana allowed rebuild of its AD environment; the case highlights backup, segmentation and IR preparedness.
+imp: Good IR reduces downtime and cost; poor IR spreads damage and violates obligations.
+det: Detection feeds the IR process; track mean time to detect and contain.
+prev: Pre-approved playbooks, tabletop exercises, offline backups, out-of-band communications, retainer with an IR firm, evidence handling training.
+code: Triage checklist in a runbook; Velociraptor/KAPE collection command for your own lab host to practise acquiring artifacts.
+lab: Run a 60 minute tabletop using CISA's tabletop exercise packages for a ransomware scenario; produce a timeline, decisions and a lessons-learned list.
+rel: MAL-02, SEC-02, SEC-04, APT-02, CNT-03.
+mis: "IR starts when an alert fires." "Wiping the machine is always the first step" (it destroys evidence).
+key: Prepare, rehearse, contain quickly, preserve evidence, learn.
+q: NIST IR guide? || SP 800-61.
+q: Why not wipe first? || Evidence loss.
+q: Order of volatility? || Memory before disk.
+q: What is chain of custody? || Documented handling of evidence.
+q: GDPR breach notification time? || 72 hours to the regulator.
+ref: NIST SP 800-61 Rev. 3 https://csrc.nist.gov/pubs/sp/800/61/r3/final ; CISA Tabletop Exercise Packages https://www.cisa.gov/resources-tools/services/cisa-tabletop-exercise-packages ; Wired Maersk story https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/
+
+@ SEC-04 | SEC-03 | 4 | Cyber Threat Intelligence | SHOULD | 50 | SEC-02, APT-01
+desc: Produce and consume threat intelligence at strategic, operational and tactical levels using STIX/TAXII and ATT&CK.
+def: Cyber threat intelligence (CTI) is analysed information about adversaries, their capabilities and campaigns that supports decisions, from strategic risk to tactical detection.
+why: Defenders with limited resources need to prioritise controls against the threats most relevant to them.
+how: 1) Define intelligence requirements. 2) Collect (vendor reports, ISACs, OSINT, internal telemetry). 3) Analyse and attribute with confidence levels. 4) Disseminate in usable form (STIX bundles, detections). 5) Feed back results.
+cls: Strategic, operational, tactical, technical (IOCs). Sharing: ISACs, CISA AIS, MISP communities. Analytic techniques: Diamond Model, ACH, Admiralty confidence ratings.
+int: STIX 2.1 objects, TAXII servers, MISP, indicator lifecycle and decay, TLP sharing markings, mapping reports to ATT&CK.
+ex: [Documented] Mandiant's APT1 report (2013) publicly detailed a PLA-linked group's tooling and infrastructure, popularising public attribution reporting.
+imp: Better prioritisation and faster detection; poor CTI creates noise or false attribution.
+det: CTI enriches detection (IOC matching, TTP-based hunts).
+prev: Use CTI to prioritise patches (KEV), hardening against relevant TTPs, and exercises.
+code: STIX indicator: `{"type":"indicator","spec_version":"2.1","pattern":"[domain-name:value = 'bad.example']","pattern_type":"stix","valid_from":"2025-01-01T00:00:00Z"}`.
+lab: Set up MISP in a container, import a public report's IOCs, tag with ATT&CK techniques and TLP, and export a hunt list.
+rel: APT-01, SEC-02, SEC-03, INF-02.
+mis: "IOCs are intelligence" (they are one low-value, short-lived layer).
+key: Intelligence must be relevant, timely and actionable.
+q: What is STIX? || Language for structured threat information.
+q: TLP purpose? || Controls sharing scope.
+q: Which indicator type decays fastest? || IP addresses and hashes.
+q: What's an intelligence requirement? || A question that decision makers need answered.
+q: What is a confidence level? || Statement of analytic certainty.
+ref: OASIS STIX/TAXII https://oasis-open.github.io/cti-documentation/ ; MISP https://www.misp-project.org/ ; FIRST TLP https://www.first.org/tlp/
+
+@ SEC-05 | SEC-04 | 4 | Red, Blue and Purple Teaming and Zero Trust Architecture | SHOULD | 65 | SEC-02, SEC-03, IAM-01
+desc: Plan authorised adversary emulation exercises and design a zero trust architecture informed by their results.
+def: Red teams emulate adversaries under authorisation to test detection and response; blue teams defend; purple teaming combines them collaboratively. Zero trust architecture removes implicit trust based on network location and verifies every access request.
+why: Controls that look good on paper fail under realistic attack; architecture must assume breach.
+how: 1) Agree scope, rules of engagement and objectives. 2) Red team emulates TTPs from a chosen actor (ATT&CK). 3) Blue team detects and responds. 4) Joint review identifies detection gaps and fixes. 5) Architectural changes (identity-based policy, segmentation, device posture) reduce reliance on perimeter.
+cls: Penetration test, red team, purple team, tabletop, adversary emulation (CTID plans), breach and attack simulation. Zero trust pillars: identity, device, network, application, data (CISA ZTMM).
+int: Rules of engagement and deconfliction, emulation plans, NIST SP 800-207 (policy decision and enforcement points), microsegmentation, continuous verification, conditional access.
+ex: [Documented] Google BeyondCorp (2014 onward) moved access decisions from VPN to identity and device context; CISA Zero Trust Maturity Model 2.0 provides a staged path.
+imp: Measured improvements in detection and response, reduced blast radius.
+det: Exercises directly measure detection coverage and response times.
+prev: Deploy zero trust principles: strong identity, device health, least privilege, segmented networks, encryption, continuous monitoring.
+code: Conditional access policy: access to finance app requires managed device, phishing-resistant MFA and low user risk; otherwise deny or step-up.
+lab: Plan (on paper) a purple team exercise for T1110.003 and T1053.005 in your own lab: objectives, rules of engagement, expected telemetry, success criteria; then execute against your own VMs only.
+rel: SEC-01, SEC-02, SEC-03, IAM-01, APT-02.
+mis: "Zero trust is a product." "Red team equals pentest."
+key: Test realistically with permission; build architecture that verifies every request.
+q: Purple team? || Collaborative red and blue exercise.
+q: NIST zero trust document? || SP 800-207.
+q: What is RoE? || Rules of engagement defining scope and limits.
+q: Zero trust principle? || Never trust, always verify; assume breach.
+q: Why deconfliction? || Distinguish exercise activity from real attacks.
+ref: NIST SP 800-207 https://csrc.nist.gov/pubs/sp/800/207/final ; CISA Zero Trust Maturity Model https://www.cisa.gov/zero-trust-maturity-model ; CTID Adversary Emulation Library https://github.com/center-for-threat-informed-defense/adversary_emulation_library
+
+#MODULE AI and Machine Learning Security
+@ AIS-01 | - | 3 | AI/ML and LLM Threat Landscape | MUST | 50 | WEB-01, FND-02
+desc: Map attack surfaces of ML systems (data, training, model, inference, tools) to OWASP LLM Top 10 and MITRE ATLAS.
+def: AI security protects machine learning systems and applications built on large language models from attacks on their data, models, pipelines and integrations, and also considers misuse of AI itself.
+why: Models learn from external data, accept natural-language input that mixes instructions and data, and are increasingly connected to tools and private data.
+how: 1) Data collection and labelling can be poisoned. 2) Training and model supply chains (pretrained weights, libraries) can be tampered with. 3) Inference APIs can be abused for extraction or evasion. 4) LLM applications with tool access can be manipulated into unintended actions.
+cls: OWASP Top 10 for LLM Applications (prompt injection, insecure output handling, training data poisoning, model denial of service, supply chain, sensitive information disclosure, insecure plugin design, excessive agency, overreliance, model theft). MITRE ATLAS techniques for ML systems. NIST AI 100-2 adversarial ML taxonomy.
+int: Training pipeline, embeddings and vector stores, RAG architecture, tool or function calling, system prompts, guardrails, model serialization formats (pickle risk).
+ex: [Documented] Microsoft Tay (2016) was manipulated by users into producing offensive output within a day of release; Samsung staff pasting source code into a public chatbot (2023) illustrated data leakage risk.
+imp: Data leakage, unauthorised actions, integrity of decisions, model IP loss, reputational and legal harm.
+det: Logging prompts and tool calls, anomaly monitoring on inputs and outputs, canary tokens in prompts, red-team evaluation of models.
+prev: Treat model output as untrusted, least privilege for tools, human approval for sensitive actions, data governance, model and dataset provenance, input and output filtering as defence in depth.
+code: Tool gateway pattern: the LLM proposes an action; a policy layer validates the schema, user permissions and risk level before execution.
+lab: Review the OWASP LLM Top 10 and map each item to a component of a simple RAG chatbot diagram that you draw; mark trust boundaries.
+rel: AIS-02, AIS-03, AIS-04, SUP-04, WEB-01.
+mis: "The model will follow its system prompt reliably." "AI security is only prompt filtering."
+key: Treat models as untrusted components in a system; enforce controls outside the model.
+q: Framework for ML attack techniques? || MITRE ATLAS.
+q: What is excessive agency? || Giving an LLM more tool power than needed.
+q: Is model output trusted? || No.
+q: Why pickle risk? || Deserializing model files can execute code.
+q: First control for tools? || Least privilege and approval.
+ref: OWASP Top 10 for LLM Applications https://owasp.org/www-project-top-10-for-large-language-model-applications/ ; MITRE ATLAS https://atlas.mitre.org/ ; NIST AI 100-2 https://csrc.nist.gov/pubs/ai/100/2/e2023/final
+
+@ AIS-02 | AIS-01 | 3 | Prompt Injection | MUST | 55 | AIS-01, WEB-05
+desc: Explain direct and indirect prompt injection and design architectures that limit its impact.
+def: Prompt injection manipulates an LLM through crafted input so that it ignores or alters its intended instructions, either directly from the user or indirectly through external content such as web pages, documents or emails the model processes.
+why: LLMs process instructions and data in the same text channel and cannot reliably distinguish trusted instructions from untrusted content.
+how: 1) Application builds a prompt from system instructions plus user or retrieved content. 2) Untrusted content includes instruction-like text. 3) The model treats it as instruction. 4) The app may leak data, call tools or produce harmful output on the attacker's behalf.
+cls: Direct (jailbreak), indirect (content from retrieval, email, web), multimodal injection, tool/agent hijacking, data exfiltration through rendered links or images, persistent memory poisoning.
+int: Context windows, system versus user roles, tool calling, retrieval augmented generation, output rendering (markdown images as exfiltration channels), privilege separation between "quarantined" and "privileged" models.
+ex: [Documented] Early public examples included Bing Chat's hidden system prompt disclosure (Feb 2023) and research on indirect prompt injection (Greshake et al., 2023) demonstrating attacks on LLM-integrated applications.
+imp: Data theft from the user's context, unauthorised actions via tools, misinformation.
+det: Log prompts, retrieved context and tool calls; detect unusual tool use or outbound links; red-team with injection test sets.
+prev: Least-privilege tools, human confirmation for sensitive actions, isolate untrusted content from privileged actions, sanitise rendered output (no auto-loading external images), limit data in context, allow-list outbound domains, assume injection will sometimes succeed.
+code: Policy check before tool call: `if tool.risk == "high" and not user_confirmed: deny()`; strip external URLs from rendered output unless in allow-list.
+lab: Build a toy summariser in a local sandbox using a local or API model with fake data, add a document containing instruction-like text, and observe; then add a separate approval step before any "send email" tool.
+rel: AIS-01, AIS-03, WEB-05, WEB-07.
+mis: "A better system prompt solves it." "Input filters are sufficient."
+key: Design as though the model can be tricked; limit what a tricked model can do.
+q: Direct versus indirect injection? || Direct from user input; indirect from external content.
+q: Why hard to fix? || Instructions and data share one channel.
+q: Strongest mitigation pattern? || Least-privilege tools with human approval.
+q: Exfiltration channel example? || Markdown image links to attacker URL.
+q: Does a system prompt guarantee safety? || No.
+ref: OWASP LLM01 Prompt Injection https://genai.owasp.org/llmrisk/llm01-prompt-injection/ ; Greshake et al. 2023 arXiv:2302.12173 https://arxiv.org/abs/2302.12173 ; NCSC blog on prompt injection https://www.ncsc.gov.uk/blog-post/prompt-injection-is-not-sql-injection
+
+@ AIS-03 | AIS-01 | 3 | Data Poisoning and Model Supply Chain Attacks | SHOULD | 50 | AIS-01, SUP-01
+desc: Explain poisoning, backdoors and tampered model artifacts and the data and provenance controls that reduce them.
+def: Data poisoning corrupts training or fine-tuning data (or retrieval corpora) to degrade a model or implant a backdoor that triggers on specific inputs; model supply chain attacks tamper with pretrained weights, datasets or ML libraries.
+why: Models learn from large, often web-scale or user-contributed data that is hard to verify, and pretrained models are shared like software.
+how: 1) Attacker injects crafted samples into a data source (public web, crowdsourced labels, feedback loops). 2) Model trains on them. 3) Behaviour shifts globally (availability and accuracy) or a hidden trigger activates a chosen output. 4) Alternatively a malicious model file executes code when loaded.
+cls: Availability poisoning, targeted/backdoor poisoning, label flipping, RAG corpus poisoning, malicious pickles in model hubs, compromised ML packages.
+int: Data pipelines, label provenance, anomaly and outlier detection, differential privacy, model scanning, safetensors format, hashes and signatures for weights.
+ex: [Documented] Microsoft Tay (2016) learned from user input; research (Carlini et al., 2023, "Poisoning Web-Scale Training Datasets is Practical") showed feasibility of poisoning web-scraped datasets; researchers found malicious pickle models on Hugging Face (JFrog, 2024).
+imp: Degraded accuracy, hidden backdoors, safety failures, code execution on ML hosts.
+det: Data quality checks, drift monitoring, evaluation on held-out clean sets, trigger scanning, model file scanning (picklescan, ModelScan).
+prev: Curate and provenance-track data, restrict who can write to training and retrieval data, review fine-tuning data, use safetensors, verify hashes and signatures, scan and sandbox model loading, retain a rollback.
+code: Load weights safely: `from safetensors.torch import load_file; w = load_file("model.safetensors")` instead of `torch.load` on untrusted files.
+lab: Train a small classifier on a toy dataset, flip a small percentage of labels in a copy, and measure accuracy drop; then add a data validation step that detects the shift.
+rel: AIS-01, AIS-04, SUP-01, SUP-03.
+mis: "Only huge poisoning rates matter."
+key: Treat training data and model files like untrusted software inputs.
+q: What is a backdoor in ML? || Hidden behaviour triggered by a specific input pattern.
+q: Safer model format? || safetensors.
+q: Defence for RAG? || Control and monitor who can write to the corpus.
+q: Why rollback? || Allows reversion after poisoning is found.
+q: What is label flipping? || Changing labels to mislead training.
+ref: Carlini et al. 2023 arXiv:2302.10149 https://arxiv.org/abs/2302.10149 ; NIST AI 100-2 https://csrc.nist.gov/pubs/ai/100/2/e2023/final ; safetensors https://huggingface.co/docs/safetensors/
+
+@ AIS-04 | AIS-03 | 3 | Model Extraction, Inversion and Inference Attacks | SHOULD | 50 | AIS-01, API-03
+desc: Explain how model APIs leak parameters or training data and apply rate limiting, output minimisation and privacy techniques.
+def: Model extraction (stealing) reconstructs a functionally similar model by querying an API; model inversion and membership inference recover or infer details of training data from model outputs.
+why: Predictions carry information about the model and its training data, and APIs allow unlimited, systematic querying.
+how: 1) Attacker sends many crafted queries. 2) Records inputs and outputs (including confidence scores). 3) Trains a substitute model or analyses outputs. 4) Obtains a copy or infers whether specific records were in the training set or reconstructs features.
+cls: Extraction (functionality, parameter), membership inference, model inversion, training data extraction from LLMs, attribute inference.
+int: Overfitting and memorisation, confidence score exposure, differential privacy (DP-SGD), query auditing, watermarking, API terms and rate limiting.
+ex: [Documented] Tramer et al. (2016) "Stealing Machine Learning Models via Prediction APIs" extracted models from BigML and Amazon; Carlini et al. (2021) extracted verbatim training sequences from GPT-2.
+imp: Loss of intellectual property, privacy breaches (regulated data), enabling adversarial example crafting with the stolen copy.
+det: Query-volume and pattern anomaly detection (systematic grid-like inputs), per-account usage analytics, canary or watermark checks.
+prev: Rate limits and quotas, authentication, return minimal outputs (labels instead of full probabilities), differential privacy and regularisation to reduce memorisation, de-duplicate training data, legal terms and monitoring.
+code: API middleware: per-key quota plus returning top-1 class only: `return {"label": argmax(p)}`; DP training option in Opacus for PyTorch.
+lab: On a toy model you train yourself, measure how accuracy of a substitute model trained from API queries improves with the number of queries and with full probabilities versus label-only outputs.
+rel: AIS-03, AIS-01, API-03, NET-04.
+mis: "Only the weights matter" (behaviour can be copied via queries).
+key: Limit what the API reveals and who can query it; train with privacy in mind.
+q: What is membership inference? || Determining whether a record was in the training set.
+q: Why return labels only? || Less information to steal.
+q: Defence for memorisation? || Differential privacy, deduplication.
+q: Extraction paper year? || 2016 (Tramer et al.).
+q: Detection signal? || High volume systematic queries.
+ref: Tramer et al. 2016 arXiv:1609.02943 https://arxiv.org/abs/1609.02943 ; Carlini et al. 2021 arXiv:2012.07805 https://arxiv.org/abs/2012.07805 ; MITRE ATLAS https://atlas.mitre.org/
+
+#MODULE DevSecOps and CI/CD Pipeline Attacks
+@ DSO-01 | - | 3 | CI/CD Pipeline Threat Model and Attacks | MUST | 55 | SUP-01, CLD-02
+desc: Identify how attackers abuse pipelines, runners, workflow triggers and credentials and harden CI/CD systems.
+def: CI/CD pipelines build, test and deploy software with privileged credentials, making them high-value targets; attacks include poisoned pipeline execution, malicious pull requests triggering privileged workflows, compromised runners and tampered build steps.
+why: Pipelines run code from many sources with secrets and deployment rights, and are often less protected than production.
+how: 1) Attacker contributes a pull request, modifies a workflow, or compromises a third-party action or runner. 2) Pipeline executes attacker-controlled code with access to secrets or cloud roles. 3) Secrets are exfiltrated or artifacts altered. 4) Production is compromised through trusted deployment paths.
+cls: Poisoned pipeline execution (direct, indirect), dependency and action hijacking, secret exposure in logs, self-hosted runner compromise, over-privileged tokens, unsigned artifacts. OWASP Top 10 CI/CD Security Risks.
+int: Workflow triggers (`pull_request_target`), GITHUB_TOKEN permissions, OIDC federation to clouds, ephemeral runners, branch protection, environment approvals, pinned action versions by SHA.
+ex: [Documented] Codecov (2021): attackers modified the Bash Uploader script and exfiltrated environment variables (including CI secrets) from customers' pipelines for about two months; the 2025 tj-actions/changed-files compromise (CVE-2025-30066) leaked secrets from workflow logs.
+imp: Secret theft, supply chain compromise, production access.
+det: Unexpected workflow changes, outbound connections from runners, secrets used from unusual locations, audit logs for permission changes.
+prev: Least-privilege tokens (`permissions: contents: read`), pin third-party actions by commit SHA, no secrets for forked PRs, ephemeral isolated runners, OIDC instead of long-lived cloud keys, required reviews on workflow files, artifact signing.
+code: GitHub Actions: `permissions: {contents: read}` at top; `uses: actions/checkout@<full-sha>`; avoid `pull_request_target` with checkout of untrusted code.
+lab: Audit a sample repository's workflows using `zizmor` or `actionlint` and fix every finding, then add least-privilege permissions.
+rel: SUP-01, SUP-02, DSO-02, CLD-02.
+mis: "CI is internal so low risk."
+key: Treat pipelines as production: least privilege, pinned dependencies, isolated runners.
+q: Risk of pull_request_target? || Privileged workflow may run untrusted PR code.
+q: Why pin by SHA? || Tags can be moved.
+q: Replace cloud keys with? || OIDC federation.
+q: Codecov impact? || Exfiltrated CI environment secrets.
+q: Runner best practice? || Ephemeral and isolated.
+ref: OWASP Top 10 CI/CD Security Risks https://owasp.org/www-project-top-10-ci-cd-security-risks/ ; GitHub Actions security hardening https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions ; CVE-2025-30066 https://nvd.nist.gov/vuln/detail/CVE-2025-30066
+
+@ DSO-02 | DSO-01 | 3 | Secure SDLC, Secrets Management and Security Testing | MUST | 60 | WEB-03, DSO-01
+desc: Integrate SAST, DAST, SCA and secret scanning into a pipeline and manage secrets safely.
+def: DevSecOps embeds security checks and ownership into the software lifecycle: static analysis (SAST), dependency analysis (SCA), secret scanning, dynamic testing (DAST), IaC scanning, and runtime monitoring.
+why: Late security reviews are slow and expensive; automated checks give fast feedback and consistency.
+how: 1) Pre-commit and PR: secret scanning, SAST, SCA, IaC scan. 2) Build: container scan, SBOM, sign. 3) Staging: DAST and integration security tests. 4) Release gates by severity. 5) Runtime: monitoring and vulnerability management. Secrets live in a vault with short-lived access.
+cls: SAST (Semgrep, CodeQL), SCA (Dependabot, Trivy), secrets (gitleaks, trufflehog), DAST (OWASP ZAP), IAST, IaC (Checkov), SSDF practices (NIST SP 800-218).
+int: Quality gates, baselines to manage false positives, vault systems (HashiCorp Vault, cloud secret managers), dynamic secrets, rotation, commit history rewriting after leaks.
+ex: [Documented, details as widely reported] Uber (2016): attackers reportedly used AWS credentials found in a private code repository to access data on roughly 57 million users and drivers; the DOJ page cited below concerns the later prosecution over concealment of the breach and does not itself contain the user figure, so treat the number as press-reported.
+imp: Fewer shipped vulnerabilities and faster remediation; leaked secrets are quickly exploited (often within minutes of public exposure).
+det: Secret scanners on push, alerts from provider scanning programs, scan trend dashboards.
+prev: Never commit secrets, rotate immediately if leaked, short-lived credentials, central vault, automated scanning with blocking on high severity, training for developers.
+code: `gitleaks protect --staged` as pre-commit hook; CI step `semgrep ci`; `trivy fs --scanners vuln,secret,misconfig .`.
+lab: Add gitleaks, Semgrep and Trivy to a sample repo's CI, intentionally commit a fake key, confirm detection, then practise rotation and history cleanup.
+rel: WEB-03, DSO-01, SUP-04, CRY-01.
+mis: "Deleting the commit removes the leaked secret" (it must be rotated).
+key: Automate security checks early and keep secrets out of code.
+q: What is SCA? || Software composition analysis of dependencies.
+q: First action after secret leak? || Revoke and rotate it.
+q: DAST tool example? || OWASP ZAP.
+q: SSDF is? || NIST SP 800-218 secure software development framework.
+q: Why short-lived credentials? || Limit usefulness of leaks.
+ref: NIST SP 800-218 SSDF https://csrc.nist.gov/pubs/sp/800/218/final ; OWASP DevSecOps Guideline https://owasp.org/www-project-devsecops-guideline/ ; OWASP ZAP https://www.zaproxy.org/docs/ ; US DOJ on the Uber 2016 breach https://www.justice.gov/usao-ndca/pr/former-chief-security-officer-uber-convicted-federal-charges-covering-up-data-breach

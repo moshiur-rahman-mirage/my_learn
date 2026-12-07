@@ -9,7 +9,7 @@ export async function readSnapshot(db: Db, entity: Entity, key: string): Promise
   switch (entity) {
     case 'plan':
       return db.first<Snapshot>(
-        `SELECT name, description, status, target_date AS targetDate, created_at AS createdAt, updated_at AS updatedAt
+        `SELECT name, description, status, target_date AS targetDate, tag, created_at AS createdAt, updated_at AS updatedAt
          FROM learning_plan WHERE external_id = ?`, [key])
     case 'item': {
       const row = await db.first<Snapshot>(

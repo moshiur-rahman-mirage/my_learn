@@ -35,7 +35,7 @@ export default function ItemScreen() {
   const [menu, setMenu] = useState(false)
 
   if (loaded === undefined) return error ? <ErrorText message={error} /> : <Loading />
-  if (!data) return <EmptyState title="This topic is gone" message="It was deleted, maybe on your computer." />
+  if (!data) return <EmptyState icon="trash-outline" title="This topic is gone" message="It was deleted, maybe on your computer." />
   const { item } = data
 
   const tick = async () => {

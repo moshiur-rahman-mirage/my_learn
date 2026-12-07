@@ -28,6 +28,7 @@ import type {
   Note,
   NoteFormat,
   Plan,
+  PlanTag,
   PlanStatus,
   Priority,
   Progress,
@@ -60,15 +61,16 @@ export const plansApi = {
     return request<Plan[]>('GET', '/api/plans' + (qs ? `?${qs}` : ''))
   },
   get: (id: number) => request<Plan>('GET', `/api/plans/${id}`),
-  create: (name: string, description: string | null, targetDate: string | null = null) =>
-    request<Plan>('POST', '/api/plans', { name, description, targetDate }),
-  update: (plan: Pick<Plan, 'id' | 'name' | 'description' | 'status' | 'version' | 'targetDate'>) =>
+  create: (name: string, description: string | null, targetDate: string | null = null, tag: PlanTag | null = null) =>
+    request<Plan>('POST', '/api/plans', { name, description, targetDate, tag }),
+  update: (plan: Pick<Plan, 'id' | 'name' | 'description' | 'status' | 'version' | 'targetDate' | 'tag'>) =>
     request<Plan>('PUT', `/api/plans/${plan.id}`, {
       name: plan.name,
       description: plan.description,
       status: plan.status,
       version: plan.version,
       targetDate: plan.targetDate,
+      tag: plan.tag,
     }),
   remove: (id: number) => request<void>('DELETE', `/api/plans/${id}`),
   progress: (id: number) => request<Progress>('GET', `/api/plans/${id}/progress`),

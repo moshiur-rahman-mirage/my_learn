@@ -101,6 +101,19 @@ export async function unreadAmong(db: Db, ids: number[]): Promise<Set<number>> {
 }
 
 /**
+ * Which of these items are read (current revision marked read, still on an active, included plan).
+ * Not simply "not unread": a pick whose plan was archived or whose note was deleted is neither.
+ */
+export async function readAmong(db: Db, ids: number[]): Promise<Set<number>> {
+  if (ids.length === 0) return new Set()
+  const rows = await db.all<{ item_id: number }>(
+    `${candidateIds(true)} AND i.id IN (${ids.map(() => '?').join(',')})`,
+    ids,
+  )
+  return new Set(rows.map((row) => row.item_id))
+}
+
+/**
  * Marks the current note revision as read, so later edits become unread again, and logs the read
  * for today (once per note per day) so it counts towards XP, the daily goal and the streak.
  */

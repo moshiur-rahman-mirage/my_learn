@@ -1,7 +1,7 @@
 # Phone ⇄ desktop sync protocol (v1)
 
 Two-way sync between the Android app (`mobile/`) and the desktop server (`backend/`).
-Both sides hold a full SQLite database with the **same schema** (migrations V1–V7).
+Both sides hold a full SQLite database with the **same schema** (migrations V1–V10).
 The phone works fully offline. When it reaches the desktop over Wi-Fi it calls one endpoint, which pushes its own changes and pulls the desktop's.
 
 > Analogy: each side keeps a **logbook** (`sync_change`) with one line per row it has touched. Each line records
@@ -94,7 +94,7 @@ CREATE TABLE sync_device (       -- server only uses it; harmless on the phone
 ### Row snapshots (`data`): all references use external keys
 | entity | fields |
 |---|---|
-| plan | `name, description, status, targetDate, createdAt, updatedAt` |
+| plan | `name, description, status, targetDate, tag (optional), createdAt, updatedAt` |
 | item | `planKey, parentKey (null = root), type, name, description, priority, completed, completedAt, displayOrder, createdAt, updatedAt` |
 | note | `itemKey, content, format ('HTML'\|'MARKDOWN'), updatedAt` |
 | link | `itemKey, url, title, displayOrder, createdAt` |
@@ -104,6 +104,10 @@ CREATE TABLE sync_device (       -- server only uses it; harmless on the phone
 | confidence | `itemKey, level, ratedAt` |
 | flashcard | `itemKey, cardKey, stage, dueOn, lastReviewedAt` |
 | noteRead | `itemKey, readOn, readAt` |
+
+**Plan `tag` (migration `V10__plan_tag.sql`, adds nullable `learning_plan.tag`).** One of `CS, MATH, SCIENCE, FINANCE, BUSINESS, LANGUAGE, HUMANITIES, OTHER`
+or `null`. It is an optional field of the plan snapshot, so the protocol number stays 1. Receivers normalise it to upper case and treat an unknown value as `null`
+(the change is still applied). An **absent** `tag` field (older peer) never clears an existing tag; only an explicit `null` or value overwrites it. Older peers ignore the field.
 
 ### Response
 ```jsonc
@@ -231,4 +235,14 @@ A ForcedPlan's id is `planKey@requestedAt`.
 copy in `forcePlans`; the server drops the phone's ordinary changes to that plan and any send queued for it on this phone, applies the copy
 with `force` (inside the same transaction), and marks those lines `origin = deviceId`, so nothing is echoed back. The phone clears the
 request after a successful first page; a failed sync keeps it for the next one.
+
+**Batched pushes.** The phone never sends everything in one request (500 rows each, so a request stays well inside its 60 s timeout).
+Ordinary changes are ordered parents-first (plans, items parent-first, other entities; deletes last), because the server only orders rows
+within one request. All requests but the last are push-only: the phone ignores their answers and keeps its cursor, so the last request does the
+pulling and a reset is still noticed. Nothing is marked sent until the last request succeeds; a failure part-way resends everything, which is harmless.
+
+A plan copy over 500 rows is split into pieces sent in order, each in its own request. `ForcedPlan` gains two optional fields:
+`more: true` on every piece but the last (rows are written, **nothing is deleted**), and `keep: ["entity:key", …]` on the last piece, listing
+every row of the whole copy. The last piece deletes the plan's rows that are not in `keep` plus its own rows, and its plan-row check accepts
+`plan:<planKey>` in `keep`. A copy that fits one request is sent whole, without either field, so older servers keep working.
 

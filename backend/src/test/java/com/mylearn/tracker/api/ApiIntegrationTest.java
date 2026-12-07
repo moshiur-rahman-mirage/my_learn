@@ -53,6 +53,24 @@ class ApiIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void planTagIsNormalisedValidatedAndClearable() throws Exception {
+        JsonNode plan = body(postJson("/api/plans", "{\"name\":\"Tagged\",\"tag\":\"cs\"}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tag").value("CS")));
+        long id = plan.get("id").asLong();
+        postJson("/api/plans", "{\"name\":\"Bad tag\",\"tag\":\"COOKING\"}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors[0].field").value("tag"));
+        mvc.perform(put("/api/plans/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Tagged\",\"status\":\"ACTIVE\",\"version\":1,\"tag\":\"Math\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tag").value("MATH"));
+        mvc.perform(put("/api/plans/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Tagged\",\"status\":\"ACTIVE\",\"version\":1,\"tag\":\"OTHER\"}"))
+                .andExpect(status().isConflict()); // stale version still enforced
+        mvc.perform(put("/api/plans/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Tagged\",\"status\":\"ACTIVE\",\"version\":2,\"tag\":\"  \"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tag").doesNotExist());
+    }
+
+    @Test
     void itemTreeCompletionMoveAndProgress() throws Exception {
         long plan = createPlan("Odoo");
         long module = createItem(plan, "{\"name\":\"Phase 0\",\"type\":\"MODULE\"}");

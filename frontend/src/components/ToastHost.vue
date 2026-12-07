@@ -7,11 +7,17 @@ const { toasts, dismiss } = useToast()
 
 <template>
   <div class="pointer-events-none fixed top-4 right-4 left-4 z-[60] flex flex-col items-end gap-2 sm:left-auto" aria-live="polite">
+    <TransitionGroup name="toast">
     <div
       v-for="t in toasts"
       :key="t.id"
-      class="card pointer-events-auto flex w-full max-w-sm items-start gap-2.5 px-3.5 py-3 text-sm shadow-lg"
-      :class="{ 'border-violet-300 dark:border-violet-700': t.kind === 'celebrate' }"
+      class="card pointer-events-auto flex w-full max-w-sm items-start gap-2.5 border-l-4 px-3.5 py-3 text-sm shadow-lg"
+      :class="{
+        'border-l-emerald-500': t.kind === 'success',
+        'border-l-red-500': t.kind === 'error',
+        'border-l-violet-500': t.kind === 'celebrate',
+        'border-l-sky-500': t.kind !== 'success' && t.kind !== 'error' && t.kind !== 'celebrate',
+      }"
       :role="t.kind === 'error' ? 'alert' : 'status'"
     >
       <CircleCheck v-if="t.kind === 'success'" class="mt-0.5 size-4 shrink-0 text-emerald-600" />
@@ -24,5 +30,6 @@ const { toasts, dismiss } = useToast()
       </span>
       <button class="icon-btn -my-1 -mr-1 size-6" aria-label="Dismiss" @click="dismiss(t.id)"><X class="size-3.5" /></button>
     </div>
+    </TransitionGroup>
   </div>
 </template>

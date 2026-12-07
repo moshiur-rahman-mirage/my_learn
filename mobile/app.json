@@ -3,7 +3,7 @@
     "name": "Tomo",
     "slug": "learning-tracker",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -15,6 +15,11 @@
         "backgroundColor": "#070605"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_SETTINGS"
+      ],
       "package": "com.mylearn.tracker"
     },
     "plugins": [

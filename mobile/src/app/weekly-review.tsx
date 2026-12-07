@@ -89,7 +89,7 @@ export default function WeeklyReviewScreen() {
             <Text style={{ color: c.text, fontSize: 16, fontWeight: '800' }}>Where your effort went</Text>
             <MixDonut counts={data.thisWeek} />
           </View>
-          <Text style={{ color: c.faint, fontSize: 12 }}>
+          <Text style={{ color: c.muted, fontSize: 12 }}>
             Reading and listening time is kept on this phone only. For cards, only each card&apos;s latest review is stored, so a card reviewed again this week counts for this week only.
           </Text>
         </>

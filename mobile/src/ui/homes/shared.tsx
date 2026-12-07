@@ -8,6 +8,7 @@ import type { Plan } from '@/domain/types'
 import { ErrorText } from '../components'
 import { StatusBarShade, YearHeatmap } from '../dashboard'
 import { SyncBanner } from '../SyncBanner'
+import { FadeIn } from '../Fancy'
 import { space, type, useColors } from '../theme'
 import type { HomeViewProps } from './types'
 
@@ -26,7 +27,7 @@ export const FLAME = '#e8833a'
 export const todayLabel = (opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) =>
   new Date().toLocaleDateString(undefined, opts)
 
-export const pctOf = (plan: Plan) => plan.progress.percent ?? 0
+export const pctOf = (plan: Plan) => Math.round(plan.progress.percent ?? 0)
 export const leftOf = (plan: Plan) => plan.progress.total - plan.progress.completed
 export const lastPct = (last: LastRead) => Math.round(last.progress * 100)
 export const lastLeft = (last: LastRead) => Math.max(1, Math.round(last.minutes * (1 - last.progress)))
@@ -42,7 +43,7 @@ export function HomeScroll({ p, children, overlay, gap = space.xl }: { p: HomeVi
         contentContainerStyle={{ paddingTop: insets.top + space.md, gap, paddingBottom: space.xl * 2 }}
         refreshControl={<RefreshControl refreshing={p.syncing} onRefresh={p.onRefresh} colors={[c.primary]} />}
       >
-        {children}
+        <FadeIn style={{ gap }}>{children}</FadeIn>
       </ScrollView>
       <StatusBarShade />
     </View>

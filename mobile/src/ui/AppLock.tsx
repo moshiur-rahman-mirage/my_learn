@@ -1,3 +1,4 @@
+import { reduceMotion } from '@/platform/motion'
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Animated, AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -109,7 +110,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
   const wiggle = () => {
     shake.setValue(0)
-    Animated.sequence([10, -10, 8, -8, 4, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 50, useNativeDriver: true }))).start()
+    if (!reduceMotion()) Animated.sequence([10, -10, 8, -8, 4, 0].map((v) => Animated.timing(shake, { toValue: v, duration: 50, useNativeDriver: true }))).start()
   }
 
   const submit = async (value: string) => {

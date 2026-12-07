@@ -1,0 +1,372 @@
+#MODULE Network Attacks: Local Network and Name Resolution
+@ NET-01 | - | 2 | ARP Spoofing and Layer-2 Attacks | MUST | 50 | FND-03
+desc: Explain how unauthenticated ARP enables on-path attacks on a LAN and how to detect and prevent them.
+def: ARP spoofing sends forged ARP replies so that other hosts map an IP address (often the gateway) to the attacker's MAC address, placing the attacker on the traffic path.
+why: ARP has no authentication; hosts accept unsolicited replies and cache them.
+how: 1) Attacker joins the same broadcast domain. 2) Sends gratuitous ARP replies claiming the gateway IP at the attacker MAC. 3) Victims update their ARP cache. 4) Traffic flows via the attacker, who can read, modify, drop or forward it. 5) Without TLS the content is exposed.
+cls: Poisoning for interception, for denial of service, MAC flooding of switch tables, VLAN hopping, rogue DHCP. Related: NDP spoofing in IPv6.
+int: ARP request/reply format, ARP cache timeouts, switch CAM tables, VLAN tagging (802.1Q), DHCP snooping bindings.
+ex: [Hypothetical] On a guest Wi-Fi with client isolation disabled, one device redirects the gateway entry of others; HTTPS with HSTS limits what is readable. Documented background: ARP spoofing is catalogued as ATT&CK T1557.002.
+imp: Confidentiality and integrity of unencrypted traffic on the LAN; availability if traffic is dropped.
+det: Duplicate IP-to-MAC mappings, ARP replies without requests, arpwatch alerts, switch port security logs.
+prev: Dynamic ARP Inspection with DHCP snooping, port security, VLAN segmentation, client isolation on Wi-Fi, TLS everywhere, 802.1X.
+code: Cisco-style: `ip dhcp snooping` then `ip arp inspection vlan 10` on managed switches; on hosts, static ARP for the gateway on critical servers.
+lab: In an isolated virtual network with two VMs and a gateway VM, observe `arp -a` and Wireshark ARP traffic; then enable a detection tool such as arpwatch and view alerts when a test VM you own changes mappings.
+rel: NET-02, NET-05, FND-03, WLS-01.
+mis: "Switches stop sniffing" (not against ARP poisoning). "VPN is useless on LAN" (it protects content).
+key: ARP trusts everyone; segment the network, inspect ARP, encrypt traffic.
+q: Why does ARP spoofing work? || ARP replies are unauthenticated and cached.
+q: What switch feature validates ARP? || Dynamic ARP Inspection.
+q: Which ATT&CK technique covers it? || T1557.002 ARP Cache Poisoning.
+q: Does HTTPS fully fix it? || It protects content but not metadata or availability.
+q: One detection signal? || Same IP seen with two MACs.
+ref: MITRE ATT&CK T1557.002 https://attack.mitre.org/techniques/T1557/002/ ; CISA Layer-2 guidance via NSA/CISA network infrastructure security guide https://media.defense.gov/2022/Mar/03/2002949064/-1/-1/0/CSI_NETWORK_INFRASTRUCTURE_SECURITY_GUIDE_20220301.PDF
+
+@ NET-02 | NET-01 | 2 | Man-in-the-Middle Attacks and TLS Stripping | MUST | 55 | NET-01, FND-04
+desc: Describe on-path interception techniques and the controls (TLS, HSTS, certificate validation) that defeat them.
+def: A man-in-the-middle (on-path) attack places an adversary between two parties to read or alter their communication, either passively or by relaying and modifying messages.
+why: Networks are shared and routing is not authenticated; security depends on the endpoints verifying each other.
+how: 1) Attacker gains a path position (ARP/DNS spoofing, rogue access point, compromised router, malicious proxy). 2) Intercepts connections. 3) Against HTTPS the attacker must present a certificate; browsers reject mismatches unless the user ignores warnings or a rogue CA is trusted. 4) With HTTP-to-HTTPS redirects, an early downgrade can strip TLS if HSTS is absent.
+cls: Passive eavesdropping versus active modification; session hijack, SSL/TLS stripping, rogue Wi-Fi, malicious CA or corporate proxy, BGP hijack at internet scale.
+int: Certificate chain validation, SAN/hostname checks, HSTS preload, certificate pinning and transparency, TLS downgrade protection in 1.3.
+ex: [Documented] DigiNotar (2011): a compromised Dutch CA issued fraudulent certificates (including for google.com) used against users in Iran; browsers distrusted the CA.
+imp: Credential and session theft, data tampering, malware injection.
+det: Certificate transparency alerts, unexpected certificate issuers, HSTS violations, anomalous routing.
+prev: TLS 1.2+ with HSTS (preload), validate certificates, monitor CT logs, CAA DNS records, avoid untrusted Wi-Fi without VPN, mutual TLS between services.
+code: CAA record: `example.com. CAA 0 issue "letsencrypt.org"` limits which CA may issue for your domain.
+lab: In a lab with a proxy such as mitmproxy on your own VM, observe that a browser warns about an untrusted certificate; then install the lab CA only on a test profile to see how trust, not cryptography, is the weak point.
+rel: NET-01, NET-03, CRY-02, FND-04.
+mis: "HTTPS cannot be intercepted" (trust store and user choices matter).
+key: MITM defences depend on certificate validation, HSTS and not training users to click through warnings.
+q: Why did DigiNotar matter? || A CA compromise broke trust for any site it certified.
+q: What does HSTS prevent? || TLS stripping/downgrade to HTTP.
+q: What does CAA do? || Restricts which CAs may issue for a domain.
+q: Active versus passive MITM? || Active modifies traffic; passive only observes.
+q: What is mutual TLS? || Both sides present certificates.
+ref: MITRE ATT&CK T1557 https://attack.mitre.org/techniques/T1557/ ; DigiNotar overview (secondary source; the primary Fox-IT report URL could not be confirmed) https://en.wikipedia.org/wiki/DigiNotar ; RFC 6797 (HSTS) https://www.rfc-editor.org/rfc/rfc6797
+
+@ NET-03 | NET-02 | 2 | DNS Spoofing and Cache Poisoning | MUST | 50 | FND-05, NET-02
+desc: Explain how forged DNS data redirects victims and how DNSSEC, randomisation and monitoring reduce the risk.
+def: DNS spoofing causes a resolver or client to accept false DNS data, directing users to attacker-controlled addresses. Cache poisoning stores the forged record in a resolver so many clients are affected.
+why: Classic DNS over UDP accepts the first matching answer, and the matching fields (query ID, source port) can be guessed or observed.
+how: 1) Attacker triggers or waits for a query. 2) Races the real answer with a forged one matching the query ID and port. 3) The resolver caches the false record for its TTL. 4) Clients are sent to the wrong address.
+cls: Resolver cache poisoning, local spoofing on the LAN, rogue DHCP-supplied resolver, registrar or nameserver hijack, DNS hijack by router malware, subdomain takeover (dangling CNAME).
+int: 16-bit query ID plus source port entropy, bailiwick checks, DNSSEC validation, DNS over TLS/HTTPS, 0x20 case randomisation.
+ex: [Documented] 2008 Kaminsky vulnerability (CVE-2008-1447) triggered a coordinated multi-vendor patch. Documented later: "DNSpionage" (Cisco Talos 2018) used DNS manipulation in a campaign.
+imp: Phishing without a wrong-looking URL, email interception through MX changes, malware update hijack.
+det: Compare answers across resolvers, DNSSEC validation failures, sudden record changes, unexpected NS or MX edits, passive DNS.
+prev: DNSSEC, random ports, resolver patching, registrar lock and MFA, remove dangling DNS records, use DoT/DoH, restrict recursion.
+code: BIND resolver: `dnssec-validation auto; allow-recursion { 10.0.0.0/8; };`.
+lab: In a closed lab with a resolver you control, observe cached TTL behaviour with `dig`, then review how enabling validation changes the response status for an intentionally broken signed zone (such as dnssec-failed.org).
+rel: FND-05, NET-02, SOC-01, CLD-02 (subdomain takeover).
+mis: "Only big resolvers are targeted." "DNSSEC encrypts DNS" (it signs, not encrypts).
+key: Secure the registrar, sign zones, validate answers, clean dangling records.
+q: What is the aim of cache poisoning? || Store false data in a resolver for many clients.
+q: Does DNSSEC encrypt? || No, it authenticates.
+q: What is a dangling CNAME risk? || Subdomain takeover.
+q: Why randomise source ports? || To raise guessing difficulty for forged answers.
+q: What control protects NS records? || Registrar lock with MFA.
+ref: CVE-2008-1447 https://nvd.nist.gov/vuln/detail/CVE-2008-1447 ; CISA AA19-024A DNS hijacking https://www.cisa.gov/news-events/alerts/2019/01/24/dns-infrastructure-hijacking-campaign ; MITRE ATT&CK T1584.002 https://attack.mitre.org/techniques/T1584/002/
+
+#MODULE Network Attacks: Availability and Traffic Analysis
+@ NET-04 | - | 2 | DDoS Attacks and Mitigation | MUST | 60 | FND-03
+desc: Classify volumetric, protocol and application-layer DDoS attacks and design layered mitigation.
+def: A distributed denial-of-service attack uses many sources to exhaust bandwidth, state tables or application resources so legitimate users cannot be served.
+why: Capacity is finite, requests are cheap to send, and some protocols answer far more than they are asked (amplification).
+how: 1) Attacker controls many hosts (botnet) or abuses reflectors. 2) Floods the target with traffic (volume), half-open connections (protocol), or expensive requests (application). 3) Resources saturate. 4) Legitimate traffic is dropped. 5) Mitigation filters or absorbs the flood upstream.
+cls: Volumetric (UDP flood, DNS/NTP/memcached amplification), protocol (SYN flood), application layer (HTTP flood, slowloris), HTTP/2 rapid reset.
+int: Amplification factor, spoofed source addresses, SYN cookies, BCP 38 ingress filtering, anycast scrubbing, rate limiting, connection and request cost asymmetry.
+ex: [Documented] GitHub, Feb 2018: a memcached amplification attack reached about 1.35 Tbps; mitigation via Akamai Prolexic recovered service within minutes. HTTP/2 Rapid Reset (CVE-2023-44487) in 2023 reached record request rates.
+imp: Revenue loss, SLA penalties, distraction while other attacks occur, reputational damage.
+det: Traffic baselines, sudden spikes by source, SYN-to-ACK ratios, error rates, synthetic uptime checks.
+prev: CDN/anycast scrubbing, upstream provider DDoS service, rate limiting, caching, autoscaling with cost caps, SYN cookies, disable unneeded UDP services, incident runbook.
+code: nginx rate limit: `limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s; limit_req zone=api burst=20 nodelay;`.
+lab: In a local lab against your own web server, use a load tool (hey or wrk) at modest rates to see how latency rises and how nginx rate limiting changes behaviour. Do not test third-party systems.
+rel: MAL-03 (botnets), NET-05, API-03, WEB-09.
+mis: "DDoS is only about huge bandwidth" (small expensive requests can also work). "Our host will absorb it."
+key: Design for absorption and filtering upstream, limit expensive operations, rehearse a runbook.
+q: What makes amplification effective? || Small spoofed request yields a much larger reflected response.
+q: What does a SYN cookie save? || Server state for half-open connections.
+q: Which layer is slowloris at? || Application (HTTP) layer.
+q: Why use anycast? || To spread traffic across many sites.
+q: BCP 38 does what? || Filters spoofed source addresses at the network edge.
+ref: CISA DDoS guidance https://www.cisa.gov/resources-tools/resources/understanding-and-responding-distributed-denial-service-attacks ; GitHub engineering post https://github.blog/news-insights/company-news/ddos-incident-report/ ; CVE-2023-44487 https://nvd.nist.gov/vuln/detail/CVE-2023-44487 ; RFC 2827 https://www.rfc-editor.org/rfc/rfc2827
+
+@ NET-05 | NET-04 | 2 | Network Traffic Analysis and Reconnaissance Detection | SHOULD | 60 | NET-01, FND-03
+desc: Use packet captures and flow logs to identify scans, spoofing and suspicious sessions.
+def: Network traffic analysis inspects packets or flow metadata to spot reconnaissance, command-and-control and abuse. Reconnaissance is the attacker's information gathering (port and service scanning, enumeration).
+why: Attacks leave observable patterns on the wire even when hosts are compromised.
+how: 1) Collect captures (SPAN, tap) and flow data. 2) Filter by protocol and host. 3) Look for many connection attempts to many ports or hosts (scans), repeated failed handshakes, periodic beacons, and unusual protocols. 4) Pivot to host logs. 5) Record findings with timestamps.
+cls: Horizontal and vertical scans, ARP anomalies, DNS tunnelling, beaconing, data exfiltration, protocol misuse.
+int: Wireshark display filters, Zeek logs (conn.log, dns.log), Suricata alerts, NetFlow/IPFIX fields, JA3/JA4 TLS fingerprints.
+ex: [Hypothetical] A host contacts 300 internal addresses on tcp/445 within a minute: a lateral movement or worm-like scan pattern; ATT&CK T1046 Network Service Discovery.
+imp: Early detection shortens dwell time; blindness lets staging go unnoticed.
+det: This subject is detection: use Zeek, Suricata, flow baselines, alert on scan thresholds and rare destinations.
+prev: Segmentation so scans are visible and limited, egress filtering, centralised logging, IDS rules tuned to your environment.
+code: Zeek one-liner on a pcap: `zeek -r capture.pcap && cat conn.log | zeek-cut id.orig_h id.resp_p | sort | uniq -c | sort -rn | head`.
+lab: Download a public sample capture from malware-traffic-analysis.net (pcap training exercises) or create your own in a lab with nmap against your VM; find the scanning host and ports in Wireshark and Zeek.
+rel: NET-01, NET-04, SEC-02, APT-02.
+mis: "Encrypted traffic cannot be analysed" (metadata and fingerprints still help).
+key: Baseline normal; flag scans, beacons and rare protocols; correlate with host logs.
+q: Which Zeek log shows connections? || conn.log.
+q: What is a horizontal scan? || One port probed across many hosts.
+q: What is beaconing? || Regular check-in traffic to a controller.
+q: What ATT&CK ID is service discovery? || T1046.
+q: Why egress filtering? || Limit exfiltration and command-and-control.
+ref: Zeek docs https://docs.zeek.org/ ; Wireshark User Guide https://www.wireshark.org/docs/wsug_html_chunked/ ; MITRE ATT&CK T1046 https://attack.mitre.org/techniques/T1046/
+
+#MODULE Web Application Attacks: Landscape and Injection
+@ WEB-01 | - | 2 | Web Threat Landscape and the OWASP Top 10 | MUST | 50 | FND-04, FND-07
+desc: Map the OWASP Top 10 categories to root causes and know where web attacks occur in a request lifecycle.
+def: The OWASP Top 10 is a consensus ranking of the most critical web application risk categories (for example Broken Access Control, Cryptographic Failures, Injection, Insecure Design, Security Misconfiguration).
+why: Web applications accept untrusted input, hold valuable data, and are exposed to the internet by design.
+how: 1) Browser sends a request containing user-controlled data. 2) Server parses it, applies logic, queries data stores and builds a response. 3) Any step that trusts input without validation or context-aware encoding is a flaw site. 4) Attackers probe parameters, headers, cookies and files.
+cls: Categories in the 2021 list: A01 Broken Access Control, A02 Cryptographic Failures, A03 Injection, A04 Insecure Design, A05 Security Misconfiguration, A06 Vulnerable Components, A07 Authentication Failures, A08 Integrity Failures, A09 Logging Failures, A10 SSRF.
+int: Request lifecycle: edge/WAF, web server, application framework, ORM, database. Trust boundaries are where data crosses between them.
+ex: [Documented] The 2017 Equifax breach exploited an Apache Struts flaw (A06 Vulnerable and Outdated Components); see FND-01.
+imp: Data breaches, account takeover, defacement, regulatory penalty.
+det: WAF and application logs, anomaly detection on parameters, dependency scanning, DAST scans in staging.
+prev: Secure by design, input validation plus output encoding, parameterised queries, least privilege, dependency management, logging.
+code: Treat all input as untrusted: validate by allow-list schema (for example JSON Schema or Pydantic) at the boundary before business logic.
+lab: Start OWASP Juice Shop locally and tick off, in its Score Board, three challenges from different Top 10 categories (read hints only first).
+rel: WEB-02 to WEB-11, API-01, AUT-05.
+mis: "The Top 10 is a complete checklist" (it is awareness, see ASVS for verification).
+key: Know the categories and the trust boundaries; most web flaws come from trusting input.
+q: Which category is now first in 2021? || Broken Access Control.
+q: What is a trust boundary? || Place where data moves between components of differing trust.
+q: Is the Top 10 a full standard? || No, ASVS is the verification standard.
+q: Which category covers Struts-type issues? || Vulnerable and Outdated Components.
+q: Where should validation be done? || On the server at every boundary.
+ref: OWASP Top 10 https://owasp.org/Top10/ ; OWASP ASVS https://owasp.org/www-project-application-security-verification-standard/
+
+@ WEB-02 | WEB-01 | 2 | SQL Injection: Mechanism and Types | MUST | 60 | WEB-01
+desc: Explain how unsafe string-built queries let input change query structure, and classify SQL injection variants.
+def: SQL injection (CWE-89) occurs when untrusted input is concatenated into a SQL statement so the database interprets data as code.
+why: Developers build queries by string concatenation; the database cannot distinguish intended structure from injected syntax.
+how: 1) App builds `SELECT * FROM users WHERE name='` + input + `'`. 2) Input containing a quote and boolean logic changes the WHERE clause. 3) The database executes the modified statement. 4) Result: authentication bypass, data returned, or modification.
+cls: In-band (error-based, UNION-based), blind (boolean-based, time-based), out-of-band, second-order (stored input used later). Variants by DBMS dialect.
+int: SQL parsing, prepared statements separate query plan from values, ORMs can still be abused via raw fragments, stacked queries depend on driver, privileges of the DB account limit impact.
+ex: [Documented] Heartland Payment Systems (disclosed 2009): SQL injection was the initial access method, leading to theft of payment card data on a very large scale (DOJ indictment of Albert Gonzalez et al.).
+imp: Full database disclosure, data modification, authentication bypass, and sometimes OS access via DB features.
+det: WAF alerts on SQL metacharacters, unusual query errors in logs, database audit for long queries or UNION, SAST rule hits, time delay anomalies.
+prev: Parameterised queries, ORM safe APIs, least-privilege DB accounts, allow-list validation for identifiers, generic error messages, WAF as a secondary layer.
+code: Vulnerable: `cursor.execute("SELECT * FROM u WHERE n='" + n + "'")`. Safe: `cursor.execute("SELECT * FROM u WHERE n=%s", (n,))`.
+lab: In DVWA (security level low) or Juice Shop, observe the error from a lone quote on a search field, then read the source of the vulnerable and "impossible" level side by side. Practise only on the local lab.
+rel: WEB-03, WEB-04, DBS-01, API-02, AUT-02.
+mis: "Escaping quotes is enough." "NoSQL cannot be injected."
+key: Never concatenate input into queries; use parameters and least privilege.
+q: What CWE is SQL injection? || CWE-89.
+q: Name two blind SQLi techniques. || Boolean-based and time-based.
+q: Why do prepared statements help? || Values are never parsed as SQL syntax.
+q: What is second-order SQLi? || Stored input later used unsafely in a query.
+q: Can identifiers like table names be parameterised? || No; use an allow-list.
+ref: OWASP SQL Injection https://owasp.org/www-community/attacks/SQL_Injection ; CWE-89 https://cwe.mitre.org/data/definitions/89.html ; OWASP Query Parameterization Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Query_Parameterization_Cheat_Sheet.html
+
+@ WEB-03 | WEB-02 | 2 | SQL Injection: Detection, Code Review and Prevention | MUST | 50 | WEB-02
+desc: Find SQL injection by code review and logs, and implement layered prevention.
+def: Detection and prevention of SQL injection combine secure coding, automated analysis, and runtime monitoring.
+why: Knowing the mechanism is not enough; teams must find existing sinks and block new ones continuously.
+how: 1) Grep and SAST for query-building sinks (`execute(`, string formatting, `Statement`). 2) Trace each input from source to sink. 3) Replace concatenation with parameters. 4) Add tests for malicious inputs. 5) Monitor logs for error spikes.
+cls: Preventive (parameters, allow-lists), detective (logging, DB audit), corrective (rotate credentials, restore).
+int: Taint analysis, framework features (JPA named parameters, SQLAlchemy bind params), stored procedures (safe only if not building dynamic SQL), DB roles and row-level security.
+ex: [Hypothetical] A review finds `String q = "... ORDER BY " + sortParam`. Fix: map sortParam to a fixed list of allowed column names.
+imp: Remediation prevents the breach class described in WEB-02.
+det: Semgrep or CodeQL rules for string-concatenated SQL, DB audit logs, error-rate alerts, DAST in CI.
+prev: Parameters everywhere, allow-listed identifiers, least privilege (no DROP for app account), error handling, secrets rotation.
+code: Java JDBC: `PreparedStatement ps = c.prepareStatement("SELECT * FROM users WHERE email = ?"); ps.setString(1, email);`. Test: assert that input `a' OR '1'='1` returns zero rows.
+lab: Run `semgrep --config p/sql-injection` against the DVWA source (own copy) and fix three findings, adding unit tests that fail before and pass after.
+rel: WEB-02, DSO-03, DBS-01.
+mis: "Stored procedures are always safe." "A WAF replaces code fixes."
+key: Fix at the sink with parameters, then verify with tests and scanning.
+q: Safe way to sort by user choice? || Map to an allow-list of column names.
+q: What tool class finds sinks in code? || SAST (for example Semgrep, CodeQL).
+q: Are stored procedures inherently safe? || No, not when they build dynamic SQL.
+q: Why limit DB privileges? || To reduce impact if injection occurs.
+q: What should a regression test assert? || Malicious input is treated as data.
+ref: OWASP Cheat Sheet SQL Injection Prevention https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html ; Semgrep https://semgrep.dev/docs/
+
+@ WEB-04 | WEB-02 | 2 | Command Injection and Path Traversal | MUST | 50 | WEB-01, FND-06
+desc: Explain how input reaching a shell or file path escapes its intended scope and how to eliminate those sinks.
+def: OS command injection (CWE-78) makes an application run attacker-chosen shell commands via unsanitised input. Path traversal (CWE-22) uses sequences such as `../` to access files outside the intended directory.
+why: Developers call shells or build file paths for convenience, and shells interpret metacharacters (`;`, `|`, `&`, backticks).
+how: 1) App builds a command string, for example `ping ` + host. 2) Input with a separator appends another command. 3) The shell runs both with the app's privileges. For files: 1) App joins base path and filename. 2) `../` climbs out of the base. 3) A sensitive file is read or overwritten.
+cls: Direct versus blind command injection, argument injection, path traversal read versus write, zip-slip (archive extraction), file inclusion.
+int: Shell parsing versus direct exec without a shell, canonicalisation of paths, symlinks, URL decoding order, process privilege.
+ex: [Documented] Shellshock (CVE-2014-6271) let environment variables execute commands in Bash, exploitable through CGI web servers.
+imp: Remote code execution on the server, data theft, pivoting into the network.
+det: Process-spawn monitoring (web server spawning sh), EDR alerts, WAF patterns, file access audit.
+prev: Avoid shells; use library APIs; exec with argument arrays; allow-list inputs; canonicalise and confine paths; run with least privilege and in containers.
+code: Python: `subprocess.run(["ping","-c","1",host], check=True)` (no shell) after validating `host` with `ipaddress.ip_address`. Paths: `p=(base/name).resolve(); assert p.is_relative_to(base)`.
+lab: In DVWA "Command Injection" and "File Inclusion" modules (local only) compare low and impossible levels, noting how impossible uses validation.
+rel: WEB-02, WEB-11, OSA-02, CNT-01.
+mis: "Blacklisting `;` is enough." "Reading files is low impact" (config files hold secrets).
+key: Avoid shells, validate by allow-list, confine paths, drop privileges.
+q: Which CWE is OS command injection? || CWE-78.
+q: Safer than shell strings? || Argument arrays without a shell.
+q: What is zip-slip? || Archive entries with traversal paths written outside the target.
+q: What detects web server spawning shells? || Process telemetry (EDR/auditd).
+q: Why canonicalise paths? || To resolve `..` and symlinks before checking.
+ref: CWE-78 https://cwe.mitre.org/data/definitions/78.html ; CWE-22 https://cwe.mitre.org/data/definitions/22.html ; OWASP OS Command Injection Defense https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html
+
+#MODULE Web Application Attacks: Browser-Side and Request Forgery
+@ WEB-05 | WEB-01 | 2 | Cross-Site Scripting (XSS) and Output Encoding | MUST | 60 | FND-04, WEB-01
+desc: Explain stored, reflected and DOM XSS and implement context-aware encoding and Content Security Policy.
+def: Cross-site scripting (CWE-79) lets attacker-supplied script run in a victim's browser in the origin of a trusted site.
+why: Applications place untrusted data into HTML, attributes, scripts or URLs without encoding for that context, and browsers execute script from the page's origin with the user's privileges.
+how: 1) Attacker data (comment, URL parameter) reaches the page. 2) The server or client script inserts it into the DOM unencoded. 3) The victim's browser executes it as part of the site. 4) Script can read non-HttpOnly data, act as the user, or alter the page.
+cls: Stored, reflected, DOM-based, mutation XSS; self-XSS. Contexts: HTML body, attribute, JavaScript, URL, CSS.
+int: Same-origin policy, DOM sinks (`innerHTML`, `document.write`), HTML parser behaviour, CSP directives (script-src, nonces), Trusted Types, framework auto-escaping.
+ex: [Documented] Samy worm (MySpace, 2005): a stored XSS propagated to over a million profiles within about 20 hours.
+imp: Session/account actions as the victim, credential phishing in-page, malware delivery, data theft.
+det: CSP violation reports, WAF alerts, scanning of user content, anomalous client-side requests, DAST.
+prev: Context-aware output encoding, framework templating (avoid raw HTML sinks), sanitise allowed HTML with a vetted library (DOMPurify), CSP with nonces, HttpOnly cookies, Trusted Types.
+code: Header: `Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-{random}'; object-src 'none'; base-uri 'none'`. In React/Vue prefer `{{ value }}` bindings over `v-html`/`dangerouslySetInnerHTML`.
+lab: In Juice Shop or PortSwigger Web Security Academy XSS labs (free, hosted for practice), identify the injection context for each lab before testing, then fix the same pattern in a toy app using encoding.
+rel: WEB-06, AUT-04, FND-04.
+mis: "Filtering <script> is enough." "HttpOnly prevents XSS."
+key: Encode for the output context, avoid dangerous sinks, add CSP as defence in depth.
+q: Three XSS types? || Stored, reflected, DOM-based.
+q: Best primary defence? || Context-aware output encoding.
+q: What does CSP nonce do? || Allows only scripts carrying the per-response secret.
+q: Does HttpOnly stop XSS? || No; it only blocks cookie reading.
+q: Risky DOM sink example? || innerHTML.
+ref: OWASP XSS Prevention Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html ; CWE-79 https://cwe.mitre.org/data/definitions/79.html ; PortSwigger Academy https://portswigger.net/web-security/cross-site-scripting
+
+@ WEB-06 | WEB-05 | 2 | Cross-Site Request Forgery (CSRF) | MUST | 45 | FND-04, FND-07
+desc: Explain how cookie-authenticated requests can be forged cross-site and apply SameSite and token defences.
+def: CSRF (CWE-352) tricks an authenticated user's browser into sending an unintended state-changing request, because the browser attaches cookies automatically.
+why: Browsers send cookies for a site regardless of which page initiated the request; the server cannot tell intent.
+how: 1) User is logged in to bank.example. 2) User visits a malicious page. 3) The page causes a request to a bank endpoint (form post, image). 4) The browser adds the session cookie. 5) The server performs the action.
+cls: Form-based, GET-based, JSON CSRF via lax content-type handling, login CSRF, CSRF via subdomain or CORS misconfiguration.
+int: SameSite cookie modes (Strict, Lax, None), Origin and Referer headers, synchroniser and double-submit tokens, preflight and CORS.
+ex: [Documented] 2008 research on CSRF flaws in ING Direct and other sites (Princeton, Zeller and Felten) showed real banking and video sites allowed forged transactions.
+imp: Unauthorised state change (transfers, email change, password reset), privilege abuse for admin users.
+det: Requests lacking valid tokens, Origin mismatch logs, unusual cross-origin POSTs.
+prev: Anti-CSRF tokens, SameSite=Lax or Strict cookies, verify Origin/Fetch metadata (`Sec-Fetch-Site`), require re-authentication for sensitive actions, no state change on GET.
+code: Spring Security enables CSRF protection by default for browser sessions: `http.csrf(c -> c.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))` only if a SPA needs to read the token; never call `csrf.disable()` for cookie-authenticated apps. Always set `SameSite=Lax`; optionally reject unsafe requests whose `Sec-Fetch-Site` is `cross-site`.
+lab: In DVWA CSRF module (local), examine the request, then add a token check in a copy of the code and confirm the forged form fails.
+rel: WEB-05, WEB-07, AUT-04.
+mis: "POST requests are safe." "CSRF needs XSS" (they are separate, though XSS defeats CSRF tokens).
+key: Cookies are sent automatically, so require an unforgeable per-request proof and SameSite.
+q: Why does CSRF work? || Browsers automatically attach cookies to cross-site requests.
+q: Two defences? || Anti-CSRF tokens and SameSite cookies.
+q: Is token auth in Authorization header CSRF-prone? || Generally not, since it is not sent automatically.
+q: What header helps? || Origin or Sec-Fetch-Site.
+q: Why not GET for changes? || GETs are easily triggered cross-site.
+ref: OWASP CSRF Prevention Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html ; CWE-352 https://cwe.mitre.org/data/definitions/352.html
+
+@ WEB-07 | WEB-04 | 2 | Server-Side Request Forgery (SSRF) | MUST | 55 | WEB-01, FND-03
+desc: Explain how a server fetching attacker-chosen URLs reaches internal resources and how to defend with allow-lists and network controls.
+def: SSRF (CWE-918) makes a server issue requests to locations chosen by an attacker, often to internal services not reachable from the internet.
+why: Features such as webhooks, URL previews, imports and PDF renderers fetch URLs; the server sits inside the trust zone and may reach metadata and admin interfaces.
+how: 1) App accepts a URL parameter. 2) Server fetches it. 3) Attacker supplies an internal or loopback address or a cloud metadata address. 4) The response (or its side effects) leaks. 5) Redirects or DNS rebinding can bypass naive checks.
+cls: Basic (response returned), blind (no response, observe timing or callbacks), SSRF to cloud metadata, via redirects, via URL parser differences.
+int: IP encodings, DNS resolution timing (rebinding), URL parser inconsistencies, cloud metadata endpoints (IMDS v1 versus v2 with tokens), egress firewall rules.
+ex: [Documented] Capital One (2019): a misconfigured WAF let an SSRF reach the AWS metadata service and retrieve role credentials; about 100 million customer records were accessed (DOJ case, AWS and Capital One statements).
+imp: Internal network mapping, credential theft from metadata, access to internal APIs, sometimes RCE.
+det: Outbound requests from app servers to internal/metadata IPs, unusual URL parameters, cloud audit logs showing role use from unexpected sources.
+prev: Allow-list destinations, resolve and validate the IP after DNS and after redirects, block link-local and private ranges, enforce IMDSv2, egress filtering, run fetchers in an isolated network, least-privilege roles.
+code: Python: `ip=ipaddress.ip_address(socket.gethostbyname(h)); assert not (ip.is_private or ip.is_loopback or ip.is_link_local)` and then connect to that IP, disabling redirects. AWS: set `HttpTokens=required`.
+lab: PortSwigger SSRF labs, or deploy a toy URL-fetch app in a lab with a fake metadata endpoint on localhost and add destination validation.
+rel: CLD-03, WEB-10, NET-05, API-01.
+mis: "Blocking `localhost` is enough." "SSRF only matters in cloud" (internal APIs too).
+key: Treat server-side URL fetch as dangerous; allow-list, validate resolved IPs, restrict egress, use IMDSv2.
+q: What did Capital One's attacker reach? || The cloud metadata service for role credentials.
+q: Why validate after redirects? || A redirect can point to an internal address.
+q: What is IMDSv2? || Token-based metadata access that mitigates simple SSRF.
+q: Blind SSRF? || No response shown; inferred from timing or callbacks.
+q: Network control? || Egress filtering from the fetcher.
+ref: OWASP SSRF Prevention Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html ; CWE-918 https://cwe.mitre.org/data/definitions/918.html ; US DOJ press release (2019) https://www.justice.gov/usao-wdwa/pr/seattle-tech-worker-arrested-data-theft-involving-large-financial-services-company
+
+#MODULE Web Application Attacks: Protocol, Concurrency and Code Execution
+@ WEB-08 | WEB-04 | 3 | Insecure Deserialization | SHOULD | 55 | WEB-04, FND-06
+desc: Explain how deserialising untrusted data can trigger code execution via gadget chains and how to avoid it.
+def: Insecure deserialization (CWE-502) occurs when an application reconstructs objects from attacker-controlled bytes, allowing manipulation of application logic or execution of code.
+why: Native serialization formats (Java, PHP, Python pickle, .NET BinaryFormatter) can instantiate arbitrary classes and invoke methods during object reconstruction.
+how: 1) App accepts serialized data from a cookie or request. 2) The runtime rebuilds objects, running magic methods. 3) A "gadget chain" of existing library classes links such calls to dangerous behaviour. 4) The attacker-chosen behaviour executes.
+cls: Object injection, gadget chains in dependencies, tampered session objects, deserialisation of XML/YAML with unsafe loaders.
+int: Language-specific magic methods (`readObject`, `__wakeup`, `__reduce__`), class-path gadget availability, serialization filters (JEP 290), signed data.
+ex: [Documented] Apache Struts CVE-2017-9805 (REST plugin, XStream deserialization of an XML body) is a real Java deserialization RCE. Note: Log4Shell (CVE-2021-44228) is related but not classic deserialization; it is untrusted input reaching a JNDI lookup (see WEB-11).
+imp: Remote code execution, privilege escalation, logic tampering.
+det: Unexpected process spawn from app server, large or unusual serialized blobs, class-loading errors, RASP alerts.
+prev: Do not deserialize untrusted data; use data-only formats (JSON) with schemas; integrity-sign data; use allow-listed class filters; patch libraries; run with least privilege.
+code: Python: `yaml.safe_load(data)` not `yaml.load`; never `pickle.loads` on untrusted input. Java: set `ObjectInputFilter` allow-list.
+lab: Review a deliberately vulnerable code sample (OWASP WebGoat insecure deserialization lesson), then rewrite to JSON with schema validation.
+rel: WEB-10, SUP-01, INF-02, API-03.
+mis: "Encryption of the blob prevents it" (encrypt-only without authentication can still be abused). "Only Java is affected."
+key: Avoid native deserialization of untrusted input; use safe formats and allow-lists.
+q: CWE for deserialization? || CWE-502.
+q: What is a gadget chain? || Existing classes combined so reconstruction triggers harmful behaviour.
+q: Safe alternative? || Plain data formats with validation.
+q: Safe YAML loader name? || safe_load.
+q: Defence in the JVM? || Serialization filters.
+ref: OWASP Deserialization Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html ; CWE-502 https://cwe.mitre.org/data/definitions/502.html ; CVE-2017-9805 https://nvd.nist.gov/vuln/detail/CVE-2017-9805
+
+@ WEB-09 | WEB-07 | 3 | HTTP Request Smuggling | SHOULD | 55 | FND-04, WEB-01
+desc: Explain how disagreement between front-end and back-end servers about message boundaries desynchronises requests and how to prevent it.
+def: HTTP request smuggling (CWE-444) exploits inconsistent interpretation of where one HTTP request ends and the next begins when messages pass through multiple HTTP processors.
+why: HTTP/1.1 has two ways to delimit bodies (Content-Length and Transfer-Encoding: chunked), and implementations differ in resolving conflicts or malformed input.
+how: 1) Front-end proxy and back-end server share a persistent connection. 2) An ambiguous request is parsed differently by each. 3) Leftover bytes are treated by the back-end as the beginning of the next request. 4) The next user's request is affected, bypassing front-end controls.
+cls: CL.TE, TE.CL, TE.TE, HTTP/2 downgrade smuggling, response queue poisoning.
+int: Persistent connections, chunked encoding, header normalisation, HTTP/2 to HTTP/1.1 translation, RFC 9112 rules for conflicting headers.
+ex: [Documented] James Kettle (PortSwigger) revived the technique in 2019 and demonstrated impact on major sites and CDNs; RFC 9112 now says to reject ambiguous messages.
+imp: Bypass of access controls and WAF, cache poisoning, session theft from other users.
+det: Unexpected 400/501 errors, mismatched request counts between proxy and origin logs, anomalous method strings.
+prev: Use HTTP/2 end-to-end, reject ambiguous requests, same parser family and updated versions across tiers, disable connection reuse to the back end if needed, keep proxies patched.
+code: Reverse proxy: ensure `proxy_http_version 1.1` plus rejecting requests with both `Content-Length` and `Transfer-Encoding`; WAF rule for both headers present.
+lab: PortSwigger Web Security Academy request smuggling labs (read the theory first); in your own nginx lab compare proxy and origin logs for a malformed request.
+rel: WEB-01, WEB-10, NET-04.
+mis: "Only legacy servers are affected." "A WAF will catch it."
+key: Message-boundary ambiguity is the root cause; remove ambiguity and unify parsing.
+q: What two headers conflict? || Content-Length and Transfer-Encoding.
+q: What CWE? || CWE-444.
+q: Why does connection reuse matter? || Leftover bytes affect the next request on the connection.
+q: Best architectural fix? || End-to-end HTTP/2 and rejecting ambiguous messages.
+q: What does CL.TE mean? || Front-end uses Content-Length, back-end uses Transfer-Encoding.
+ref: RFC 9112 https://www.rfc-editor.org/rfc/rfc9112 ; PortSwigger Request Smuggling https://portswigger.net/web-security/request-smuggling ; CWE-444 https://cwe.mitre.org/data/definitions/444.html
+
+@ WEB-10 | WEB-04 | 3 | Race Condition and Business Logic Attacks | SHOULD | 50 | WEB-01, API-02
+desc: Explain time-of-check to time-of-use flaws and logic abuse in web transactions and how to enforce atomicity.
+def: A race condition (CWE-362) arises when the result depends on the timing of concurrent operations; TOCTOU (CWE-367) is a check followed by a use that can change in between. Business logic flaws abuse legitimate features in unintended sequences.
+why: Servers handle requests in parallel; checks and updates that are not atomic can be interleaved.
+how: 1) Two requests redeem the same coupon at once. 2) Both pass the "unused" check. 3) Both update the balance. 4) The limit is exceeded.
+cls: Limit-overrun races, TOCTOU file races, multi-step workflow bypass, price manipulation, replay of one-time tokens.
+int: Database transactions and isolation levels, row locks, unique constraints, idempotency keys, optimistic versus pessimistic locking.
+ex: [Documented] PortSwigger research (James Kettle, 2023, "Smashing the state machine") showed that the single-packet technique makes sub-millisecond races against limit checks reliable even over the internet. For a non-web race, see Dirty COW (CVE-2016-5195) in OSA-02.
+imp: Financial loss, duplicate redemptions, privilege or state corruption.
+det: Duplicate transaction IDs, balances beyond limits, bursts of identical requests, reconciliation mismatches.
+prev: Atomic database operations (`UPDATE ... WHERE used=false`), unique constraints, transactions with proper isolation, idempotency keys, server-side state machines.
+code: SQL: `UPDATE coupons SET used=1 WHERE id=? AND used=0` then check affected rows == 1 before granting benefit.
+lab: In a toy Flask app with a balance endpoint, write a concurrency test with threads showing overspend, then fix with an atomic update and re-run the test.
+rel: OSA-02, API-03, WEB-07.
+mis: "Rare timing needs luck" (parallel requests make it reliable).
+key: Make check-and-update atomic and rely on database constraints.
+q: What is TOCTOU? || A check whose result changes before the use.
+q: Simple fix for coupon double use? || Atomic conditional update checked by rows affected.
+q: Role of unique constraints? || The database enforces one-time actions.
+q: What is an idempotency key? || A client token making repeated requests apply once.
+q: Is it purely a web issue? || No, OS and kernel too.
+ref: CWE-362 https://cwe.mitre.org/data/definitions/362.html ; PortSwigger race conditions https://portswigger.net/web-security/race-conditions ; OWASP Business Logic Abuse https://owasp.org/www-community/vulnerabilities/Business_logic_vulnerability
+
+@ WEB-11 | WEB-08 | 3 | Remote Code Execution and Exploit Chains | MUST | 60 | WEB-04, WEB-08, WEB-07
+desc: Explain how bugs lead to remote code execution, study Log4Shell and Struts as case studies and design containment.
+def: Remote code execution (RCE) is the ability to run attacker-chosen code on a target over a network. It is an outcome reached through bugs such as injection, deserialization, memory corruption or unsafe expression evaluation.
+why: Code and data share the same channels; any feature that evaluates input as code is a potential path.
+how: 1) A flaw lets input reach an interpreter, classloader, shell or memory error. 2) The attacker achieves code execution at the application's privilege. 3) They establish a foothold. 4) They may chain further bugs for privilege escalation or lateral movement.
+cls: By root cause: injection RCE, deserialization RCE, expression language injection, memory corruption RCE, file upload RCE, template injection, vulnerable library RCE.
+int: Process privileges, sandboxing and seccomp, outbound connection needs (JNDI/LDAP in Log4Shell), runtime protections, container boundaries.
+ex: [Documented] Log4Shell (CVE-2021-44228, Dec 2021): Log4j message lookups evaluated JNDI references from logged strings, enabling code loading; Struts CVE-2017-5638 (Equifax) used a malformed Content-Type header.
+imp: Full compromise of the application host, then lateral movement, data theft, ransomware.
+det: Outbound connections from app servers, unexpected child processes, WAF/IDS signatures, SBOM matching to alert on vulnerable versions.
+prev: Prompt patching, SBOM and inventory, sandbox and least privilege, egress filtering, remove dangerous features (disable lookups), network segmentation.
+code: Mitigation mindset: containers with `readOnlyRootFilesystem`, `runAsNonRoot`, dropped capabilities, and default-deny egress NetworkPolicy to blunt post-RCE actions.
+lab: Read the CISA Log4Shell advisory and, in a local isolated VM running a deliberately vulnerable demo app from a trusted training repo, confirm detection of vulnerable versions using a software composition tool.
+rel: WEB-04, WEB-08, INF-02, SUP-01, CNT-01.
+mis: "RCE is one specific bug" (many routes). "Patching is optional if behind a WAF."
+key: RCE is an outcome; reduce reachable code paths, patch fast, and contain what RCE can do.
+q: What made Log4Shell possible? || Log message lookups resolving attacker-supplied JNDI references.
+q: First defence after disclosure? || Identify and patch affected versions via inventory/SBOM.
+q: Containment control? || Least privilege plus egress filtering.
+q: Name three root causes of RCE. || Injection, deserialization, memory corruption.
+q: Why monitor child processes? || App servers rarely spawn shells.
+ref: CISA Log4j guidance https://www.cisa.gov/news-events/news/apache-log4j-vulnerability-guidance ; NVD CVE-2021-44228 https://nvd.nist.gov/vuln/detail/CVE-2021-44228 ; NVD CVE-2017-5638 https://nvd.nist.gov/vuln/detail/CVE-2017-5638

@@ -1,0 +1,21 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="expo.modules.tomospeech" >
+4
+5    <uses-sdk android:minSdkVersion="24" />
+5-->INJECTED
+5-->INJECTED
+6
+7    <queries>
+7-->C:\mylearn\mobile\modules\tomo-speech\android\src\main\AndroidManifest.xml:2:3-7:13
+8        <intent>
+8-->C:\mylearn\mobile\modules\tomo-speech\android\src\main\AndroidManifest.xml:3:5-6:14
+9
+10            <!-- lets the app see (and bind to) every installed text-to-speech engine, not just the system one -->
+11            <action android:name="android.intent.action.TTS_SERVICE" />
+11-->C:\mylearn\mobile\modules\tomo-speech\android\src\main\AndroidManifest.xml:5:7-66
+11-->C:\mylearn\mobile\modules\tomo-speech\android\src\main\AndroidManifest.xml:5:15-63
+12        </intent>
+13    </queries>
+14
+15</manifest>

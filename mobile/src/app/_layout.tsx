@@ -17,7 +17,11 @@ import { MiniPlayer } from '@/ui/MiniPlayer'
 import { ReadQueueBar } from '@/ui/ReadQueueBar'
 import { PomodoroBar } from '@/ui/PomodoroBar'
 import { ShareIntentHandler } from '@/ui/ShareIntentHandler'
+import { applyDefaultOrientation } from '@/platform/orientation'
 import { useColors, useDesign } from '@/ui/theme'
+
+// phones stay portrait, tablets and foldables may rotate (the manifest no longer forces portrait)
+applyDefaultOrientation()
 
 export default function RootLayout() {
   // bundled with the app, so this takes a moment at most; on failure the system font is used
@@ -57,6 +61,7 @@ function AppStack() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
+        <Stack.Screen name="knowledge-map" options={{ title: 'Knowledge map' }} />
         <Stack.Screen name="item/[id]" options={{ title: 'Topic' }} />
         <Stack.Screen name="read/[id]" options={{ headerShown: false, animation: 'fade' }} />
         <Stack.Screen name="book/[id]" options={{ headerShown: false, animation: 'fade' }} />

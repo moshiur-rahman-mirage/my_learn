@@ -37,8 +37,17 @@ public final class SyncDtos {
      * A whole plan sent with "Send this plan": the receiver makes its copy identical to it (every
      * row overwritten, rows missing from {@code changes} deleted), whatever the timestamps say.
      * {@code id()} = planKey@requestedAt; the phone acknowledges a received one by that id.
+     * <p>A large copy may arrive in several requests, in order: every piece but the last has
+     * {@code more = true} (its rows are written, nothing is deleted); the last carries {@code keep},
+     * the {@code "entity:key"} of every row of the whole copy, and deletes the rows not in it.
      */
-    public record ForcedPlan(String planKey, String planName, String requestedAt, List<Change> changes) {
+    public record ForcedPlan(String planKey, String planName, String requestedAt, List<Change> changes,
+                             Boolean more, List<String> keep) {
+        /** A copy sent in one piece. */
+        public ForcedPlan(String planKey, String planName, String requestedAt, List<Change> changes) {
+            this(planKey, planName, requestedAt, changes, null, null);
+        }
+
         public String id() {
             return planKey + "@" + requestedAt;
         }

@@ -98,7 +98,7 @@ public class PlanBackupService {
     }
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
-    public record PlanData(String name, String description, PlanStatus status, LocalDate targetDate, Instant createdAt) {
+    public record PlanData(String name, String description, PlanStatus status, LocalDate targetDate, Instant createdAt, String tag) {
     }
 
     @JsonInclude(JsonInclude.Include.NON_EMPTY)
@@ -142,7 +142,7 @@ public class PlanBackupService {
         children.values().forEach(l -> l.sort(Comparator.comparingInt(LearningItem::getDisplayOrder).thenComparing(LearningItem::getId)));
         Extras x = loadExtras(planId);
         PlanBackup backup = new PlanBackup(FORMAT, VERSION, Instant.now(),
-                new PlanData(plan.getName(), plan.getDescription(), plan.getStatus(), plan.getTargetDate(), plan.getCreatedAt()),
+                new PlanData(plan.getName(), plan.getDescription(), plan.getStatus(), plan.getTargetDate(), plan.getCreatedAt(), plan.getTag()),
                 toData(children.getOrDefault(null, List.of()), children, x));
         try {
             return new ExportService.Export(slug(plan.getName()) + ".json", json.writeValueAsBytes(backup));
@@ -264,6 +264,7 @@ public class PlanBackupService {
             plan.setStatus(b.plan().status());
         }
         plan.setTargetDate(b.plan().targetDate());
+        plan.setTag(com.mylearn.tracker.plan.PlanTag.lenient(b.plan().tag()));
 
         Set<String> ids = new HashSet<>();
         collectIds(b.items(), ids);

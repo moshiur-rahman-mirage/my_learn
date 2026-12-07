@@ -146,6 +146,7 @@ class BackupRestoreIntegrationTest {
         for (String table : new String[]{"app_meta", "note_ref", "flashcard", "item_confidence", "search_index", "item_review", "item_tag", "tag", "time_log", "item_link", "item_note"}) {
             oldDb.execute("DROP TABLE " + table);
         }
+        oldDb.execute("ALTER TABLE learning_plan DROP COLUMN tag");
         oldDb.execute("ALTER TABLE learning_plan DROP COLUMN target_date");
         // every later migration (V2 notes, V3 features, V4 note format, …) is undone by the drops above
         oldDb.update("DELETE FROM flyway_schema_history WHERE version IS NOT NULL AND version <> '1'");

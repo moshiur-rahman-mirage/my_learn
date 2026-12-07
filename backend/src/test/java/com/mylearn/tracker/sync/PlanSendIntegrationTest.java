@@ -152,6 +152,40 @@ class PlanSendIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void aLargeCopyMayArriveInPiecesAndOnlyTheLastOneDeletes() {
+        long cursor = sync(0, List.of(), null, null).cursor();
+        Instant old = Instant.now().minusSeconds(3600);
+        String newKey = "11111111-2222-4333-8444-555555555555";
+        Map<String, Object> note = new HashMap<>();
+        note.put("itemKey", topicKey);
+        note.put("content", "Phone note");
+        note.put("format", "MARKDOWN");
+        String at = now();
+
+        // piece 1: the plan and its first rows; "more follows", so nothing may be deleted yet
+        List<Change> first = List.of(
+                new Change("plan", planKey, iso(old), false, Map.of("name", "Phone plan", "status", "ACTIVE")),
+                item(moduleKey, planKey, null, "MODULE", "Module", 0, old),
+                item(topicKey, planKey, moduleKey, "TOPIC", "Heap (phone)", 0, old));
+        SyncResponse one = sync(cursor, List.of(), List.of(new ForcedPlan(planKey, "Phone plan", at, first, true, null)), null);
+        assertThat(one.skipped()).isEmpty();
+        assertThat(nameOf(topicId)).isEqualTo("Heap (phone)");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM learning_item WHERE id = ?", Integer.class, extraId)).isOne();
+
+        // last piece: no plan row of its own, but the keep list names it; "Extra" is not in the list
+        List<Change> second = List.of(
+                item(newKey, planKey, moduleKey, "TOPIC", "New on phone", 1, old),
+                new Change("note", topicKey, iso(old), false, note));
+        List<String> keep = List.of("plan:" + planKey, "item:" + moduleKey, "item:" + topicKey, "item:" + newKey, "note:" + topicKey);
+        SyncResponse two = sync(one.cursor(), List.of(), List.of(new ForcedPlan(planKey, "Phone plan", at, second, null, keep)), null);
+        assertThat(two.skipped()).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM learning_item WHERE id = ?", Integer.class, extraId)).isZero();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM learning_item WHERE plan_id = ?", Integer.class, planId)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT content FROM item_note WHERE item_id = ?", String.class, topicId)).isEqualTo("Phone note");
+        assertThat(jdbc.queryForObject("SELECT name FROM learning_plan WHERE id = ?", String.class, planId)).isEqualTo("Phone plan");
+    }
+
+    @Test
     void aCopyWithoutItsPlanRowIsRefused() {
         long cursor = sync(0, List.of(), null, null).cursor();
         List<Change> copy = List.of(item(topicKey, planKey, moduleKey, "TOPIC", "Only me", 0, Instant.now()));

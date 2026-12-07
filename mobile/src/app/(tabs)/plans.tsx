@@ -1,21 +1,25 @@
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native'
+import { Alert, FlatList, RefreshControl, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { router } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
 import { listPlans, overallProgress } from '@/data/plans'
 import { search as searchNotes, type SearchResult } from '@/data/search'
-import { percentLabel, remaining } from '@/domain/progress'
+import { percentLabel, percentShort, remaining } from '@/domain/progress'
 import type { Plan, PlanStatus } from '@/domain/types'
 import { readConfig } from '@/sync/client'
 import { useSync } from '@/sync/useSync'
 import { useQuery } from '@/state/useQuery'
-import { Button, Chip, EmptyState, ErrorText, Loading } from '@/ui/components'
+import { Button, Card, Chip, EmptyState, ErrorText, HeaderAction, Loading, SearchField } from '@/ui/components'
+import { looksLikeSlug } from '@/domain/planName'
+import { tidyPlanNames } from '@/data/structure'
+import { useDataVersion } from '@/state/stores'
 import { PaceBadge } from '@/ui/PaceBadge'
 import { PlanCover } from '@/ui/PlanCover'
 import { SearchHitRow } from '@/ui/SearchHitRow'
 import { SyncBanner } from '@/ui/SyncBanner'
-import { radius, space, type, useColors } from '@/ui/theme'
+import { FadeIn, PressScale, ProgressRing } from '@/ui/Fancy'
+import { space, type, useColors } from '@/ui/theme'
 
 const FILTERS: { label: string; value: PlanStatus | null }[] = [
   { label: 'Active', value: 'ACTIVE' },
@@ -36,6 +40,7 @@ export default function PlansScreen() {
     async (d) => ({ plans: await listPlans(d, { status, search, order: 'studied' }), overall: await overallProgress(d), paired: !!(await readConfig(d)).token }),
     `status:${status}:${search}`,
   )
+  const bump = useDataVersion((s) => s.bump)
   const syncing = useSync((s) => s.running)
   const runSync = useSync((s) => s.run)
   const query = search.trim()
@@ -62,6 +67,16 @@ export default function PlansScreen() {
   const hitsError = query && searchError?.query === query ? searchError.message : null
 
   if (!data) return error ? <ErrorText message={error} /> : <Loading />
+  const slugCount = data.plans.filter((p) => looksLikeSlug(p.name)).length
+  const tidyNames = async () => {
+    try {
+      const n = await tidyPlanNames(db)
+      bump()
+      Alert.alert('Plan names tidied', n ? `${n} plan${n === 1 ? '' : 's'} renamed. The new names go to your computer with the next sync.` : 'Nothing could be renamed (those names are taken).')
+    } catch (e) {
+      Alert.alert('Couldn’t rename', e instanceof Error ? e.message : String(e))
+    }
+  }
 
   return (
     <FlatList
@@ -74,26 +89,26 @@ export default function PlansScreen() {
         <View style={{ gap: space.md, marginBottom: space.xs }}>
           <SyncBanner />
           {/* overall */}
-          <View style={{ gap: space.sm }}>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <FadeIn><Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
+            <ProgressRing size={64} stroke={6} fraction={(data.overall.percent ?? 0) / 100} color={c.primary} track={c.track}>
+              <Text style={{ color: c.primary, fontWeight: '900', fontSize: 15 }}>{percentShort(data.overall)}</Text>
+            </ProgressRing>
+            <View style={{ flex: 1, gap: 2 }}>
               <Text style={{ ...type.title, color: c.text }}>{data.overall.completed} <Text style={{ ...type.body, color: c.muted }}>of {data.overall.total} topics read</Text></Text>
-              <Text style={{ color: c.primary, fontWeight: '900', fontSize: 18 }}>{percentLabel(data.overall)}</Text>
+              <Text style={{ ...type.caption, color: c.muted }}>in your active plans</Text>
             </View>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
-              <View style={{ height: 4, width: `${data.overall.percent ?? 0}%`, backgroundColor: c.primary }} />
-            </View>
-          </View>
+          </Card></FadeIn>
+          {slugCount > 0 && !search ? (
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+              <Ionicons name="color-wand-outline" size={22} color={c.primary} />
+              <Text style={{ ...type.caption, color: c.text, flex: 1 }}>
+                {slugCount} plan{slugCount === 1 ? ' has a' : 's have'} file-style name{slugCount === 1 ? '' : 's'} (like “{data.plans.find((p) => looksLikeSlug(p.name))?.name}”).
+              </Text>
+              <HeaderAction icon="sparkles-outline" label="Tidy" accessibilityLabel="Tidy plan names" primary onPress={() => void tidyNames()} />
+            </Card>
+          ) : null}
           {/* search + filters */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: c.card, borderRadius: radius.pill, borderWidth: 1, borderColor: c.border, paddingHorizontal: space.lg }}>
-            <Ionicons name="search" size={18} color={c.faint} />
-            <TextInput value={search} onChangeText={setSearch} placeholder="Search plans, topics and notes" placeholderTextColor={c.faint}
-              style={{ flex: 1, color: c.text, paddingVertical: 12, fontSize: 15 }} accessibilityLabel="Search plans, topics and notes" autoCorrect={false} />
-            {search ? (
-              <Pressable onPress={() => setSearch('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear">
-                <Ionicons name="close-circle" size={18} color={c.faint} />
-              </Pressable>
-            ) : null}
-          </View>
+          <View style={{ flexDirection: 'row' }}><SearchField value={search} onChangeText={setSearch} placeholder="Search plans, topics and notes" /></View>
           <View style={{ flexDirection: 'row', gap: space.sm }} accessibilityRole="radiogroup">
             {FILTERS.map((f) => (
               <Chip key={f.label} label={f.label} on={status === f.value} onPress={() => setStatus(f.value)} />
@@ -103,17 +118,17 @@ export default function PlansScreen() {
       }
       ListEmptyComponent={
         syncing ? (
-          <EmptyState title="Downloading your plans…" message="They appear here as they arrive. The first sync can take a minute." />
+          <EmptyState icon="cloud-download-outline" title="Downloading your plans…" message="They appear here as they arrive. The first sync can take a minute." />
         ) : search ? (
           hits?.hits.length ? (
             <Text style={{ ...type.caption, color: c.muted }}>No plan is named like “{query}”.</Text>
           ) : (
-            <EmptyState title="Nothing found" message={`No plan, topic or note matches “${query}”. Words match as prefixes: “sprin boo” finds “Spring Boot”.`} />
+            <EmptyState icon="search-outline" title="Nothing found" message={`No plan, topic or note matches “${query}”. Words match as prefixes: “sprin boo” finds “Spring Boot”.`} />
           )
         ) : data.paired ? (
-          <EmptyState title="No plans here" message="Pull down to sync with your computer, or tap + to start one." />
+          <EmptyState icon="library-outline" title="No plans here" message="Pull down to sync with your computer, or tap + to start one." />
         ) : (
-          <EmptyState
+          <EmptyState icon="phone-portrait-outline"
             title="No plans on this phone yet"
             message="Pair with the Learning Tracker on your computer to bring your plans and notes here, then read them offline."
             action={<Button title="Pair with computer" onPress={() => router.push('/pair')} />}
@@ -133,7 +148,7 @@ export default function PlansScreen() {
                 ) : null}
               </>
             ) : !hits && !hitsError ? (
-              <Text style={{ ...type.caption, color: c.faint }}>Searching topics and notes…</Text>
+              <Text style={{ ...type.caption, color: c.muted }}>Searching topics and notes…</Text>
             ) : null}
           </View>
         ) : undefined
@@ -149,25 +164,24 @@ function PlanRow({ plan }: { plan: Plan }) {
   const left = remaining(plan.progress)
   const pct = plan.progress.percent ?? 0
   return (
-    <Pressable
+    <FadeIn>
+    <PressScale
+      scale={0.98}
       accessibilityRole="button"
       accessibilityLabel={`${plan.name}, ${percentLabel(plan.progress)} done, ${left} topics left`}
       onPress={() => router.push({ pathname: '/plan/[id]', params: { id: String(plan.id) } })}
-      style={({ pressed }) => ({
-        flexDirection: 'row', gap: space.lg, alignItems: 'center', backgroundColor: c.card, borderColor: c.border, borderWidth: 1,
-        borderRadius: radius.card, padding: space.md, transform: [{ scale: pressed ? 0.985 : 1 }],
-      })}
     >
+      <Card style={{ flexDirection: 'row', gap: space.lg, alignItems: 'center', padding: space.md }}>
       <PlanCover name={plan.name} width={60} height={82} />
       <View style={{ flex: 1, gap: 6 }}>
-        <Text style={{ ...type.bookTitle, color: c.text }} numberOfLines={2}>{plan.name}</Text>
+        <Text style={{ ...type.bookTitle, color: c.text }} numberOfLines={2} textBreakStrategy="balanced">{plan.name}</Text>
         {plan.description ? <Text style={{ ...type.caption, color: c.muted }} numberOfLines={1}>{plan.description}</Text> : null}
-        <View style={{ height: 4, borderRadius: 2, backgroundColor: c.track, overflow: 'hidden' }}>
-          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: c.primary }} />
+        <View style={{ height: 6, borderRadius: 3, backgroundColor: c.track, overflow: 'hidden' }}>
+          <View style={{ width: `${pct}%`, height: '100%', borderRadius: 3, backgroundColor: c.primary }} />
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.sm, rowGap: 4 }}>
           <Text style={{ ...type.caption, color: c.muted }}>
-            <Text style={{ color: c.primary, fontWeight: '800' }}>{percentLabel(plan.progress)}</Text>
+            <Text style={{ color: c.primary, fontWeight: '800' }}>{percentShort(plan.progress)}</Text>
             {plan.progress.total > 0 ? ` · ${left === 0 ? 'finished' : `${left} topic${left === 1 ? '' : 's'} left`}` : ' · no topics yet'}
             {plan.status === 'ARCHIVED' ? ' · archived' : ''}
           </Text>
@@ -175,6 +189,8 @@ function PlanRow({ plan }: { plan: Plan }) {
         </View>
       </View>
       <Ionicons name="chevron-forward" size={18} color={c.faint} />
-    </Pressable>
+      </Card>
+    </PressScale>
+    </FadeIn>
   )
 }

@@ -1,0 +1,318 @@
+#MODULE Web Application Attacks: Landscape and Injection
+@ WEB-12 | WEB-04 | 2 | XML External Entity (XXE) Injection | MUST | 60 | WEB-01, WEB-07
+desc: Explain how XML parsers that resolve DTDs and external entities leak files or trigger server-side requests, and configure Java XML parsers to refuse them.
+def: XXE (CWE-611) is a flaw in which an XML parser processes a Document Type Definition (DTD) that declares an external entity, so attacker-supplied XML can make the server read local files, make network requests (SSRF) or consume huge resources.
+why: The XML standard allows a document to define entities whose value is loaded from a URI. That feature is rarely needed by applications, but many parsers enable it by default, and enterprise Java uses XML everywhere (SOAP, SAML, Office files, SVG, configuration, RSS).
+how: 1) An endpoint accepts XML (SOAP request, file upload, SAML response, SVG image). 2) The attacker adds a DOCTYPE that defines an entity pointing at `file:///etc/hostname` or an internal URL, and references it in the body. 3) The parser expands the entity while parsing. 4) The value appears in a response or error message (in-band), or the request itself is the effect (blind or out-of-band). 5) A second variant, "billion laughs", nests entity definitions so a small document expands to gigabytes (denial of service).
+cls: In-band file disclosure, blind XXE (error-based or out-of-band), XXE-based SSRF, entity expansion denial of service, XInclude and XSLT-related variants, XXE through file formats that are zipped XML (DOCX, XLSX, SVG).
+int: DTD processing, general versus parameter entities, parser factories. In Java: `DocumentBuilderFactory`, `SAXParserFactory`, `XMLInputFactory` (StAX), `TransformerFactory`, `SchemaFactory`, JAXB `Unmarshaller`. Defaults differ between implementations and JDK versions, so each factory must be configured explicitly. Spring MVC converters that read XML (`Jaxb2RootElementHttpMessageConverter`, `SourceHttpMessageConverter`) wrap these parsers.
+deep: Why the fix is "disallow DOCTYPE" and not "filter bad strings": entity declarations can be encoded (UTF-16, character references) and parameter entities can be loaded from remote DTDs, so keyword filtering is bypassable. The only robust control is to turn off DTD handling in the parser. Secondary controls are `XMLConstants.FEATURE_SECURE_PROCESSING` (limits entity expansion), egress filtering so a parser cannot reach internal hosts, and running the parser with least filesystem privilege.
+ex: [Documented] Two Spring Framework XXE vulnerabilities, checked against NVD: CVE-2013-4152 (the Spring OXM wrapper with the JAXB marshaller did not disable external entities; fixed in 3.2.4) and CVE-2013-6429 (`SourceHttpMessageConverter` in Spring MVC, fixed in 3.2.5). An application that only exposed an XML endpoint through those converters was exposed.
+imp: Confidentiality (reading configuration files, keys, source code), SSRF to internal services and cloud metadata (see WEB-07, CLD-03), and availability through entity expansion.
+det: WAF or gateway rules flagging `<!DOCTYPE` or `<!ENTITY` in request bodies to endpoints that never use DTDs; parser exceptions mentioning entities; unexpected outbound connections from application servers; SAST rules (Semgrep, SpotBugs with Find Security Bugs) for unconfigured parser factories.
+prev: Disable DTDs entirely where possible, otherwise disable external general and parameter entities and external DTD loading; enable secure processing; prefer JSON for new APIs; keep XML libraries patched; apply egress filtering; run the app with a restricted filesystem view.
+code: See the worked example below.
+jcode: Vulnerable (default factory, parses attacker XML with DTD support):
+```
+DocumentBuilder db = DocumentBuilderFactory.newInstance().newDocumentBuilder();
+Document doc = db.parse(request.getInputStream());
+```
+Hardened (OWASP XXE Prevention Cheat Sheet pattern):
+```
+DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+f.setXIncludeAware(false);
+f.setExpandEntityReferences(false);
+Document doc = f.newDocumentBuilder().parse(request.getInputStream());
+```
+StAX: `XMLInputFactory xif = XMLInputFactory.newFactory(); xif.setProperty(XMLInputFactory.SUPPORT_DTD, false); xif.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);`
+Regression test idea (JUnit): post a document with a DOCTYPE and an entity, and assert the response is 400 and that no outbound request or file content appears.
+lab: Use WebGoat's XXE lessons or OWASP Juice Shop's XXE challenges, which run on your own machine.
+steps: 1) Start WebGoat in Docker bound to localhost. 2) In the XXE lesson, send a normal XML comment and observe the response. 3) Read the source of the vulnerable controller and note which parser is used. 4) Write the hardened factory configuration in a scratch Java class and run a unit test that parses a document with a DOCTYPE; it must throw a `SAXParseException`. 5) Run `semgrep --config p/java` on the lesson source and confirm it reports the unhardened factory. Expected outcome: you can state why disabling DOCTYPE is stronger than input filtering and you have a failing-then-passing test.
+rel: WEB-07 (SSRF), WEB-08 (deserialization, another "parser does too much" flaw), IAM-03 (SAML is XML), FND-04.
+mis: "Only SOAP endpoints are affected" (any XML upload, SVG or Office file is a vector). "JSON APIs are immune" (a JSON API that also accepts `Content-Type: application/xml` through content negotiation can be). "Newer JDKs are safe by default" (limits exist, but explicit configuration is still required).
+key: Treat XML parsing as a dangerous feature: disable DTDs explicitly on every factory, prefer JSON, and test with a malicious document.
+q: What CWE is XXE? || CWE-611.
+q: What is the strongest control against XXE? || Disallow DOCTYPE declarations in the parser (or disable external entities and external DTDs).
+q: Why is filtering the string `<!ENTITY` weak? || The payload can be encoded or loaded from a remote DTD, so a filter can be bypassed.
+q: How can XXE become SSRF? || An external entity can point at an internal HTTP URL, so the server makes the request.
+q: What is the "billion laughs" attack? || Nested entity definitions that expand exponentially and exhaust memory.
+scen: Your team exposes a `/import` endpoint that accepts `.docx` files and extracts text with a library. A pentester reports file content in an error message. What is the likely cause and your fix? || DOCX is zipped XML and the library's parser resolves external entities. Fix by configuring the underlying parser to disallow DTDs, upgrading the library, and adding a test with a malicious document.
+scen: A Spring Boot REST API returns JSON but a client sends `Content-Type: application/xml` and gets a parsed response. Why does this matter? || Content negotiation enabled an XML converter, so the endpoint now has an XML attack surface. Remove the XML converter dependency (such as `jackson-dataformat-xml`) or configure it safely.
+scen: A monitoring alert shows your app server making an HTTP request to the cloud metadata IP right after an upload. How does XXE explain it, and what two controls limit the damage? || An external entity pointed at the metadata URL. Disable external entities and block egress to link-local addresses (and require IMDSv2).
+scen: A vendor insists their SOAP integration needs DTDs. What do you do? || Ask which feature needs it, restrict DTD use to a trusted internal parser with no network or file access, and keep DTDs disabled for all untrusted input.
+scen: A code review finds `TransformerFactory.newInstance()` used to apply an XSLT supplied by a partner. Is that an XXE concern? || Yes; transformers can resolve external resources and execute extension functions. Enable secure processing, set `ACCESS_EXTERNAL_DTD` and `ACCESS_EXTERNAL_STYLESHEET` to empty, and do not accept untrusted stylesheets.
+ref: OWASP XXE Prevention Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html ; CWE-611 https://cwe.mitre.org/data/definitions/611.html ; OWASP WebGoat https://owasp.org/www-project-webgoat/ ; NVD CVE-2013-4152 https://nvd.nist.gov/vuln/detail/CVE-2013-4152
+
+@ WEB-14 | WEB-05 | 2 | Clickjacking, Open Redirects and Unsafe File Upload | SHOULD | 55 | WEB-01, WEB-05
+desc: Recognise three common web flaws that abuse framing, redirect targets and file handling, and fix them with headers, allow-lists and safe storage in Spring.
+def: Clickjacking (UI redress) tricks a user into clicking a hidden framed page; an open redirect (CWE-601) sends users to an attacker-chosen URL through a trusted domain; unrestricted file upload (CWE-434) lets users store files that the server later serves or executes unsafely.
+why: Browsers allow framing and redirects by default, and applications accept user-controlled URLs and filenames without validating them.
+how: Clickjacking: 1) attacker page frames the target with an invisible iframe. 2) victim clicks what looks like a harmless button. 3) the click lands on a sensitive action. Open redirect: 1) site has `/login?next=URL`. 2) attacker sends a link on the trusted domain. 3) after login the user lands on the attacker's page, which looks credible. File upload: 1) attacker uploads a file with a crafted name or content. 2) server stores it under the user-supplied name or in a web-served directory. 3) file is later served as HTML (stored XSS), overwrites another file (path traversal), or is executed by the platform.
+cls: Clickjacking and likejacking; open redirect in login, logout, OAuth `redirect_uri`; upload risks: path traversal in filename, dangerous content type, polyglot files, decompression bombs, image parser bugs.
+int: `X-Frame-Options` and the CSP directive `frame-ancestors`; HTTP 3xx `Location` handling; `redirect:` prefix in Spring MVC; `MultipartFile.getOriginalFilename()` is attacker-controlled; MIME sniffing and `X-Content-Type-Options: nosniff`; serving user content from a separate origin.
+deep: Why open redirects matter beyond phishing: in OAuth, a loose `redirect_uri` lets authorisation codes or tokens reach an attacker (see AUT-06), and open redirects can also be chained into SSRF filters bypass. Why upload checks must be server-side and content-based: the `Content-Type` header and extension come from the client; verify magic bytes, re-encode images, cap sizes, and store with a generated name outside the web root or in object storage with a private bucket and a download endpoint that sets `Content-Disposition: attachment`.
+ex: [Documented] In 2009 a "Don't Click" clickjacking worm spread on Twitter through hidden-frame tricks, which helped drive adoption of frame-busting headers. For open redirects and uploads, OWASP documents the patterns; I am not citing a single named breach.
+imp: Unauthorised actions performed by the victim, credential phishing under a trusted domain, token theft in OAuth, stored XSS, file overwrite, and in worst cases code execution.
+det: CSP violation reports; logs showing redirect targets outside your domains; upload logs with unusual extensions, sizes or repeated rejected files; antivirus on stored files.
+prev: Send `Content-Security-Policy: frame-ancestors 'none'` (or specific origins); allow-list redirect targets or use relative paths and opaque keys; generate server-side filenames; validate size, type and content; store outside the web root; serve with `nosniff` and download disposition; isolate user content on another domain.
+code: See the worked example below.
+jcode: Spring Security already sends `X-Frame-Options: DENY` by default. Explicit CSP: `http.headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("frame-ancestors 'none'")));`
+Vulnerable redirect: `return "redirect:" + request.getParameter("next");`
+Safer: `Set<String> allowed = Set.of("/home", "/account"); String target = allowed.contains(next) ? next : "/home"; return "redirect:" + target;`
+Safer upload:
+```
+String ext = switch (file.getContentType()) { case "image/png" -> ".png"; case "image/jpeg" -> ".jpg"; default -> throw new BadRequestException(); };
+if (file.getSize() > 2_000_000) throw new BadRequestException();
+Path dest = uploadRoot.resolve(UUID.randomUUID() + ext).normalize();
+if (!dest.startsWith(uploadRoot)) throw new BadRequestException();
+file.transferTo(dest);
+```
+Also verify file magic bytes with a library (for example Apache Tika) because the header is client controlled.
+lab: Use DVWA's file upload module and Juice Shop locally, or build a 30-line Spring Boot app.
+steps: 1) Create a Spring Boot app with an upload form that saves `file.getOriginalFilename()` into `./uploads`. 2) In a test, upload a file named `../../x.txt` and show it escapes the folder. 3) Replace with the UUID-based code above and re-run the test; it must stay inside `uploadRoot`. 4) Add a `/go?next=` redirect, show it accepts `https://evil.example`, then fix it with the allow-list. 5) Load your page inside an iframe on a local test HTML file and confirm Spring's default headers block it, then check the response headers in dev tools. Expected outcome: three working failing-then-passing tests.
+rel: WEB-05 (XSS), WEB-04 (path traversal), AUT-06 (OAuth redirect_uri), WEB-13 (Spring defaults), FND-04.
+mis: "Checking the file extension is enough." "Clickjacking needs JavaScript on the target" (it only needs the target to be framable). "A redirect that requires login is harmless."
+key: Block framing with headers, never redirect to unvalidated URLs, and never trust the client's filename or content type.
+q: Which header replaces X-Frame-Options in modern policy? || The CSP `frame-ancestors` directive.
+q: What CWE is open redirect? || CWE-601.
+q: Why not trust `getOriginalFilename()`? || It is controlled by the client and can contain path traversal sequences.
+q: Name two upload controls. || Generated filenames and storage outside the web root (also size limits, content validation).
+q: How can an open redirect harm OAuth? || It can leak authorisation codes or tokens to an attacker's URL.
+scen: A marketing email links to `https://shop.example/login?next=https://shop-example.evil.test`. Customers say it looks trustworthy. What is the flaw and fix? || Open redirect. Accept only relative paths or allow-listed targets and ignore other values.
+scen: A user profile feature stores uploaded avatars in `/static/uploads` using the original name, and a user uploads `profile.html` with script. What can happen and how do you fix it? || Stored XSS when served from your origin. Serve user content from a separate domain, force download, use generated names and an image allow-list with re-encoding.
+scen: Your admin console can be embedded in other sites. What attack is possible and what is the one-line fix? || Clickjacking; send `frame-ancestors 'none'` (or `X-Frame-Options: DENY`).
+scen: A partner asks to embed your payment page in their iframe. How do you allow this safely? || Allow only that origin in `frame-ancestors`, require re-authentication for sensitive actions, and keep SameSite cookies in mind.
+scen: A pentest shows uploaded 200 MB zip files crash the app. Which controls address it? || Request and file size limits (`spring.servlet.multipart.max-file-size`), streaming, and decompression limits; process uploads in a separate worker.
+ref: OWASP Clickjacking Defense Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html ; OWASP Unvalidated Redirects Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html ; OWASP File Upload Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html ; CWE-601 https://cwe.mitre.org/data/definitions/601.html ; CWE-434 https://cwe.mitre.org/data/definitions/434.html
+
+#MODULE API Security Attacks
+@ API-04 | API-01 | 2 | CORS Misconfiguration | MUST | 50 | FND-04, API-01
+desc: Explain what CORS does and does not protect, and configure it in Spring without exposing credentialed APIs to arbitrary origins.
+def: Cross-Origin Resource Sharing (CORS) is a browser mechanism that lets a server relax the same-origin policy for specific origins by sending `Access-Control-Allow-*` headers. A CORS misconfiguration (CWE-942) allows untrusted origins to read responses of authenticated requests.
+why: The same-origin policy blocks scripts from reading cross-origin responses. Single-page apps and APIs on different origins need controlled exceptions, and developers often "fix" CORS errors by allowing everything.
+how: 1) A script on `https://app.example` calls `https://api.example`. 2) For non-simple requests the browser sends a preflight `OPTIONS` with `Origin`, `Access-Control-Request-Method` and headers. 3) The API replies with allowed origin, methods, headers and whether credentials are allowed. 4) If the response is acceptable the browser sends the real request and lets the script read the reply. 5) Misconfiguration: the API reflects any `Origin` and also sends `Access-Control-Allow-Credentials: true`, so any malicious site can read a logged-in user's data.
+cls: Reflected arbitrary origin with credentials, trusting `null` origin, weak origin matching (suffix or regex bugs such as `evil-example.com`), wildcard on internal APIs, overly broad allowed headers, trusting all subdomains when one is vulnerable to XSS or takeover.
+int: Simple versus preflighted requests, `Vary: Origin` for caches, the rule that `Access-Control-Allow-Origin: *` cannot be combined with credentials, cookies and `SameSite`, `Authorization` headers versus cookies. In Spring: `@CrossOrigin`, `WebMvcConfigurer.addCorsMappings`, `CorsConfigurationSource` used by Spring Security's `http.cors()`; `allowedOriginPatterns("*")` together with `allowCredentials(true)` reflects any origin and is the Spring form of the classic mistake.
+deep: CORS is not authentication or CSRF protection. It controls whether a browser script may read a response; it does not stop a cross-origin request from being sent (a simple form POST is still sent, which is why CSRF protection is separate, see WEB-06). It also does nothing against non-browser clients. A permissive policy matters most when the API authenticates with ambient credentials (cookies); an API that requires an `Authorization: Bearer` header supplied by script is less exposed, but a permissive policy still lets any origin use a stolen token.
+ex: [Hypothetical] An internal admin API reflects any Origin with credentials allowed; an employee visits a malicious page, which silently reads the employee's data. OWASP and PortSwigger document this pattern; I am not citing a named breach.
+imp: Cross-origin theft of authenticated data (confidentiality) and, with permissive methods, state changes from attacker origins.
+det: Review CORS config in code and by scanning your own endpoints with a custom `Origin` header; log and alert on requests with unexpected `Origin` values; API gateway policy tests in CI.
+prev: Allow-list exact origins; never reflect the request origin; avoid wildcard with credentials; do not allow `null`; restrict methods and headers; add `Vary: Origin`; keep CORS config in one place; prefer same-site deployment (front end and API on one origin) where practical.
+code: See the worked example below.
+jcode: Vulnerable:
+```
+registry.addMapping("/**").allowedOriginPatterns("*").allowCredentials(true);
+```
+Better (Spring Security 6):
+```
+@Bean CorsConfigurationSource cors() {
+  var c = new CorsConfiguration();
+  c.setAllowedOrigins(List.of("https://app.example.com"));
+  c.setAllowedMethods(List.of("GET","POST","PUT","DELETE"));
+  c.setAllowedHeaders(List.of("Authorization","Content-Type"));
+  c.setAllowCredentials(true);
+  var s = new UrlBasedCorsConfigurationSource(); s.registerCorsConfiguration("/api/**", c); return s;
+}
+// in SecurityFilterChain: http.cors(Customizer.withDefaults());
+```
+Test: `curl -i -H "Origin: https://evil.example" https://api.local/api/me` must not return `Access-Control-Allow-Origin: https://evil.example`.
+lab: Run a Spring Boot API locally and a static HTML page on a different local port.
+steps: 1) Create a `/api/me` endpoint secured by a session cookie. 2) Put a test page on `localhost:5500` that fetches it with `credentials: "include"`. 3) Apply the vulnerable mapping, log in, and observe the page reading the data. 4) Apply the allow-list config and observe the browser blocking it. 5) Write an integration test (MockMvc) asserting no `Access-Control-Allow-Origin` header for an unlisted origin. Expected outcome: you can explain exactly what the browser enforces and what the server must decide.
+rel: WEB-06 (CSRF), AUT-05 (session hijacking), API-01, WEB-13 (Spring Security config), FND-04.
+mis: "CORS protects my API from other clients" (only browsers enforce it). "CORS replaces CSRF tokens." "`*` is fine for internal tools."
+key: CORS is a browser read-permission, not an access control; allow exact origins only.
+q: Can `Access-Control-Allow-Origin: *` be used with credentials? || No; browsers reject it, which is why developers wrongly reflect the Origin instead.
+q: What is a preflight request? || An `OPTIONS` request the browser sends before a non-simple cross-origin request.
+q: Does CORS stop a cross-origin form POST from being sent? || No; it controls reading the response, so CSRF protection is still required.
+q: Why is the `null` origin dangerous to allow? || Sandboxed iframes and local files send `Origin: null`, so any attacker can produce it.
+q: What header prevents caches mixing origin-specific responses? || `Vary: Origin`.
+scen: Developers get a CORS error from their React dev server and add `allowedOriginPatterns("*")` with credentials to production. Assess the risk. || Any website can read authenticated responses of logged-in users. Replace with an exact allow-list per environment.
+scen: A security scan shows your API echoes `Origin: https://yourcompany.com.evil.test`. What is the bug? || Origin matching uses a suffix or `contains` check. Compare the full origin string exactly or use an exact set.
+scen: Your API uses `Authorization: Bearer` tokens kept in memory, not cookies. How does that change the CORS risk? || Ambient credential theft is less likely, but a permissive policy still lets any origin that obtains a token call the API, and it widens XSS impact. Keep the allow-list.
+scen: Your mobile app and a web app share an API. Mobile calls fail without CORS headers. Should you open CORS? || No; native apps are not subject to CORS. Only the web origin needs an entry.
+scen: A subdomain `blog.example.com` has an XSS bug and is in your allow-list. What follows? || Attackers can use the XSS to make credentialed cross-origin reads to the API. Remove untrusted subdomains from the list and fix the XSS.
+ref: MDN CORS https://developer.mozilla.org/docs/Web/HTTP/CORS ; PortSwigger CORS https://portswigger.net/web-security/cors ; Spring Framework CORS reference https://docs.spring.io/spring-framework/reference/web/webmvc-cors.html ; CWE-942 https://cwe.mitre.org/data/definitions/942.html
+
+#MODULE Authentication and Authorization Attacks
+@ AUT-07 | AUT-01 | 2 | Password Reset and Account Recovery Flaws | SHOULD | 50 | AUT-01, FND-07
+desc: Design password reset and account recovery that cannot be abused for account takeover.
+def: Account recovery (forgotten password, email change, MFA reset) is a second authentication path. Weaknesses in it (CWE-640 weak password recovery) let attackers take over accounts without knowing the password.
+why: Recovery must work for users who have lost their credentials, so it relies on weaker proofs such as access to an email inbox, a phone or personal knowledge. Attackers target the weakest path.
+how: 1) User requests a reset for an email address. 2) The server creates a token and emails a link. 3) The user opens the link and sets a new password. Attack points: guessable or reusable tokens, tokens that never expire, the reset link built from the `Host` header (so the email points to an attacker's server), different responses that reveal whether an account exists, no rate limit on token guessing, and recovery that does not revoke existing sessions.
+cls: Token prediction, host header poisoning, user enumeration, security questions with public answers, SMS interception or SIM swap, support-desk takeover, email account compromise cascading to others.
+int: Token design: at least 128 bits from a CSPRNG, stored hashed, single use, short expiry (for example 15 to 60 minutes), bound to the account. Response design: identical message whether or not the account exists, with equal timing. Spring: build links from a configured base URL, not `request.getServerName()`; `server.forward-headers-strategy` and trusted proxy settings control what `X-Forwarded-Host` can do.
+deep: Recovery is as strong as the recovery channel. If an attacker controls the victim's mailbox (see SOC-02 and AUT-04), reset links give them everything. For high-value accounts, add a delay plus notification to the old address, require a second factor or recovery code, and never let a support agent bypass identity checks (see SOC-03). After a reset, invalidate sessions and refresh tokens, otherwise a thief who already holds a session stays logged in.
+ex: [Documented] In 2012 journalist Mat Honan lost control of several linked accounts after attackers used social engineering of Apple and Amazon support and weaknesses in recovery processes (Honan's own account in Wired). It illustrates cascading recovery paths.
+imp: Full account takeover without passwords, cascading compromise across linked services.
+det: Spikes in reset requests per account or IP, reset followed by a login from a new device, many reset-token failures, reset emails to recently changed addresses.
+prev: Strong random single-use hashed tokens with short expiry; uniform responses; rate limits; links built from fixed configuration; notify on reset and email change; invalidate sessions; require MFA step-up for recovery of privileged accounts; avoid knowledge-based questions.
+code: See the worked example below.
+jcode: Vulnerable link building: `String link = "https://" + request.getHeader("Host") + "/reset?token=" + token;`
+Safer:
+```
+byte[] raw = new byte[32]; new SecureRandom().nextBytes(raw);
+String token = Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+repo.save(new ResetToken(userId, sha256(token), Instant.now().plus(30, ChronoUnit.MINUTES)));
+String link = props.getPublicBaseUrl() + "/reset?token=" + token;   // configured, not from Host
+// request endpoint always returns: "If the account exists, an email has been sent."
+```
+On redeem: look up by `sha256(token)`, check expiry, delete the token, set the new password hash, revoke sessions.
+lab: Build the flow in a small Spring Boot app with H2 and a mock mail sender (for example `GreenMail` or logging only).
+steps: 1) Implement a naive reset with sequential numeric tokens. 2) Write a test showing that token N+1 is predictable and that the token is reusable. 3) Replace with the secure design above. 4) Add tests: unknown email gives the same response and similar timing; expired token fails; token works once; sessions are revoked. 5) Send a request with a forged `Host` header and assert the generated link still uses the configured base URL. Expected outcome: a recovery flow with automated abuse-case tests.
+rel: AUT-01, AUT-04, SOC-02, SOC-03, IAM-01, FND-07.
+mis: "Security questions add security" (answers are often public or guessable). "Telling the user the email does not exist is good UX and harmless" (it enables enumeration).
+key: Recovery is a login path; use unguessable single-use short-lived tokens, uniform responses and session revocation.
+q: How many bits of randomness should a reset token have at least? || At least 128 bits from a CSPRNG.
+q: Why store only a hash of the reset token? || A database leak should not give attackers usable reset links.
+q: What is host header poisoning in reset flows? || The link is built from the attacker-supplied Host header, so the emailed link points to the attacker.
+q: Why revoke sessions after reset? || An attacker holding a session would otherwise stay logged in.
+q: Why return the same message for unknown emails? || To prevent account enumeration.
+scen: Reset tokens in your app are `userId + timestamp` hashed with MD5. What is wrong and what do you do? || Tokens are predictable and fast-hashed. Replace with 256-bit CSPRNG tokens, stored hashed, with expiry and single use.
+scen: A user reports a reset email with a link to an unfamiliar domain. Logs show the request had a custom Host header. Root cause and fix? || Link built from the Host header. Use a configured base URL and validate trusted hosts and proxies.
+scen: Attackers spray reset requests for 100,000 emails. How do you detect and limit it without locking out real users? || Rate limit per IP, device and account; use uniform responses; add CAPTCHA or proof-of-work on bursts; alert on spikes; do not lock accounts.
+scen: Support wants to reset MFA for executives on a phone call. How do you design this? || Require out-of-band verification with a manager call-back or in-person or video identity check, dual approval, and notify the user on all channels.
+scen: A breach of a third-party service leaked your users' emails and passwords. How do reset flows factor into your response? || Force resets for affected users, invalidate sessions and tokens, check breached passwords at login, and alert users of suspicious recovery attempts.
+ref: OWASP Forgot Password Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html ; CWE-640 https://cwe.mitre.org/data/definitions/640.html ; Wired, Mat Honan "How Apple and Amazon Security Flaws Led to My Epic Hacking" https://www.wired.com/2012/08/apple-amazon-mat-honan-hacking/
+
+#MODULE Identity and Access Management Attacks
+@ IAM-03 | IAM-01 | 3 | SAML and SSO Attacks | SHOULD | 55 | IAM-01, WEB-12, AUT-06
+desc: Explain how SAML single sign-on works, how signature-validation and XML flaws lead to authentication bypass, and what a service provider must validate.
+def: SAML 2.0 lets an identity provider (IdP) vouch for a user to a service provider (SP) by sending a signed XML assertion through the browser. SAML attacks forge or alter assertions, or exploit flaws in how the SP validates signatures and parses XML.
+why: Enterprise SSO concentrates trust: whoever can produce an assertion the SP accepts becomes any user. Signature validation over XML is complex (canonicalisation, references, wrapping), so implementations have repeatedly been bypassed.
+how: 1) User visits the SP. 2) SP redirects with an AuthnRequest to the IdP. 3) User authenticates at the IdP. 4) IdP returns a signed Response and Assertion to the SP's Assertion Consumer Service via the browser. 5) SP checks signature, issuer, audience, validity window and `InResponseTo`, then creates a session.
+cls: XML Signature Wrapping (XSW), signature stripping, comment-injection parsing differences, XXE in SAML parsers, replay of assertions, missing audience or recipient checks, Golden SAML (stolen IdP signing key), IdP-initiated flow issues.
+int: Assertions, `NameID`, attributes, `Conditions` (`NotBefore`, `NotOnOrAfter`, `AudienceRestriction`), XML canonicalisation, signature `Reference` URI and ID binding, metadata exchange, certificates for signing. Spring Security provides SAML 2.0 login (`http.saml2Login(...)`) using OpenSAML.
+deep: The core defect class is that the code that verifies the signature and the code that reads the identity may look at different XML nodes (wrapping), or parse text differently (comment truncation of a `NameID`). The defence is to use a maintained library, keep it patched, accept only assertions whose signed element is the one actually consumed, validate the full set of conditions, and treat the IdP signing key like a root credential.
+ex: [Documented] In 2018 Duo Labs disclosed SAML authentication bypasses (CVE-2017-11427 to CVE-2017-11430 and related) affecting several SAML libraries, caused by XML comment handling that let an attacker alter the identity without invalidating the signature. In the 2020 SolarWinds intrusion, attackers were reported to forge SAML tokens after stealing signing material ("Golden SAML").
+imp: Impersonation of any user including administrators, bypass of MFA enforced at the IdP, access to many applications at once.
+det: Assertions accepted for users with no IdP login event, sign-ins at the SP that do not match IdP logs, unusual issuer or certificate, new token-signing certificates, SAML parser errors, access from unusual locations.
+prev: Use maintained libraries, keep them updated, disable DTDs, validate signature and bind it to the consumed element, enforce audience, recipient, time window, `InResponseTo` and a replay cache, rotate and protect signing keys (HSM), require MFA at the IdP, monitor federation changes.
+code: See the worked example below.
+jcode: Spring Security 6 SAML relying party (properties form):
+```
+spring.security.saml2.relyingparty.registration.corp.assertingparty.metadata-uri=https://idp.example.com/metadata
+```
+```
+http.saml2Login(Customizer.withDefaults())
+    .authorizeHttpRequests(a -> a.anyRequest().authenticated());
+```
+Add a test that a response with an altered `NameID` but the original signature is rejected, and review OpenSAML's validators (audience, time, destination). Never write your own signature check.
+lab: Use Keycloak or SimpleSAMLphp in Docker as an IdP and a small Spring Boot app as the SP, all local.
+steps: 1) Configure the IdP and SP metadata. 2) Log in and capture the SAML Response with browser developer tools (a SAML decoder add-on or paste into a local decoder). 3) Identify Issuer, Audience, NotOnOrAfter, InResponseTo and the signature reference ID. 4) Modify the `NameID` value in a copy and replay it to your own SP; confirm the SP rejects it. 5) Change the audience to a different value and confirm rejection. Expected outcome: you can list the checks an SP must make and can read an assertion.
+rel: IAM-01, AUT-06 (OAuth/OIDC), WEB-12 (XXE), IAM-02 (Golden Ticket comparison), SUP-01.
+mis: "A valid signature means the assertion is trustworthy" (it must be the signed element you consume, with correct conditions). "SAML is outdated so no longer matters" (it is widespread in enterprises).
+key: SSO makes the IdP and its signing key the crown jewels; validate every condition and keep libraries patched.
+q: Which party signs the assertion? || The identity provider.
+q: What does an audience restriction prevent? || Using an assertion issued for one SP at another SP.
+q: What is XML signature wrapping? || Moving or adding elements so the verified signature covers different data than the application reads.
+q: What is Golden SAML? || Forging assertions with a stolen IdP signing key or certificate.
+q: What does `InResponseTo` help prevent? || Unsolicited or replayed responses.
+scen: Your SP accepts an assertion with a valid signature but never checks `Audience`. What attack is possible? || An assertion issued for a different, less trusted app can be replayed to yours. Enforce audience and recipient checks.
+scen: Logs show a privileged login at the SP with no matching login at the IdP. What do you suspect and what do you do first? || Forged or replayed assertions, possibly a stolen signing key. Check the IdP signing certificates and federation settings, rotate keys, and start incident response.
+scen: A library advisory reports a SAML signature bypass in your SAML dependency. What is your process? || Check version via SBOM, patch or apply a vendor mitigation immediately, review recent SSO logs for anomalies, and add a regression test.
+scen: A SaaS vendor asks for your IdP's metadata and wants "IdP-initiated" SSO. Risks? || IdP-initiated flows lack `InResponseTo`, so they are more exposed to replay or login CSRF. Prefer SP-initiated, enforce short validity and a replay cache.
+scen: Why is a SAML assertion's XML parser a security issue? || SAML is XML, so XXE or entity expansion applies. Parsers must disallow DTDs, and assertions must be validated before use.
+ref: OASIS SAML 2.0 Technical Overview https://docs.oasis-open.org/security/saml/Post2.0/sstc-saml-tech-overview-2.0.html ; OWASP SAML Security Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html ; Spring Security SAML2 https://docs.spring.io/spring-security/reference/servlet/saml2/index.html ; NVD CVE-2017-11427 https://nvd.nist.gov/vuln/detail/CVE-2017-11427
+
+#MODULE Securing Java and Spring Boot Applications
+@ WEB-13 | WEB-01 | 2 | Spring Boot and Spring Security Hardening | MUST | 90 | WEB-01, FND-07, AUT-05
+desc: Configure Spring Security's filter chain, CSRF, headers, method security, password storage and Actuator correctly, and know the framework's real vulnerabilities (Spring4Shell).
+def: Spring Security is a servlet filter chain in front of your controllers that performs authentication, authorisation, CSRF protection and security headers. "Hardening" means setting it up so that every request path is authenticated and authorised by default and unsafe features (open Actuator endpoints, disabled CSRF, loose data binding) are off.
+why: Frameworks give secure defaults only for what they know about. Developers add endpoints, disable protections to make a client work, or expose management endpoints, and these changes silently remove the default protection.
+how: 1) A request enters the `DelegatingFilterProxy` and the `SecurityFilterChain` selected by request matcher. 2) Filters run in order: header writer, CSRF, authentication (form, bearer token, SAML or OIDC), session management, exception translation, then `AuthorizationFilter`. 3) Authorisation rules decide by path (`requestMatchers`) and, with `@EnableMethodSecurity`, by method (`@PreAuthorize`). 4) Controllers bind request data to objects (Spring MVC data binding). 5) Actuator exposes operational endpoints under `/actuator`.
+cls: Common Spring-specific weaknesses: missing `anyRequest().authenticated()`, `csrf.disable()` on cookie-authenticated apps, permit-all on `/actuator/**` or `/h2-console`, unsafe `requestMatchers` patterns (path mismatch between Spring MVC and the matcher), mass assignment through entity binding, SpEL injection in annotations or expressions built from input, framework CVEs (Spring4Shell CVE-2022-22965, Spring Cloud Function CVE-2022-22963), default or weak password encoders, secrets in `application.properties`.
+int: `SecurityFilterChain` beans (Spring Security 6 style, no `WebSecurityConfigurerAdapter`), `DelegatingPasswordEncoder` (default bcrypt with `{id}` prefix), session fixation protection (`migrateSession` default), default response headers (`X-Content-Type-Options`, `Cache-Control`, `X-Frame-Options`, and HSTS when the request is HTTPS), `@InitBinder` allowed or disallowed fields, Actuator exposure properties (`management.endpoints.web.exposure.include`), `management.endpoint.env.show-values`.
+deep: Spring4Shell (March 2022) is worth studying because it required a specific combination: JDK 9 or later, Spring MVC or WebFlux data binding, and deployment as a WAR on Apache Tomcat. NVD notes that an application deployed as an executable Spring Boot jar (the default) is not vulnerable to the published exploit, although the underlying flaw is more general, so "are we affected" needs your deployment details and not just your version number. Attackers could reach the class loader through property paths (`class.module.classLoader...`) and change Tomcat's logging configuration to write a web shell. The lesson is that data binding is a code-execution-adjacent feature: bind to small DTOs, restrict allowed fields, patch the framework (fixed in Spring Framework 5.3.18 and 5.2.20), and keep a software inventory so you can answer "are we affected" quickly. Also note `requestMatchers("/admin")` matches only that exact path in some configurations, so test authorisation by sending requests with trailing slashes and suffixes, and prefer `anyRequest().authenticated()` as the final rule so new endpoints are protected by default.
+ex: [Documented] Spring4Shell, CVE-2022-22965, was exploited in the wild shortly after its disclosure in March 2022; the Spring team published an advisory and fixed releases. Separately, publicly exposed Spring Boot Actuator endpoints (such as `/actuator/env` and `/actuator/heapdump`) have been used to obtain secrets from running apps; Spring Boot 2.5+ exposes only `health` over the web by default and masks sensitive values by default in current versions.
+imp: Account takeover (CSRF disabled, weak encoders), data leakage (Actuator, verbose errors), and remote code execution (framework vulnerabilities, SpEL injection).
+det: Static analysis (Semgrep, SpotBugs with Find Security Bugs), dependency scanning (OWASP Dependency-Check, Dependabot, Trivy on the container), an integration test suite that asserts 401 and 403 responses per role and endpoint, scanning your own deployment for `/actuator` exposure, review of security configuration in pull requests.
+prev: Default-deny authorisation; keep CSRF on for browser sessions; `DelegatingPasswordEncoder` or Argon2; expose only `health` and `info` via Actuator and put management on a separate port or behind authentication; DTOs for binding; `@PreAuthorize` for object-level rules; externalise secrets; run supported Spring versions and patch quickly; return generic error messages (`server.error.include-message=never`).
+code: See the worked example below.
+jcode: ```
+@Configuration @EnableMethodSecurity
+class SecurityConfig {
+  @Bean SecurityFilterChain chain(HttpSecurity http) throws Exception {
+    http.authorizeHttpRequests(a -> a
+          .requestMatchers("/actuator/health").permitAll()
+          .requestMatchers("/admin/**").hasRole("ADMIN")
+          .anyRequest().authenticated())                     // deny by default
+        .formLogin(Customizer.withDefaults())
+        .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'")))
+        .sessionManagement(s -> s.sessionFixation(f -> f.migrateSession()));
+    return http.build();                                     // CSRF stays enabled
+  }
+  @Bean PasswordEncoder encoder() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
+}
+```
+application.properties:
+```
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=never
+server.error.include-message=never
+server.error.include-stacktrace=never
+```
+Object-level check: `@PreAuthorize("@orderPolicy.isOwner(#id, authentication)") public Order get(@PathVariable Long id) {...}`.
+Safe binding: accept `record UpdateProfile(String name, String phone) {}` and map explicitly, never bind request parameters to a JPA entity.
+lab: Build a small Spring Boot 3 app from start.spring.io with Web, Security, Data JPA, H2 and Actuator, run locally.
+steps: 1) Create endpoints `/api/orders/{id}`, `/admin/users` and a `User` entity with `role`. 2) First configure it insecurely (permit all, `csrf.disable()`, expose all Actuator endpoints, bind `User` directly) and write MockMvc tests that demonstrate each problem: anonymous access to admin, reading `/actuator/env`, setting `role=ADMIN` via request parameter, user A reading user B's order. 3) Fix each issue using the example configuration above, and confirm each test now passes in the secure direction. 4) Run `mvn org.owasp:dependency-check-maven:check` and note any framework CVEs. 5) Add the role-by-endpoint matrix as a parameterised test. Expected outcome: a secure baseline project you can reuse, with tests that guard against regression.
+rel: AUT-05 (broken access control), API-02 (IDOR), API-03 (mass assignment), WEB-06 (CSRF), API-04 (CORS), WEB-08, WEB-11, INF-01, DSO-02.
+mis: "Spring Security makes the app secure by default" (it secures what you route through it, and defaults can be removed). "Actuator is internal so safe." "Disabling CSRF is fine for REST" (only if you do not authenticate with cookies).
+key: Default-deny filter chain, CSRF on for cookie sessions, minimal Actuator, DTO binding, strong password encoding, quick patching, tests for every role and endpoint.
+q: What does `anyRequest().authenticated()` as the last rule achieve? || Deny-by-default: any endpoint not matched earlier requires authentication.
+q: When may CSRF protection be disabled? || When the API does not use ambient credentials such as cookies (for example stateless bearer-token APIs).
+q: Which Actuator endpoints should be exposed to the web by default? || Only `health` (and optionally `info`); protect or isolate the rest.
+q: Why bind to DTOs instead of entities? || To prevent mass assignment of fields like `role` and to limit data binding attack surface.
+q: What conditions made Spring4Shell exploitable? || JDK 9+, Spring MVC/WebFlux binding to an object, WAR deployment on Tomcat (affected versions before 5.3.18 / 5.2.20).
+scen: A new team member adds `.requestMatchers("/api/**").permitAll()` to make a mobile client work. How do you catch and fix it? || Code review and tests with a role-by-endpoint matrix; replace with token authentication for the mobile client and keep `anyRequest().authenticated()`.
+scen: A pentester downloads `/actuator/heapdump` from production. What was misconfigured and what could they find? || Actuator exposed all endpoints; heap dumps can contain secrets, tokens and session data. Expose only health, secure management, rotate any secrets present.
+scen: Dependency scanning flags Spring Framework 5.3.17 in a WAR deployed on Tomcat with JDK 11. What is your priority and plan? || Treat as critical (Spring4Shell conditions are met), upgrade to a fixed version immediately, review logs for exploitation, and consider WAF mitigation until patched.
+scen: A PATCH `/api/users/me` endpoint binds the request body to the `User` entity, and a customer can become admin by sending `{"role":"ADMIN"}`. Fix? || Bind to a DTO with only editable fields and map them explicitly; add a test that unknown or protected fields are ignored or rejected.
+scen: Your SPA authenticates with a session cookie and the team proposes `csrf.disable()` because "it's a REST API". What do you advise? || Keep CSRF protection (token via `CookieCsrfTokenRepository`) and SameSite cookies, because cookie authentication is vulnerable to cross-site requests.
+ref: Spring Security Reference https://docs.spring.io/spring-security/reference/ ; Spring Boot Actuator docs https://docs.spring.io/spring-boot/reference/actuator/endpoints.html ; Spring blog on Spring4Shell https://spring.io/security/cve-2022-22965 ; NVD CVE-2022-22965 https://nvd.nist.gov/vuln/detail/CVE-2022-22965 ; OWASP ASVS https://owasp.org/www-project-application-security-verification-standard/
+
+#MODULE Security Logging and Monitoring
+@ LOG-01 | - | 2 | Security Logging, Monitoring Failures and Log Injection | MUST | 55 | FND-01, FND-07
+desc: Decide what an application must log for security, avoid logging secrets, prevent log injection, and connect logs to alerting.
+def: Security Logging and Monitoring Failures (OWASP A09:2021) is the lack of useful logs, alerting and response, so attacks are not noticed. Related weaknesses: insufficient logging (CWE-778), sensitive data in logs (CWE-532), and log injection or forging (CWE-117).
+why: Teams log for debugging, not for investigation, and treat logs as harmless text. Breaches then go unnoticed for long periods, and logs themselves become a leak or an injection channel.
+how: 1) Application events (login success and failure, authorisation denials, privilege changes, input validation failures, data exports) are written with a consistent structure (who, what, when, from where, outcome). 2) Logs are shipped to a central, access-controlled store. 3) Detection rules and alerts run on them. 4) Alerts are triaged by a person with a runbook. Failure points: events not logged, logs only on the compromised host, no alert, alert ignored, secrets or personal data logged, attacker-controlled text written raw.
+cls: Missing events; unreliable time or identity data; log forging (CR/LF injection to fake entries); log injection that exploits log processors (Log4Shell); secrets and personal data in logs; tampering or deletion of logs by an attacker; alert fatigue.
+int: SLF4J with Logback or Log4j 2, MDC for request and user correlation IDs, structured JSON logs, Spring `ApplicationEventPublisher` and authentication events (`AuthenticationSuccessEvent`, `AbstractAuthenticationFailureEvent`, `AuthorizationDeniedEvent`), Spring Boot Actuator `auditevents`, centralised collection (Elastic, Splunk, cloud logging), time synchronisation (NTP), retention and integrity (write-once storage).
+deep: Log4Shell (CVE-2021-44228) was a logging failure of a different kind: Log4j treated log message content as something to interpret (JNDI lookups), so logging attacker-controlled text became remote code execution. Two rules follow: log parameters, never build messages by concatenating raw input into patterns that are interpreted, and patch the logging library as security-critical software. For forging, neutralise `\r` and `\n` (or use JSON encoding), because otherwise an attacker can add a line that looks like a legitimate "login succeeded" event.
+ex: [Documented] In the 2013 Target breach, the company's security tooling generated alerts about the malware, but they were not acted on according to the US Senate Commerce Committee report. In the 2017 Equifax breach, an expired certificate on a network inspection device meant encrypted traffic was not inspected for many months (GAO report GAO-18-559).
+imp: Longer attacker dwell time, inability to scope a breach, failure of legal obligations to notify, and in the logging-library case direct compromise.
+det: This subject is the detective layer: alert on repeated failed logins, successful login after many failures, privilege changes, unusual data exports, disabled logging, log volume drops, and new admin accounts. Test coverage with simulated attacks (see SEC-02).
+prev: Define a logging standard (events, fields, retention), correlate by request ID, keep logs off the application host, restrict log access, never log passwords, tokens, full card numbers or personal data, encode user input in logs, protect integrity, patch logging libraries, and rehearse alert response.
+code: See the worked example below.
+jcode: Vulnerable: `log.info("Login failed for user " + username);` (forging by CR/LF in `username`, and secrets if the user typed the password in the wrong field).
+Safer: `log.warn("login_failed user={} ip={} reason={}", sanitize(username), clientIp, reason);` with a JSON layout (Logstash encoder) so line breaks cannot create new records.
+```
+@Component class AuthAudit {
+  private static final Logger log = LoggerFactory.getLogger("security.audit");
+  @EventListener void onFail(AbstractAuthenticationFailureEvent e) {
+    log.warn("auth_failure user={} type={}", e.getAuthentication().getName(), e.getException().getClass().getSimpleName());
+  }
+  @EventListener void onSuccess(AuthenticationSuccessEvent e) {
+    log.info("auth_success user={}", e.getAuthentication().getName());
+  }
+}
+```
+Add an MDC filter that sets `requestId` and `userId`, and alert in your SIEM when `auth_failure` exceeds a threshold per user or source.
+lab: Use a Spring Boot app (for example the one from WEB-13) and a local Elastic or Loki + Grafana stack with Docker Compose.
+steps: 1) Add the audit listener and JSON logging. 2) Log in with a username containing `%0d%0a` sequences (URL-encoded line breaks) to a version that logs raw text, and see a forged-looking line; then switch to JSON logging and see it neutralised. 3) Search the code and logs for passwords or tokens (`grep -ri password logs/`) and fix any leakage. 4) Create a dashboard or query that counts `auth_failure` by source per 5 minutes, and an alert rule at a threshold. 5) Simulate 50 failed logins against your own app and confirm the alert fires. Expected outcome: a minimum security-logging baseline with a tested alert.
+rel: SEC-02 (detection engineering), SEC-03 (incident response), WEB-11 (Log4Shell), AUT-02, AUT-03, FND-01.
+mis: "More logging is always better" (noise and sensitive data cause harm). "Logs on the server are enough" (an attacker with access can delete them). "Logging is an ops problem."
+key: Log security events in a structured, centralised, protected way, never log secrets, neutralise untrusted input, and make sure someone is alerted and acts.
+q: Which OWASP Top 10 2021 category covers this subject? || A09 Security Logging and Monitoring Failures.
+q: What is log forging? || Injecting line breaks or fake fields so attacker text looks like a legitimate log entry (CWE-117).
+q: Name three things never to log. || Passwords, session or API tokens, full payment card numbers (also personal data without need).
+q: Why ship logs to a separate system? || An attacker who compromises the host could otherwise alter or delete them.
+q: What did Log4Shell show about logging libraries? || Logging code that interprets message content can itself be an attack path, so libraries need rapid patching.
+scen: After a breach, you find the app logged only HTTP 500 errors. What is the minimum set of security events you add first? || Authentication success and failure, authorisation denials, privilege and role changes, password or MFA changes, and data export or admin actions with user, time and source.
+scen: A developer adds `log.debug("Request: " + requestBody)` and the body includes passwords and tokens. What are the risks and fix? || Secrets are copied into logs that more people can read. Remove or mask sensitive fields, use allow-listed fields, and rotate exposed secrets.
+scen: Your SIEM alerts are mostly noise and the team has started ignoring them. How do you respond? || Tune thresholds and enrich alerts, prioritise by risk, remove low-value rules, and measure actionable alert rate, since ignored alerts are the Target failure mode.
+scen: Logs show "admin login succeeded" entries without matching authentication events from the IdP. What could explain it? || Forged log lines via injection or a compromised app. Check for CR/LF in inputs, compare with IdP logs, and investigate.
+scen: Legal requires you to keep logs for a year but also minimise personal data. How do you reconcile it? || Log pseudonymous identifiers rather than full personal data, set retention per log class, restrict access, and document the purpose.
+ref: OWASP A09:2021 https://owasp.org/Top10/A09_2021-Security_Logging_and_Monitoring_Failures/ ; OWASP Logging Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html ; CWE-117 https://cwe.mitre.org/data/definitions/117.html ; CWE-532 https://cwe.mitre.org/data/definitions/532.html ; NIST SP 800-92 https://csrc.nist.gov/pubs/sp/800/92/final ; GAO-18-559 https://www.gao.gov/products/gao-18-559

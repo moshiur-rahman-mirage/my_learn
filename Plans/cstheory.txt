@@ -1,0 +1,194 @@
+Intro to algorithms
+What is an algorithm and why should you care?
+A guessing game
+Route-finding
+Discuss: Algorithms in your life
+Binary search
+Binary search
+Implementing binary search of an array
+Challenge: Binary search
+Running time of binary search
+Running time of binary search
+Asymptotic notation
+Asymptotic notation
+Big-θ (Big-Theta) notation
+Functions in asymptotic notation
+Comparing function growth
+Big-O notation
+Big-Ω (Big-Omega) notation
+Asymptotic notation
+Selection sort
+Sorting
+Challenge: implement swap
+Selection sort pseudocode
+Challenge: Find minimum in subarray
+Challenge: implement selection sort
+Analysis of selection sort
+Project: Selection sort visualizer
+Insertion sort
+Insertion sort
+Challenge: implement insert
+Insertion sort pseudocode
+Challenge: Implement insertion sort
+Analysis of insertion sort
+Recursive algorithms
+Recursion
+The factorial function
+Challenge: Iterative factorial
+Recursive factorial
+Challenge: Recursive factorial
+Properties of recursive algorithms
+Using recursion to determine whether a word is a palindrome
+Challenge: is a string a palindrome?
+Computing powers of a number
+Challenge: Recursive powers
+Multiple recursion with the Sierpinski gasket
+Improving efficiency of recursive functions
+Project: Recursive art
+Towers of Hanoi
+Towers of Hanoi
+Move three disks in Towers of Hanoi
+Towers of Hanoi, continued
+Challenge: Solve Hanoi recursively
+Merge sort
+Divide and conquer algorithms
+Overview of merge sort
+Challenge: Implement merge sort
+Linear-time merging
+Challenge: Implement merge
+Analysis of merge sort
+Quick sort
+Overview of quicksort
+Challenge: Implement quicksort
+Linear-time partitioning
+Challenge: Implement partition
+Analysis of quicksort
+Graph representation
+Describing graphs
+Describing graphs
+Representing graphs
+Representing graphs
+Challenge: Store a graph
+Breadth-first search
+Breadth-first search and its uses
+The breadth-first search algorithm
+Challenge: Implement breadth-first search
+Analysis of breadth-first search
+Further learning
+Where to go from here
+Unit 2: Cryptography
+Ancient cryptography
+What is cryptography?
+The Caesar cipher
+Caesar Cipher Exploration
+Frequency Fingerprint Exploration
+Polyalphabetic cipher
+Polyalphabetic Exploration
+The one-time pad
+Perfect Secrecy Exploration
+Frequency stability property short film
+How uniform are you?
+The Enigma encryption machine
+Perfect secrecy
+Pseudorandom number generators
+Random Walk Exploration
+Ciphers
+Ciphers vs. codes
+Shift cipher
+XOR bitwise operation
+XOR and the one-time pad
+Bitwise operators
+Cryptography challenge 101
+Introduction
+The discovery
+Clue #1
+Clue #2
+Clue #3
+Crypto checkpoint 1
+Clue #4
+Checkpoint
+Crypto checkpoint 2
+Crypto checkpoint 3
+What's next?
+Modern cryptography
+The fundamental theorem of arithmetic
+Public key cryptography: What is it?
+The discrete logarithm problem
+Diffie-hellman key exchange
+RSA encryption: Step 1
+RSA encryption: Step 2
+RSA encryption: Step 3
+Time Complexity (Exploration)
+Euler's totient function
+Euler Totient Exploration
+RSA encryption: Step 4
+What should we learn next?
+Modular arithmetic
+What is modular arithmetic?
+Modulo operator
+Modulo Challenge
+Congruence modulo
+Congruence relation
+Equivalence relations
+The quotient remainder theorem
+Modular addition and subtraction
+Modular addition
+Modulo Challenge (Addition and Subtraction)
+Modular multiplication
+Modular multiplication
+Modular exponentiation
+Fast modular exponentiation
+Fast Modular Exponentiation
+Modular inverses
+The Euclidean Algorithm
+Primality test
+Introduction
+Primality test challenge
+Trial division
+What is computer memory?
+Algorithmic efficiency
+Level 3: Challenge
+Sieve of Eratosthenes
+Level 4: Sieve of Eratosthenes
+Primality test with sieve
+Level 5: Trial division using sieve
+The prime number theorem
+Prime density spiral
+Prime Gaps
+Time space tradeoff
+Summary (what's next?)
+Randomized algorithms
+Randomized algorithms (intro)
+Conditional probability explained visually
+Guess the coin
+Random primality test (warm up)
+Level 9: Trial Division vs Random Division
+Fermat's little theorem
+Fermat primality test
+Level 10: Fermat Primality Test
+Unit 3: Information theory
+Ancient information theory
+What is information theory?
+Origins of written language
+History of the alphabet
+The Rosetta Stone
+Source encoding
+Visual telegraphs (case study)
+Decision tree exploration
+Electrostatic telegraphs (case study)
+The battery and electromagnetism
+Morse code and the information age
+Morse code Exploration
+Modern information theory
+Symbol rate
+Introduction to channel capacity
+Message space exploration
+Measuring information
+Origin of Markov chains
+Markov chain exploration
+A mathematical theory of communication
+Markov text exploration
+Information entropy
+Compression codes
+Error correction
+The search for extraterrestrial intelligence
