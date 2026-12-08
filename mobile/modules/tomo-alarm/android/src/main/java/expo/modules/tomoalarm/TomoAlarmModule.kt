@@ -57,6 +57,7 @@ class TomoAlarmModule : Module() {
         "test" to p.getBoolean(AlarmStore.SESSION_TEST, false),
         "day" to p.getString(AlarmStore.SESSION_DAY, null),
         "ringing" to p.getBoolean(AlarmStore.RINGING, false),
+        "reading" to p.getBoolean(AlarmStore.READING, false),
         "ringCount" to p.getInt(AlarmStore.RING_COUNT, 0),
         "maxRings" to p.getInt(AlarmStore.MAX_RINGS, 6),
         "activeMs" to p.getLong(AlarmStore.ACTIVE_MS, 0).toDouble(),
@@ -71,6 +72,7 @@ class TomoAlarmModule : Module() {
     Function("startReading") {
       val p = AlarmStore.prefs(context)
       if (!p.getBoolean(AlarmStore.SESSION_ACTIVE, false)) return@Function false
+      p.edit().putBoolean(AlarmStore.READING, true).apply()
       // a plain re-ring (also during a test: the TEST action would start the test over)
       AlarmScheduler.scheduleRering(context, System.currentTimeMillis() + p.getLong(AlarmStore.RECHECK_MS, 5 * 60_000L))
       AlarmRingService.stop(context)
@@ -94,7 +96,8 @@ class TomoAlarmModule : Module() {
       AlarmScheduler.cancelRering(context)
       AlarmRingService.stop(context)
       AlarmStore.endSession(context, outcome)
-      showOverLockScreen(false)
+      // the lock-screen flag stays until the result screen is left (setShowOverLockScreen(false)):
+      // cleared here, "You're up" would vanish behind the lock screen at once
       notifyChanged()
     }
 

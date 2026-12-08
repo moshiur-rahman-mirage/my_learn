@@ -9,7 +9,7 @@ import { getItemDetail, type ItemDetail } from '@/data/itemDetail'
 import { markShortRead, pickWakeRead } from '@/data/shortRead'
 import { readWakeAlarm, recordWakeOutcome } from '@/data/wakeAlarm'
 import {
-  AWAKE, EMERGENCY_HOLD_MS, answerCheckIn, emergencyPhrase, formatClock, interact, phraseMatches, scrollCounts, startAwake, tick,
+  AWAKE, EMERGENCY_HOLD_MS, answerCheckIn, pauseAwake, emergencyPhrase, formatClock, interact, phraseMatches, scrollCounts, startAwake, tick,
   type AwakeState, type WakeAlarmSettings,
 } from '@/domain/wakeAlarm'
 import { haptic } from '@/platform/haptics'
@@ -60,7 +60,12 @@ export default function WakeAlarmScreen() {
     return () => sub.remove()
   }, [inSession])
 
-  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'))
+  const leave = () => {
+    // only now: cleared when the morning ended, the result would vanish behind the lock screen
+    nativeAlarm?.setShowOverLockScreen(false)
+    if (router.canGoBack()) router.back()
+    else router.replace('/')
+  }
 
   const finish = useCallback(async (outcome: 'done' | 'skipped') => {
     const state = alarmState()
@@ -93,7 +98,7 @@ export default function WakeAlarmScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#0b0d0c' }}>
       <StatusBar barStyle="light-content" />
-      {nat.ringing ? (
+      {!nat.reading ? (
         <Ringing
           state={nat}
           targetMs={targetMs}
@@ -108,13 +113,15 @@ export default function WakeAlarmScreen() {
           state={nat}
           settings={settings}
           targetMs={targetMs}
+          paused={emergency}
           onFinish={() => void finish('done')}
           onRead={bump}
         />
       )}
       <Pressable onPress={() => setEmergency(true)} accessibilityRole="button" accessibilityLabel="Emergency exit"
         style={{ position: 'absolute', right: space.lg, bottom: insets.bottom + space.sm, padding: space.sm }}>
-        <Text style={{ color: '#ffffff55', fontSize: 12 }}>Emergency exit</Text>
+        {/* faint on purpose, but readable on both the dark ringing screen and the light page */}
+        <Text style={{ color: nat.reading ? c.faint : '#ffffff77', fontSize: 12 }}>Emergency exit</Text>
       </Pressable>
       {emergency ? <EmergencyExit onCancel={() => setEmergency(false)} onConfirm={() => { setEmergency(false); void finish('skipped') }} /> : null}
     </View>
@@ -147,16 +154,22 @@ function Ringing({ state, targetMs, onStart }: { state: NativeAlarmState; target
         <Text style={{ color: '#0b0d0c', fontSize: 20, fontWeight: '800' }}>{resumed ? 'Continue reading' : 'Start reading'}</Text>
       </Pressable>
       <Text style={{ color: '#ffffff77', fontSize: 13, textAlign: 'center' }}>
-        The sound stops when you start. Doze off and it rings again after {Math.round(state.recheckMs / 60_000)} minutes.
+        {state.ringing
+          ? `The sound stops when you start. Doze off and it rings again after ${Math.round(state.recheckMs / 60_000)} minutes.`
+          : state.reringAt > 0
+            ? `Missed it? It rings again at ${clockText(new Date(state.reringAt))} unless you start now.`
+            : 'Start now to finish your morning reading.'}
       </Text>
     </View>
   )
 }
 
-function Reading({ state, settings, targetMs, onFinish, onRead }: {
+function Reading({ state, settings, targetMs, paused, onFinish, onRead }: {
   state: NativeAlarmState
   settings: WakeAlarmSettings
   targetMs: number
+  /** the emergency exit dialog is open */
+  paused: boolean
   onFinish: () => void
   onRead: () => void
 }) {
@@ -175,6 +188,8 @@ function Reading({ state, settings, targetMs, onFinish, onRead }: {
   const marked = useRef(false)
   const finishedRef = useRef(false)
   const recheckMs = state.recheckMs
+  const pausedRef = useRef(paused)
+  useEffect(() => { pausedRef.current = paused }, [paused])
   const detailId = useRef(-1)
   useEffect(() => { detailId.current = detail?.item.id ?? -1 }, [detail])
 
@@ -217,6 +232,10 @@ function Reading({ state, settings, targetMs, onFinish, onRead }: {
   useEffect(() => {
     const t = setInterval(() => {
       const prev = awakeRef.current
+      if (pausedRef.current && !prev.asleep) {
+        setAwake(pauseAwake(prev, Date.now()))
+        return
+      }
       const next = tick(prev, Date.now(), AppState.currentState === 'active')
       if (next.checkInShownAt !== null && prev.checkInShownAt === null) haptic.soft()
       if (next.asleep && !prev.asleep) {

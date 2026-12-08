@@ -57,7 +57,7 @@ class AlarmReceiver : BroadcastReceiver() {
         TomoAlarmModule.notifyChanged()
         return
       }
-      p.edit().putInt(AlarmStore.RING_COUNT, count + 1).putBoolean(AlarmStore.RINGING, true).apply()
+      p.edit().putInt(AlarmStore.RING_COUNT, count + 1).putBoolean(AlarmStore.RINGING, true).putBoolean(AlarmStore.READING, false).apply()
       AlarmRingService.start(context)
       TomoAlarmModule.notifyChanged()
     }

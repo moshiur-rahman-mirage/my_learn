@@ -36,6 +36,8 @@ object AlarmStore {
   const val SESSION_TEST = "sessionTest"
   const val RING_COUNT = "ringCount"
   const val RINGING = "ringing"
+  /** "Start reading" was tapped since the last ring (a ring that times out untouched leaves it false) */
+  const val READING = "reading"
   const val ACTIVE_MS = "activeMs"
   const val ITEM_ID = "itemId"
   const val RERING_AT = "reringAt"
@@ -88,6 +90,7 @@ object AlarmStore {
       .putBoolean(SESSION_ACTIVE, false)
       .putBoolean(SESSION_TEST, false)
       .putBoolean(RINGING, false)
+      .putBoolean(READING, false)
       .putInt(RING_COUNT, 0)
       .putLong(ACTIVE_MS, 0)
       .putLong(ITEM_ID, -1)
@@ -102,6 +105,7 @@ object AlarmStore {
       .putString(SESSION_DAY, day(now))
       .putInt(RING_COUNT, 0)
       .putBoolean(RINGING, false)
+      .putBoolean(READING, false)
       .putLong(ACTIVE_MS, 0)
       .putLong(ITEM_ID, -1)
       .putLong(RERING_AT, 0)

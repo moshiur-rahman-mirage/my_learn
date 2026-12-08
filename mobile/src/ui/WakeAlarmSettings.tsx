@@ -37,6 +37,7 @@ export function WakeAlarmSettings() {
   const [history, setHistory] = useState<Map<string, WakeOutcome>>(new Map())
   const [busy, setBusy] = useState(false)
   const [timeDraft, setTimeDraft] = useState<string | null>(null)
+  const [testAt, setTestAt] = useState<Date | null>(null)
   const mounted = useRef(true)
   const bump = useDataVersion((st) => st.bump)
 
@@ -139,7 +140,8 @@ export function WakeAlarmSettings() {
       Alert.alert('Not now', 'A morning alarm is in progress.')
       return
     }
-    Alert.alert('Test alarm set', 'It rings in 10 seconds. Lock the phone to see it as you will at 5 am. Finishing or exiting a test is not recorded.')
+    // a line on the page, not a dialog: a dialog would still be open on top of the ringing screen
+    setTestAt(new Date(Date.now() + TEST_DELAY_MS))
   }
 
   const days = wakeHistory(history, today(now))
@@ -250,7 +252,11 @@ export function WakeAlarmSettings() {
         <Ionicons name="play-circle-outline" size={20} color={c.primary} />
         <View style={{ flex: 1 }}>
           <Text style={{ color: c.text, fontWeight: '600' }}>Test the alarm</Text>
-          <Text style={{ color: c.muted, fontSize: 12 }}>Rings in 10 seconds and runs the whole wake-up flow</Text>
+          <Text style={{ color: testAt ? c.primary : c.muted, fontSize: 12 }}>
+            {testAt
+              ? `Rings at ${testAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. Lock the phone to see it as at 5 am. Tests are not recorded.`
+              : 'Rings in 10 seconds and runs the whole wake-up flow'}
+          </Text>
         </View>
       </Pressable>
 

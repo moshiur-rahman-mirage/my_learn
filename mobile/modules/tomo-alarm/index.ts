@@ -26,6 +26,8 @@ export interface NativeAlarmState {
   /** yyyy-MM-dd the session started */
   day: string | null
   ringing: boolean
+  /** "Start reading" was tapped since the last ring; false after a ring timed out untouched */
+  reading: boolean
   ringCount: number
   maxRings: number
   activeMs: number
