@@ -55,6 +55,9 @@ export async function processQueue(db: Db, deps: CaptureDeps, signal?: AbortSign
       saved++
     } catch (e) {
       if (e instanceof ArticleError && (e.code === 'offline' || e.code === 'cancelled' || e.code === 'notReady')) break
+      // a slow connection is not the link's fault: it stays queued without using up an attempt (the
+      // others still get their turn)
+      if (e instanceof ArticleError && e.code === 'timeout') continue
       const next = recordFailure(await loadQueue(db), entry.url, e instanceof Error ? e.message : 'failed')
       const failed = next.find((x) => x.url === entry.url)
       if (failed && isGivenUp(failed)) {

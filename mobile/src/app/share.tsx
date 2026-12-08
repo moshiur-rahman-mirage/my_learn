@@ -9,7 +9,7 @@ import { liveDeps } from '@/article/deps'
 import { ArticleError, describeError } from '@/article/errors'
 import { MAX_PASTED_CHARS } from '@/article/limits'
 import { pastedBody, previewText } from '@/article/note'
-import { cleanTitle, extractSharedLink, hostOf, isFetchableUrl } from '@/article/url'
+import { cleanTitle, extractSharedLink, hostOf, isFetchableUrl, isPrivateHost } from '@/article/url'
 import { RuleError } from '@/data/items'
 import { useDataVersion } from '@/state/stores'
 import { Button, Card, Chip, ErrorText } from '@/ui/components'
@@ -40,13 +40,17 @@ export default function ShareScreen() {
   const c = useColors()
   const bump = useDataVersion((s) => s.bump)
   const shared = useMemo(() => extractSharedLink(params.text, params.title), [params.text, params.title])
-  const [typed, setTyped] = useState('')
+  // a link into the local network is filled in, not fetched: it waits for "Fetch article"
+  const autoFetch = !!shared.url && !isPrivateHost(shared.url)
+  const [typed, setTyped] = useState(shared.url && !autoFetch ? shared.url : '')
   const [url, setUrl] = useState<string | null>(shared.url)
   const [hint, setHint] = useState<string | null>(shared.titleHint)
-  const [phase, setPhase] = useState<Phase>(shared.url ? { kind: 'loading', progress: null } : { kind: 'input' })
+  const [phase, setPhase] = useState<Phase>(autoFetch ? { kind: 'loading', progress: null } : { kind: 'input' })
   const [title, setTitle] = useState('')
   const [pasted, setPasted] = useState('')
   const [busy, setBusy] = useState(false)
+  /** taps within one frame both see busy=false: the ref stops the second save */
+  const busyRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [waiting, setWaiting] = useState(0)
   const abort = useRef<AbortController | null>(null)
@@ -91,7 +95,7 @@ export default function ShareScreen() {
   )
 
   useEffect(() => {
-    const start = shared.url ? setTimeout(() => void load(shared.url!, shared.titleHint, false), 0) : null
+    const start = autoFetch ? setTimeout(() => void load(shared.url!, shared.titleHint, false), 0) : null
     void loadQueue(db).then((q) => setWaiting(q.length))
     void (async () => { setFolders((await listFolders(db)).folders); setFolderId(await lastFolder(db)) })()
     return () => {
@@ -112,7 +116,8 @@ export default function ShareScreen() {
   }
 
   const save = async (opts: { kind: 'article' | 'pasted' | 'link'; body: string; draft?: ArticleDraft; open?: boolean }) => {
-    if (!url) return
+    if (!url || busyRef.current) return
+    busyRef.current = true
     setBusy(true)
     setError(null)
     try {
@@ -129,12 +134,14 @@ export default function ShareScreen() {
     } catch (e) {
       setError(e instanceof RuleError ? e.message : e instanceof Error ? e.message : String(e))
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }
 
   const readLater = async () => {
-    if (!url) return
+    if (!url || busyRef.current) return
+    busyRef.current = true
     setBusy(true)
     try {
       const r = await queueLink(db, url, hint)
@@ -145,7 +152,10 @@ export default function ShareScreen() {
         toast(r.added ? 'Link saved. It downloads when you are online.' : 'This link is already waiting.')
         finish()
       }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
     } finally {
+      busyRef.current = false
       setBusy(false)
     }
   }

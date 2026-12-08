@@ -42,7 +42,8 @@ export function MiniPlayer() {
           style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.9 : 1 }] })}>
           <Ionicons name={playing ? 'pause-circle' : 'play-circle'} size={38} color={c.primary} />
         </Pressable>
-        <Pressable onPress={unloadAudio} hitSlop={8} accessibilityRole="button" accessibilityLabel="Stop and close the player">
+        <Pressable onPress={unloadAudio} hitSlop={4} accessibilityRole="button" accessibilityLabel="Stop and close the player"
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={22} color={c.faint} />
         </Pressable>
       </View>

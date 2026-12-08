@@ -64,3 +64,15 @@ describe('QA fixes', () => {
     expect(isRealDay('2026-13-01')).toBe(false)
   })
 })
+
+describe('links into the local network are not fetched without a tap (S-1, 2026-12-08)', async () => {
+  const { isPrivateHost } = await import('@/article/url')
+  it('flags LAN, loopback and link-local hosts', () => {
+    for (const u of ['http://192.168.1.1/admin', 'http://10.0.0.5', 'http://172.20.1.1', 'http://127.0.0.1:8080', 'http://localhost/x', 'http://router.local', 'http://[::1]/', 'http://[fe80::1]/', 'http://169.254.169.254/', 'http://nas/'])
+      expect(isPrivateHost(u), u).toBe(true)
+  })
+  it('leaves public sites alone', () => {
+    for (const u of ['https://example.com/a', 'https://8.8.8.8/', 'https://172.32.0.1/', 'https://en.wikipedia.org/wiki/X'])
+      expect(isPrivateHost(u), u).toBe(false)
+  })
+})

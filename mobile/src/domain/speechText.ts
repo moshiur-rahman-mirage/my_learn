@@ -48,8 +48,17 @@ export function speechChunks(text: string, max = MAX_CHUNK): string[] {
   }
   for (const para of text.split(/\n+/).map((p) => p.trim()).filter(Boolean)) {
     if (para.length <= max) { push(para); continue }
-    for (const s of para.match(/[^.!?]+[.!?]*\s*/g) ?? [para]) {
-      for (let i = 0; i < s.length; i += max) push(s.slice(i, i + max).trim())
+    // sentence ends in Latin, Bengali / Hindi (danda) and CJK text
+    for (const s of para.match(/[^.!?।॥。！？]+[.!?।॥。！？]*\s*/g) ?? [para]) {
+      // a sentence longer than a piece is cut at its last space before the limit, never inside a word
+      let rest = s.trim()
+      while (rest.length > max) {
+        const space = rest.lastIndexOf(' ', max)
+        const at = space > max / 2 ? space : max
+        push(rest.slice(0, at).trim())
+        rest = rest.slice(at).trim()
+      }
+      if (rest) push(rest)
     }
   }
   if (cur) out.push(cur)

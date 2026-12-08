@@ -25,6 +25,8 @@ const HOME: View_ = { kind: 'folder', id: 'all', name: 'Home' }
 /** Lead pictures already read from the database (null = none, or only a small logo), so scrolling back is instant. */
 const thumbs = new Map<number, string | null>()
 const minutesCache = new Map<number, number | null>()
+// any data change (an edit, a sync from the computer, a re-download) may change an article's text: estimate again
+useDataVersion.subscribe(() => minutesCache.clear())
 const TILE_COLORS = ['#d81b60', '#3949ab', '#00897b', '#f4511e', '#6d4c41', '#8e24aa', '#546e7a']
 
 /** "Medium · saved 2026-12-07" -> site and a relative day. */
@@ -82,6 +84,7 @@ function Thumb({ id, site }: { id: number; site: string }) {
 function useReadMinutes(id: number): number | null | undefined {
   const db = useDb()
   const [m, setM] = useState<number | null | undefined>(minutesCache.get(id))
+  const version = useDataVersion((s) => s.version)
   useEffect(() => {
     if (minutesCache.has(id)) return
     let alive = true
@@ -91,7 +94,7 @@ function useReadMinutes(id: number): number | null | undefined {
       if (alive) setM(v)
     }, () => {})
     return () => { alive = false }
-  }, [db, id])
+  }, [db, id, version])
   return minutesCache.has(id) ? minutesCache.get(id) : m
 }
 
@@ -289,8 +292,10 @@ export default function SavedScreen() {
         addLabel="Save an article by link" onAdd={() => router.push({ pathname: '/share', params: {} } as never)}
         extras={<>
           {!searching && data && data.articles.length > 0 ? (
-            <Pressable onPress={() => playQueue(db, data.articles.map((x) => ({ id: x.id, title: x.name })))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Play all, read these articles aloud one after another">
-              <Ionicons name="play-circle" size={30} color={c.primary} />
+            <Pressable onPress={() => playQueue(db, data.articles.map((x) => ({ id: x.id, title: x.name })))} hitSlop={10} accessibilityRole="button" accessibilityLabel="Listen, read these articles aloud one after another"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 36, paddingHorizontal: 10, borderRadius: 18, borderWidth: 1, borderColor: c.border }}>
+              <Ionicons name="headset-outline" size={18} color={c.primary} />
+              <Text style={{ color: c.primary, fontWeight: '700', fontSize: 14 }}>Listen</Text>
             </Pressable>
           ) : null}
           {!searching ? (

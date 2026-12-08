@@ -2,6 +2,7 @@ import * as Speech from '../../modules/tomo-speech'
 import { create } from 'zustand'
 import { speechChunks } from '@/domain/speechText'
 import { usePrefs } from '@/state/prefs'
+import { takeAudio } from './audioFocus'
 
 /**
  * Read aloud with the phone's text-to-speech engine: whichever is the default in Android settings right now (Google's, BookFusion Voice...), including after it is changed while the app is open. `listening` outlives a
@@ -9,13 +10,17 @@ import { usePrefs } from '@/state/prefs'
  * `index`/`total` are the piece being spoken, for a seek bar; `paused` keeps `listening` on.
  */
 export const useListening = create<{
-  listening: boolean; paused: boolean; index: number; total: number; set: (v: boolean) => void
+  listening: boolean; paused: boolean; index: number; total: number
+  /** waiting for the engine to start speaking (a neural voice can take seconds to prepare the first piece) */
+  starting: boolean
+  set: (v: boolean) => void
 }>((set) => ({
   listening: false,
   paused: false,
+  starting: false,
   index: 0,
   total: 0,
-  set: (listening) => set(listening ? { listening } : { listening, paused: false, index: 0, total: 0 }),
+  set: (listening) => set(listening ? { listening } : { listening, paused: false, starting: false, index: 0, total: 0 }),
 }))
 
 let run = 0
@@ -25,6 +30,27 @@ export const setHandingOver = (v: boolean) => { handingOver = v }
 
 /** Short pieces so seeking lands close to where you point. */
 const PIECE = 500
+/**
+ * The first pieces are smaller and grow: a neural engine (BookFusion Voice...) builds a whole piece before
+ * it says a word, so a short first piece starts the voice in a second or two instead of ~10, and each
+ * next one is ready before the one playing ends (synthesis runs faster than speech).
+ */
+const RAMP = [150, 300]
+
+/** The text in pieces for the voice: growing at the start (RAMP), then PIECE each. */
+export function rampedChunks(text: string): string[] {
+  const out: string[] = []
+  let rest = text
+  for (const size of RAMP) {
+    const parts = speechChunks(rest, size)
+    if (parts.length <= 1) return [...out, ...parts]
+    out.push(parts[0])
+    rest = parts.slice(1).join('\n')
+  }
+  return [...out, ...speechChunks(rest, PIECE)]
+}
+/** Pieces handed to the engine beyond the one playing, so they are ready when it ends. */
+const LOOKAHEAD = 2
 let current: { chunks: string[]; getRate: () => number; onDone: () => void; onFail?: () => void } | null = null
 
 function playFrom(i: number): void {
@@ -32,15 +58,28 @@ function playFrom(i: number): void {
   if (!s) return
   void Speech.stop()
   const id = ++run
-  useListening.setState({ paused: false })
-  const next = (k: number) => {
-    if (id !== run) return
-    if (k >= s.chunks.length) { s.onDone(); return }
-    useListening.setState({ index: k })
+  useListening.setState({ paused: false, starting: true })
+  // Keep pieces queued ahead of the one playing: slow (neural) engines such as BookFusion Voice then
+  // synthesize the next piece while this one is heard, instead of leaving a silent gap between pieces.
+  const enqueue = (k: number) => {
+    if (id !== run || k >= s.chunks.length) return
     const voice = usePrefs.getState().speechVoice
-    Speech.speak(s.chunks[k], { rate: s.getRate(), ...(voice ? { voice } : {}), onDone: () => next(k + 1), onError: () => { if (id === run) { useListening.getState().set(false); s.onFail?.() } } })
+    Speech.speak(s.chunks[k], {
+      rate: s.getRate(),
+      ...(voice ? { voice } : {}),
+      onStart: () => { if (id === run && useListening.getState().starting) useListening.setState({ starting: false }) },
+      onDone: () => {
+        if (id !== run) return
+        if (k + 1 >= s.chunks.length) { s.onDone(); return }
+        useListening.setState({ index: k + 1 })
+        enqueue(k + 1 + LOOKAHEAD)
+      },
+      onError: () => { if (id === run) { useListening.setState({ starting: false }); useListening.getState().set(false); s.onFail?.() } },
+    })
   }
-  next(i)
+  if (i >= s.chunks.length) { s.onDone(); return }
+  useListening.setState({ index: i })
+  for (let k = i; k <= i + LOOKAHEAD; k++) enqueue(k)
 }
 
 /**
@@ -48,9 +87,10 @@ function playFrom(i: number): void {
  * last one (not when stopped or replaced).
  */
 export function speak(text: string, getRate: () => number, onDone: () => void, onFail?: () => void, startFraction = 0): void {
+  takeAudio('speech')
   void Speech.stop()
   run++
-  const chunks = speechChunks(text, PIECE)
+  const chunks = rampedChunks(text)
   current = { chunks, getRate, onDone, onFail }
   const start = Math.min(chunks.length - 1, Math.max(0, Math.floor(startFraction * chunks.length)))
   useListening.setState({ total: chunks.length, index: start })
@@ -60,10 +100,11 @@ export function speak(text: string, getRate: () => number, onDone: () => void, o
 export function pauseSpeaking(): void {
   run++
   void Speech.stop()
-  useListening.setState({ paused: true })
+  useListening.setState({ paused: true, starting: false })
 }
 
 export function resumeSpeaking(): void {
+  takeAudio('speech')
   playFrom(useListening.getState().index)
 }
 
@@ -103,6 +144,7 @@ export async function listVoices(): Promise<VoiceChoice[]> {
 
 /** Says a short sample in a voice ('' = default), so the voices can be compared. */
 export function previewVoice(voice: string, rate: number): void {
+  takeAudio('speech')
   void Speech.stop()
   run++
   Speech.speak('This is how I will read your articles and notes aloud.', { rate, ...(voice ? { voice } : {}) })

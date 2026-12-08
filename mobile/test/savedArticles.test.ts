@@ -167,6 +167,16 @@ describe('offline queue (processing)', () => {
     expect(await processQueue(db, goodDeps())).toEqual({ saved: 0, stillWaiting: 0 })
   })
 
+  it('a slow connection (timeout) never uses up the attempts of a queued link', async () => {
+    const db = await migratedDb()
+    await queueLink(db, 'https://example.com/a', null)
+    for (let i = 0; i < MAX_QUEUE_ATTEMPTS + 2; i++) {
+      expect(await processQueue(db, failing('timeout'))).toEqual({ saved: 0, stillWaiting: 1 })
+    }
+    expect((await loadQueue(db))[0].attempts).toBe(0)
+    expect(await processQueue(db, goodDeps())).toEqual({ saved: 1, stillWaiting: 0 })
+  })
+
   it('retries other failures, and after too many saves the plain link', async () => {
     const db = await migratedDb()
     await queueLink(db, 'https://example.com/a', 'Kept title')

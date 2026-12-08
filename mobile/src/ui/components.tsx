@@ -1,5 +1,5 @@
 import { reduceMotion } from '@/platform/motion'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Ionicons from '@expo/vector-icons/Ionicons'
 import { haptic } from '@/platform/haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -46,7 +46,7 @@ export function Button({
   title, onPress, kind = 'primary', disabled, busy, icon, style,
 }: {
   title: string
-  onPress: () => void
+  onPress: () => unknown
   kind?: 'primary' | 'secondary' | 'danger'
   disabled?: boolean
   busy?: boolean
@@ -55,6 +55,9 @@ export function Button({
 }) {
   const c = useColors()
   const d = useDesign()
+  // a second tap before the screen re-renders with busy=true would run an async save twice: ignore taps
+  // while the promise of the last one is still running
+  const running = useRef(false)
   const bw = d.borderWidth
   const bg = kind === 'primary' ? c.primary : 'transparent'
   const fg = kind === 'primary' ? c.primaryText : kind === 'danger' ? c.danger : c.text
@@ -64,8 +67,13 @@ export function Button({
       accessibilityState={{ disabled: disabled || busy, busy }}
       disabled={disabled || busy}
       onPress={() => {
+        if (running.current) return
         haptic.tap()
-        onPress()
+        const r = onPress()
+        if (r && typeof (r as Promise<unknown>).finally === 'function') {
+          running.current = true
+          void (r as Promise<unknown>).catch(() => undefined).finally(() => { running.current = false })
+        }
       }}
       style={({ pressed }) => [
         {
