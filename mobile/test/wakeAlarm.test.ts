@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  AWAKE, DEFAULT_WAKE_ALARM, answerCheckIn, daysMask, emergencyPhrase, formatClock, interact, nextWakeAlarm, parseWakeAlarm,
+  AWAKE, DEFAULT_WAKE_ALARM, answerCheckIn, pauseAwake, daysMask, emergencyPhrase, formatClock, interact, nextWakeAlarm, parseWakeAlarm,
   phraseMatches, scrollCounts, startAwake, tick, toNativeConfig, upcomingWakeAlarm, validateWakeAlarm, wakeHistory, withoutStaleSkip,
   type AwakeState, type WakeAlarmSettings,
 } from '../src/domain/wakeAlarm'
@@ -119,6 +119,17 @@ describe('awake detection', () => {
     s = interact(s, t0 + 20_000)
     s = tick(s, t0 + 20_000, true)
     expect(s.activeMs).toBe(0)
+  })
+
+  it('holds still while the emergency dialog is open: no credit, no dozing off', () => {
+    let s = startAwake(t0, 10_000, AWAKE, fixed)
+    // two minutes of holding and typing in the dialog
+    for (let t = t0 + 1000; t <= t0 + 120_000; t += 1000) s = pauseAwake(s, t)
+    expect(s.activeMs).toBe(10_000)
+    expect(s.asleep).toBeNull()
+    // back to reading: the idle clock starts from when the dialog closed
+    s = tick(s, t0 + 121_000, true)
+    expect(s.asleep).toBeNull()
   })
 
   it('counts reading-speed scrolls, not flings to the end', () => {

@@ -2,6 +2,7 @@ package expo.modules.tomoalarm
 
 import android.app.Activity
 import android.app.NotificationManager
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -57,6 +58,7 @@ class TomoAlarmModule : Module() {
         "test" to p.getBoolean(AlarmStore.SESSION_TEST, false),
         "day" to p.getString(AlarmStore.SESSION_DAY, null),
         "ringing" to p.getBoolean(AlarmStore.RINGING, false),
+        "reading" to p.getBoolean(AlarmStore.READING, false),
         "ringCount" to p.getInt(AlarmStore.RING_COUNT, 0),
         "maxRings" to p.getInt(AlarmStore.MAX_RINGS, 6),
         "activeMs" to p.getLong(AlarmStore.ACTIVE_MS, 0).toDouble(),
@@ -71,6 +73,7 @@ class TomoAlarmModule : Module() {
     Function("startReading") {
       val p = AlarmStore.prefs(context)
       if (!p.getBoolean(AlarmStore.SESSION_ACTIVE, false)) return@Function false
+      p.edit().putBoolean(AlarmStore.READING, true).apply()
       // a plain re-ring (also during a test: the TEST action would start the test over)
       AlarmScheduler.scheduleRering(context, System.currentTimeMillis() + p.getLong(AlarmStore.RECHECK_MS, 5 * 60_000L))
       AlarmRingService.stop(context)
@@ -94,7 +97,8 @@ class TomoAlarmModule : Module() {
       AlarmScheduler.cancelRering(context)
       AlarmRingService.stop(context)
       AlarmStore.endSession(context, outcome)
-      showOverLockScreen(false)
+      // the lock-screen flag stays until the result screen is left (setShowOverLockScreen(false)):
+      // cleared here, "You're up" would vanish behind the lock screen at once
       notifyChanged()
     }
 
@@ -138,6 +142,25 @@ class TomoAlarmModule : Module() {
     }
 
     Function("setShowOverLockScreen") { on: Boolean -> showOverLockScreen(on) }
+
+    Function("isUninstallProtected") { TomoAdminReceiver.isActive(context) }
+
+    /** Opens Android's own "Activate device admin app" screen; the answer arrives as onChange. */
+    Function("requestUninstallProtection") {
+      val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+        .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, TomoAdminReceiver.component(context))
+        .putExtra(
+          DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+          "While this is on, Tomo can't be uninstalled, so the morning study alarm can't be removed half asleep. To uninstall later, turn it off in Tomo (Morning alarm) or in Settings → Security → Device admin apps.",
+        )
+      val activity = appContext.currentActivity
+      if (activity != null) activity.startActivity(intent) else context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    Function("removeUninstallProtection") {
+      val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+      if (TomoAdminReceiver.isActive(context)) dpm.removeActiveAdmin(TomoAdminReceiver.component(context))
+    }
   }
 
   private fun openSettings(intent: Intent) {

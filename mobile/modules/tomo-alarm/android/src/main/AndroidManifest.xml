@@ -20,6 +20,17 @@
         <action android:name="android.intent.action.TIMEZONE_CHANGED" />
       </intent-filter>
     </receiver>
+    <receiver
+      android:name="expo.modules.tomoalarm.TomoAdminReceiver"
+      android:exported="true"
+      android:label="Tomo uninstall protection"
+      android:description="@string/tomo_admin_description"
+      android:permission="android.permission.BIND_DEVICE_ADMIN">
+      <meta-data android:name="android.app.device_admin" android:resource="@xml/tomo_device_admin" />
+      <intent-filter>
+        <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+      </intent-filter>
+    </receiver>
     <service
       android:name="expo.modules.tomoalarm.AlarmRingService"
       android:exported="false"

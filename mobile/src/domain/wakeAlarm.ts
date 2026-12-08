@@ -171,6 +171,14 @@ export function answerCheckIn(s: AwakeState, now: number, cfg: AwakeConfig = AWA
 }
 
 /**
+ * The clock while something else has the reader's attention on purpose (the emergency exit dialog):
+ * no reading time is credited, and holding or typing there doesn't count as dozing off.
+ */
+export function pauseAwake(s: AwakeState, now: number): AwakeState {
+  return { ...s, lastTickAt: now, lastInteractionAt: now }
+}
+
+/**
  * Advances the clock (call about once a second). Reading time is credited only while awake, in the
  * foreground, with no check waiting and with ticks close together.
  */
