@@ -49,6 +49,29 @@ export function isFetchableUrl(raw: string): boolean {
   return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.length > 0 && !u.username && !u.password
 }
 
+/**
+ * A host on this phone or the local network (localhost, 10.x, 192.168.x, 172.16-31.x, 169.254.x, .local,
+ * IPv6 loopback / link-local / unique-local). A link handed to the app from outside is not fetched from
+ * such a host without a tap: a web page could otherwise make the phone send requests into the home network.
+ */
+export function isPrivateHost(raw: string): boolean {
+  let host: string
+  try {
+    host = new URL(raw).hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  } catch {
+    return false
+  }
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.lan') || host.endsWith('.home.arpa')) return true
+  if (!host.includes('.') && !host.includes(':')) return true // a bare name resolves on the local network only
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])]
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 100 && b >= 64 && b <= 127)
+  }
+  if (host.includes(':')) return host === '::1' || host === '::' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host) || host.startsWith('::ffff:')
+  return false
+}
+
 const TRACKING = /^(utm_[a-z]+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|igshid|yclid|ref|ref_src|ref_url|source|spm|_hsenc|_hsmi|cmpid|ocid|share|s_cid)$/i
 
 /**

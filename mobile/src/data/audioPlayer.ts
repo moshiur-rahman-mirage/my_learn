@@ -10,6 +10,7 @@ import {
 } from '@/domain/audio'
 import { touch, type Session } from '@/domain/readingTime'
 import { readMp4Chapters, type AudioChapter } from '@/domain/audioChapters'
+import { onAudioTaken, takeAudio } from '@/platform/audioFocus'
 
 /**
  * The one audiobook player of the app. The Player screen and the mini-player are only views on this
@@ -51,6 +52,8 @@ let startMs = 0
 let session: Session = { last: null }
 let modeSet = false
 let globalSpeed = 1
+/** Bumped by every loadAudio, so a slower, older load gives up instead of leaving a second player behind. */
+let loadToken = 0
 
 const prefsFile = () => new File(Paths.document, 'books', 'audio-prefs.json')
 async function loadPrefs(): Promise<void> {
@@ -108,7 +111,7 @@ function onStatus(st: AudioStatus): void {
     useAudio.setState({ ready: true, durationMs, positionMs: startMs, error: null })
     const known = bookById(s.bookId)?.durationMs ?? 0
     if (durationMs > 0 && Math.abs(known - durationMs) > 1000) void updateBook(s.bookId, { durationMs })
-    const go = () => { if (wantPlay && player) { player.play(); lockScreen() } }
+    const go = () => { if (wantPlay && player) { takeAudio('audiobook'); player.play(); lockScreen() } }
     if (startMs > 0) void player.seekTo(startMs / 1000).then(go, go)
     else go()
     return
@@ -173,12 +176,14 @@ export async function loadAudio(bookId: string, play = false): Promise<void> {
     if (play && !cur.playing) togglePlay()
     return
   }
+  const mine = ++loadToken
   if (!useLibrary.getState().loaded) await loadLibrary()
   void loadReadingTime()
   await loadPrefs()
+  if (mine !== loadToken) return // another book was opened meanwhile
   const book = bookById(bookId)
   if (!book || book.format !== 'audio') return
-  if (cur.bookId) unloadAudio()
+  if (useAudio.getState().bookId || player) unloadAudio()
   if (!modeSet) {
     modeSet = true
     try {
@@ -229,6 +234,7 @@ export function togglePlay(): void {
   const atEnd = s.durationMs > 0 && s.positionMs >= s.durationMs - 1000
   if (atEnd) void player.seekTo(0).then(() => player?.play())
   else player.play()
+  takeAudio('audiobook')
   lockScreen()
 }
 
@@ -319,3 +325,6 @@ export async function finishAudio(): Promise<void> {
   useAudio.setState(IDLE)
   await setFinished(id, true)
 }
+
+// read-aloud starting pauses the audiobook (it keeps its place)
+onAudioTaken('audiobook', pauseAudio)

@@ -42,7 +42,7 @@ export function EditorialHome(p: HomeViewProps) {
           <Text style={{ ...label, flex: 1, letterSpacing: 1.2 }}>{todayLabel({ weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase()}</Text>
           <Ionicons name="flame" size={13} color={streak > 0 ? FLAME : c.faint} />
           <Text accessibilityLabel={`${streak} day streak, ${s.actionsToday} of ${s.goal} today`} style={{ fontSize: 12, fontWeight: '700', color: c.text }}>
-            {streak}  ·  {s.actionsToday}/{s.goal}
+            {streak}  ·  {s.actionsToday}/{s.goal} today
           </Text>
           <GearButton style={{ width: 36, height: 36, borderRadius: 18 }} />
         </View>
@@ -58,7 +58,8 @@ export function EditorialHome(p: HomeViewProps) {
         <View style={{ paddingHorizontal: PAD, gap: 18 }}>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 16 }}>
             <View style={{ width: 88, height: 120, backgroundColor: c.hero, padding: 10, justifyContent: 'flex-end' }}>
-              <Text style={{ fontFamily: d.headFont, fontSize: 13, lineHeight: 15, color: c.heroText }} numberOfLines={4}>{last.planName}</Text>
+              <Text style={{ fontFamily: d.headFont, fontSize: 13, lineHeight: 15, color: c.heroText }} numberOfLines={4}
+                adjustsFontSizeToFit minimumFontScale={0.6} android_hyphenationFrequency="normal" maxFontSizeMultiplier={1.2}>{last.planName}</Text>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ ...label, fontWeight: '700', letterSpacing: 1.2 }} numberOfLines={1}>{last.planName.toUpperCase()}</Text>

@@ -7,6 +7,8 @@ import { getPlan } from '@/data/plans'
 import { getPlanEstimate } from '@/data/planEstimate'
 import { formatDuration } from '@/domain/planEstimate'
 import { isShortReadPlanIncluded, setShortReadPlanIncluded } from '@/data/shortRead'
+import { isMorningPlan, setMorningPlan } from '@/data/wakeAlarm'
+import { wakeAlarmSupported } from '@/platform/wakeAlarm'
 import { loadTree } from '@/data/tree'
 import { RuleError, setCompletion } from '@/data/items'
 import { exportPlanCsv } from '@/data/exportCsv'
@@ -52,6 +54,7 @@ export default function PlanScreen() {
     plan: await getPlan(d, planId),
     tree: await loadTree(d, planId),
     shortReadIncluded: await isShortReadPlanIncluded(d, planId),
+    morningIncluded: await isMorningPlan(d, planId),
   }), `plan:${planId}`)
 
   // reading time left: a separate, slower query so the table of contents appears first
@@ -139,6 +142,14 @@ export default function PlanScreen() {
       Alert.alert('Can’t update Short Read', e instanceof Error ? e.message : String(e))
     }
   }
+  const toggleMorningIncluded = async () => {
+    try {
+      await setMorningPlan(db, plan.id, !data.morningIncluded)
+      bump()
+    } catch (e) {
+      Alert.alert('Can’t update morning reading', e instanceof Error ? e.message : String(e))
+    }
+  }
   const exportCsv = async () => {
     try {
       const { fileName, content } = await exportPlanCsv(db, plan.id)
@@ -193,6 +204,9 @@ It will be sent with the next successful sync.`
         data.shortReadIncluded
           ? { label: 'Leave out of Short Read', icon: 'eye-off-outline', onPress: () => void toggleShortReadIncluded() }
           : { label: 'Include in Short Read', icon: 'book-outline', onPress: () => void toggleShortReadIncluded() },
+        ...(wakeAlarmSupported ? [data.morningIncluded
+          ? { label: 'Leave out of morning reading', icon: 'alarm-outline' as const, onPress: () => void toggleMorningIncluded() }
+          : { label: 'Include in morning reading', icon: 'alarm-outline' as const, onPress: () => void toggleMorningIncluded() }] : []),
         plan.status === 'ACTIVE'
           ? { label: 'Archive plan', icon: 'archive-outline', onPress: () => void toggleArchived() }
           : { label: 'Make active again', icon: 'refresh-outline', onPress: () => void toggleArchived() },

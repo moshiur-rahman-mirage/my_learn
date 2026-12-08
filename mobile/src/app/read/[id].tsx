@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDb } from '@/db/DbProvider'
+import { SAVED_PLAN_NAME } from '@/data/savedArticles'
 import { getItemDetail } from '@/data/itemDetail'
 import { RuleError, setCompletion } from '@/data/items'
 import { addHighlight, deleteHighlight, listHighlights, updateHighlight } from '@/data/highlights'
@@ -182,7 +183,7 @@ ${text}`, () => rateRef.current, () => {
       if (next === null) { stopSpeaking(); return }
       setHandingOver(true)
       router.replace({ pathname: '/read/[id]', params: { id: String(next) } })
-    }, undefined, from)
+    }, () => ToastAndroid.show('Couldn’t read aloud. Check the text-to-speech engine in Android Settings › Accessibility › Text-to-speech.', ToastAndroid.LONG), from)
   }, [listening, content, format, title, itemId])
   useEffect(() => () => {
     if (handingOver) { stopSpeaking(true); setHandingOver(false) } else if (useListening.getState().listening) stopSpeaking() // leaving must not cut off the Saved queue's voice
@@ -360,7 +361,7 @@ ${text}`, () => rateRef.current, () => {
                 </Text>
               ) : null}
               <Text style={{ color: ui.muted, fontSize: 11 }}>
-                {nav && nav.index > 0 ? `Note ${nav.index} of ${nav.count} in this plan` : ' '}
+                {nav && nav.index > 0 ? (detail.planName === SAVED_PLAN_NAME ? `Article ${nav.index} of ${nav.count}` : `Note ${nav.index} of ${nav.count} in this plan`) : ' '}
               </Text>
             </View>
             {detail.checkable ? (
@@ -400,7 +401,7 @@ ${text}`, () => rateRef.current, () => {
 
 /** Media-style controls while reading aloud: play/pause, a seekable progress bar, and stop. */
 function ReadAloudBar({ ui, bottom }: { ui: Chrome; bottom: number }) {
-  const { paused, index, total } = useListening()
+  const { paused, index, total, starting } = useListening()
   const width = useRef(1)
   const [drag, setDrag] = useState<number | null>(null)
   const shown = drag ?? (total > 1 ? index / (total - 1) : 0)
@@ -419,7 +420,18 @@ function ReadAloudBar({ ui, bottom }: { ui: Chrome; bottom: number }) {
         onResponderMove={(e) => setDrag(at(e.nativeEvent.locationX))}
         onResponderRelease={(e) => { seekSpeaking(at(e.nativeEvent.locationX)); setDrag(null) }}
         onResponderTerminate={() => setDrag(null)}
-        accessibilityRole="adjustable" accessibilityLabel="Reading aloud position">
+        accessibilityRole="adjustable" accessibilityLabel="Reading aloud position"
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(shown * 100), text: `Part ${index + 1} of ${Math.max(1, total)}` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => {
+          // a screen reader's swipe up / down moves one piece forward / back
+          if (total < 2) return
+          const step = e.nativeEvent.actionName === 'increment' ? 1 : e.nativeEvent.actionName === 'decrement' ? -1 : 0
+          if (step) seekSpeaking(Math.min(total - 1, Math.max(0, index + step)) / total)
+        }}>
+        {starting && !paused ? (
+          <Text accessibilityLiveRegion="polite" style={{ position: 'absolute', top: -2, left: 0, fontSize: 11, color: ui.fg, opacity: 0.7 }}>Preparing voice…</Text>
+        ) : null}
         <View style={{ height: 4, borderRadius: 2, backgroundColor: ui.line }}>
           <View style={{ height: 4, borderRadius: 2, width: `${Math.round(shown * 100)}%`, backgroundColor: ui.bar }} />
         </View>

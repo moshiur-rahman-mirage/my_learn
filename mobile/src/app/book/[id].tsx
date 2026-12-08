@@ -135,13 +135,14 @@ function Reader({ bookId }: { bookId: string }) {
     if (!text) { stopSpeaking(); return }
     speak(text, () => rateRef.current, () => {
       if (useListening.getState().listening) ask(true)
-    })
+    }, () => showToast('Couldn’t read aloud. Check the text-to-speech engine in Android settings.'))
   }
   useEffect(() => {
     if (listening && info) ask(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listening, !!info])
-  useEffect(() => () => stopSpeaking(), [])
+  // leaving stops this book's voice, not the Saved queue's (which may be speaking while you browse a book)
+  useEffect(() => () => { if (useListening.getState().listening) stopSpeaking() }, [])
   const toggleListen = () => {
     if (listening) stopSpeaking()
     else useListening.getState().set(true)
@@ -669,7 +670,7 @@ function Reader({ bookId }: { bookId: string }) {
 
 function MenuItem({ ui, icon, label, onPress, disabled }: { ui: Chrome; icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="menuitem" accessibilityLabel={label}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }} accessibilityRole="menuitem" accessibilityLabel={label}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, minHeight: 44, opacity: disabled ? 0.35 : 1 }}>
       <Ionicons name={icon} size={20} color={ui.fg} />
       <Text style={{ color: ui.fg, fontSize: 15 }}>{label}</Text>
@@ -679,7 +680,7 @@ function MenuItem({ ui, icon, label, onPress, disabled }: { ui: Chrome; icon: ke
 
 function SmallButton({ name, label, onPress, disabled, color }: { name: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean; color: string }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={4} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }} hitSlop={4} accessibilityRole="button" accessibilityLabel={label}
       style={{ width: 36, height: 40, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       <Ionicons name={name} size={22} color={color} />
     </Pressable>

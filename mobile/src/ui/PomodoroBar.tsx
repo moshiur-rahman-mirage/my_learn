@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, AppState, Pressable, Text, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
-import { router } from 'expo-router'
+import { router, usePathname } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDb } from '@/db/DbProvider'
 import { usePomodoro } from '@/state/pomodoro'
@@ -10,6 +10,7 @@ import { radius, space, useColors } from './theme'
 
 /** The running focus timer, floating above every screen; logs the time when it ends. */
 export function PomodoroBar() {
+  const pathname = usePathname()
   const db = useDb()
   const c = useColors()
   const insets = useSafeAreaInsets()
@@ -55,7 +56,7 @@ export function PomodoroBar() {
     }
   }, [db, running, finishIfDue, bump])
 
-  if (!running) return null
+  if (!running || pathname === '/wake-alarm') return null
   const left = Math.max(0, running.endsAt - now)
   const mm = String(Math.floor(left / 60_000)).padStart(2, '0')
   const ss = String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')

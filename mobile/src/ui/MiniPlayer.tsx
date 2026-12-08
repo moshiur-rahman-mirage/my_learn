@@ -7,7 +7,7 @@ import { formatLeft } from '@/domain/audio'
 import { radius, space, type, useColors } from './theme'
 
 /** Screens that give the display to reading or to the full player. */
-const hiddenOn = (pathname: string) => pathname.startsWith('/read/') || pathname.startsWith('/book/') || pathname.startsWith('/audio/')
+const hiddenOn = (pathname: string) => pathname === '/wake-alarm' || pathname.startsWith('/read/') || pathname.startsWith('/book/') || pathname.startsWith('/audio/')
 
 /**
  * The audiobook that is loaded, as a slim bar between the screen and the tab bar (it sits in the root
@@ -42,7 +42,8 @@ export function MiniPlayer() {
           style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.9 : 1 }] })}>
           <Ionicons name={playing ? 'pause-circle' : 'play-circle'} size={38} color={c.primary} />
         </Pressable>
-        <Pressable onPress={unloadAudio} hitSlop={8} accessibilityRole="button" accessibilityLabel="Stop and close the player">
+        <Pressable onPress={unloadAudio} hitSlop={4} accessibilityRole="button" accessibilityLabel="Stop and close the player"
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="close" size={22} color={c.faint} />
         </Pressable>
       </View>

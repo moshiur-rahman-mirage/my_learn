@@ -28,7 +28,7 @@ export function IconButton({ name, label, onPress, disabled, color }: {
   color: string
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }} hitSlop={8} accessibilityRole="button" accessibilityLabel={label}
       style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.3 : 1 }}>
       <Ionicons name={name} size={22} color={color} />
     </Pressable>
@@ -46,7 +46,7 @@ export function ActionButton({ name, text, label, caption, onPress, disabled, co
   color: string
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }} accessibilityRole="button" accessibilityLabel={label}
       style={{ minWidth: 58, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', gap: 2, opacity: disabled ? 0.3 : 1 }}>
       {name ? <Ionicons name={name} size={22} color={color} /> : <Text style={{ color, fontFamily: SERIF, fontSize: 20, lineHeight: 24 }}>{text}</Text>}
       <Text style={{ color, fontSize: 10 }} numberOfLines={1}>{caption ?? label}</Text>

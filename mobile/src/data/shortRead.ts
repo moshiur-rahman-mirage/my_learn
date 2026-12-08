@@ -161,3 +161,31 @@ export async function setShortReadPlanIncluded(db: Db, planId: number, included:
     [`${PLAN_ENABLED_PREFIX}${planId}`, included ? '1' : '0'],
   )
 }
+
+/**
+ * One note for the wake-up alarm, from these plans (any status, Short Read inclusion ignored: you
+ * chose them for the mornings). Unread notes first; among a random handful, a light one (at most
+ * `maxMinutes`) is preferred, else the shortest. No plans, or nothing in them: any Short Read.
+ */
+export async function pickWakeRead(db: Db, planIds: number[], avoid: number[] = [], maxMinutes = 10): Promise<ShortReadCandidate | null> {
+  if (planIds.length) {
+    const notIn = avoid.length ? ` AND i.id NOT IN (${avoid.map(() => '?').join(',')})` : ''
+    const rows = await db.all<{ item_id: number }>(
+      `SELECT i.id AS item_id
+       FROM learning_item i
+       JOIN item_note n ON n.item_id = i.id
+       LEFT JOIN app_meta seen ON seen.key = ('${SEEN_PREFIX}' || i.id) AND seen.value = n.updated_at
+       WHERE i.plan_id IN (${planIds.map(() => '?').join(',')})
+         AND i.item_type = 'TOPIC'
+         AND NOT EXISTS (SELECT 1 FROM learning_item child WHERE child.parent_id = i.id)${notIn}
+       ORDER BY (seen.key IS NOT NULL), RANDOM() LIMIT 12`,
+      [...planIds, ...avoid],
+    )
+    const found = await describe(db, rows.map((r) => r.item_id))
+    const light = found.find((c) => c.minutes <= maxMinutes)
+    if (light) return light
+    if (found.length) return [...found].sort((a, b) => a.minutes - b.minutes)[0]
+  }
+  const any = await pickShortReads(db, 4, avoid)
+  return any.find((c) => c.minutes <= maxMinutes) ?? any[0] ?? null
+}

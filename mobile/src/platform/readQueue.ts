@@ -6,6 +6,7 @@ import { advance, back, currentItem, idleQueue, startQueue, type QueueItem, type
 import { speechText } from '@/domain/speechText'
 import { usePrefs } from '@/state/prefs'
 import { useDataVersion } from '@/state/stores'
+import { onAudioTaken } from './audioFocus'
 import { speak, stopSpeaking, useListening } from './speech'
 
 /**
@@ -87,4 +88,10 @@ useListening.subscribe((s) => {
     token++
     set(idleQueue)
   }
+})
+
+// an audiobook starting silences read-aloud, whether a single note or this queue
+onAudioTaken('speech', () => {
+  if (useReadQueue.getState().active) stopQueue()
+  else if (useListening.getState().listening || useListening.getState().paused) stopSpeaking()
 })

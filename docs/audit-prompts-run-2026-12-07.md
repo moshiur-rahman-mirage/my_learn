@@ -172,7 +172,7 @@ Not done: other devices and OS versions, and landscape on a tablet. Rotating the
 | P-1 | Logged study time (+15′ / +25′ / +50′) could not be undone. [C] | Fixed | An "Undo +N′" link appears after a quick log. `logTime` now returns the entry id. |
 | P-2 | Short Read stayed "all caught up" for the whole session, even after new notes arrived. [C] | Fixed | An empty pick list is re-asked. |
 | P-3 | Library was split across two tabs. | Fixed (sprint work) | One Library tab with a Books / Articles switch. |
-| P-4 | Card XP drops back to 0 on "Again". | Open | XP model change; needs a decision. |
+| P-4 | Card XP dropped back to 0 on "Again". | Fixed | Levels earned are banked when a card is forgotten. |
 
 ## 5. Principal Reliability and Edge-Case Engineer
 
@@ -211,7 +211,24 @@ Run earlier by a separate agent: 40 verified and 10 suspected (the report is quo
 
 - **Fixed in this run:** #1, #2, #3, #5, #6, #8, #10, #11, #12, #13, #14, #16, #17, #18, #20, #21, #22, #25, #26, #31, #32, #34, #38.
 - **Partly fixed:** #7.
-- **Open:** #4 (owner decision), #9, #15, #19 (now covered by P-1 undo), #23, #24, #27, #28, #29, #30, #33, #35, #36, #37, #39, #40.
+- **Open:** #4 (owner decision).
+- **Fixed in the follow-up, same day:**
+  - #9 "Saved articles" is now a reserved plan name
+  - #15 card XP is kept on "Again" (levels are banked in `app_meta.card_levels_banked`)
+  - #19 covered by the P-1 undo
+  - #23 milestones are announced once: the snapshot keeps every badge ever announced and the highest level
+  - #24 Finisher needs at least one topic ticked by you
+  - #27 a parent topic's note counts as read once all its children are done
+  - #28 no half emoji at a title cut
+  - #29 `#/` and `#!/` routes are kept in the duplicate key
+  - #30 an open code fence is closed before a quick card
+  - #33 converting a rich-text note no longer saves it until you edit
+  - #35 Short Read picks are cleared after a re-download
+  - #36 "read" means actually marked read
+  - #37 chapter numbers have no gaps
+  - #39 the Saved list uses the reader's estimate
+  - #40 reminders are re-picked when you leave the app (at most hourly)
+  - Tests: `test/smallBugs.test.ts`, `test/savedArticles.test.ts`.
 
 ## 1. Principal UI/UX Designer
 

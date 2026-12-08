@@ -186,3 +186,18 @@ describe('reader-view cleanup', () => {
     expect(short).toContain('Kept because the page is short.')
   })
 })
+
+describe('site header noise at the top of an article (U-4, 2026-12-08)', () => {
+  it('drops "N min read" and a lone "--" near the top, keeps the text', () => {
+    const { markdown } = convertToMarkdown(body('<p>9 min read</p><p>Apr 20, 2023</p><p>--</p><h2>Introduction</h2><p>Caching is a technique.</p>'), { baseUrl: 'https://medium.com/x' })
+    expect(markdown).not.toMatch(/min read/)
+    expect(markdown).not.toMatch(/^\?-\?-$/m)
+    expect(markdown).toContain('Apr 20, 2023')
+    expect(markdown).toContain('Caching is a technique.')
+  })
+  it('keeps such a line further down, where it is part of the text', () => {
+    const paras = Array.from({ length: 10 }, (_, i) => `<p>Paragraph ${i}.</p>`).join('')
+    const { markdown } = convertToMarkdown(body(`${paras}<p>5 min read</p>`), { baseUrl: 'https://example.com' })
+    expect(markdown).toContain('5 min read')
+  })
+})

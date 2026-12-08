@@ -18,10 +18,14 @@ export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
 
 echo "==> Building release APK"
 GRADLE="./gradlew.bat"; [ -f "C:/gradle/gradle-9.4.1/bin/gradle.bat" ] && GRADLE="C:/gradle/gradle-9.4.1/bin/gradle.bat"  # Gradle installed on C:
-( cd "$HERE/android" && "$GRADLE" assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain -q ) || { echo "BUILD FAILED"; exit 1; }
+T0=$(date +%s)
+# same flags as build-install-arm64.ps1: reuse unchanged outputs (build cache), parallel tasks, warm daemon
+( cd "$HERE/android" && "$GRADLE" assembleRelease -PreactNativeArchitectures=arm64-v8a --build-cache --parallel --daemon --console=plain -q ) || { echo "BUILD FAILED"; exit 1; }
+echo "==> Build took $(( $(date +%s) - T0 ))s"
 cp "$APK" "$DIST" && echo "==> APK: $DIST ($(du -h "$DIST" | cut -f1))"
 
-phone() { "$ADB" devices | grep -m1 -E "^[0-9.]+:[0-9]+[[:space:]]+device$" | cut -f1; }
+# Any ready device: wireless ones show as "IP:port" or as an mDNS name ("adb-…._adb-tls-connect._tcp").
+phone() { "$ADB" devices | tr -d '\r' | grep -m1 -E "^[^[:space:]]+[[:space:]]+device$" | cut -f1; }
 D="$(phone)"
 if [ -z "$D" ]; then
   "$ADB" kill-server >/dev/null 2>&1; "$ADB" start-server >/dev/null 2>&1; sleep 3
@@ -33,4 +37,6 @@ if [ -z "$D" ]; then
   exit 0
 fi
 echo "==> Installing on $D"
+T1=$(date +%s)
 "$ADB" -s "$D" install -r "$(cygpath -w "$DIST")" | tail -1
+echo "==> Install took $(( $(date +%s) - T1 ))s · total $(( $(date +%s) - T0 ))s"

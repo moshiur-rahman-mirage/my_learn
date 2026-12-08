@@ -6,6 +6,7 @@ import { readBackupStatus } from '@/data/backupReminder'
 import { ageLabel } from '@/domain/backupReminder'
 import { useQuery } from '@/state/useQuery'
 import { radius, space, useColors } from '@/ui/theme'
+import { AlarmLink } from '@/ui/AlarmLink'
 
 /** Under Home: a gentle backup nudge when the last snapshot is older than the chosen interval, and a link to the weekly review. */
 export function HomeNudges() {
@@ -27,12 +28,15 @@ export function HomeNudges() {
           </Pressable>
         </View>
       ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
       <Pressable onPress={() => router.push('/weekly-review' as Href)} accessibilityRole="button" accessibilityLabel="Open the weekly review"
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 36, alignSelf: 'flex-start' }}>
         <Ionicons name="stats-chart-outline" size={15} color={c.primary} />
         <Text style={{ color: c.primary, fontWeight: '700', fontSize: 13 }}>Weekly review</Text>
         <Ionicons name="chevron-forward" size={14} color={c.faint} />
       </Pressable>
+      <AlarmLink />
+      </View>
     </View>
   )
 }

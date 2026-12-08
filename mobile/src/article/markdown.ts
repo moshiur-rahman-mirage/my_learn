@@ -57,6 +57,8 @@ interface Ctx {
   total: number
 }
 
+const LEAD_NOISE = /^(\d+\s*(min|mins|minute|minutes)\s+read|-{1,3}|·)$/i
+
 export function convertToMarkdown(root: DomNode, options: ConvertOptions): ConvertResult {
   const ctx: Ctx = { base: options.baseUrl, images: [], seen: new Set(), budget: options.maxChars ?? 400_000, truncated: false, stopped: false, total: 0 }
   let blocks = blocksOf(root, ctx)
@@ -69,6 +71,9 @@ export function convertToMarkdown(root: DomNode, options: ConvertOptions): Conve
     return false
   })
   if (cutAt >= 0) blocks = blocks.slice(0, cutAt)
+  // the site's own header bits ("9 min read", a lone "--" clap counter) near the top: the reader shows its
+  // own reading time, and two different ones on one screen confuse
+  blocks = blocks.filter((b, i) => i >= 8 || !LEAD_NOISE.test(b.md.replace(/\\(.)/g, '$1').trim()))
   const md = blocks.map((b) => b.md).join('\n\n').replace(/\n{3,}/g, '\n\n').trim()
   return { markdown: md, images: ctx.images, truncated: ctx.truncated }
 }

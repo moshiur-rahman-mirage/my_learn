@@ -19,6 +19,7 @@ import { SNAPSHOT_MAGIC } from '@/domain/snapshot'
 import { DAILY_GOALS, LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type Design, type ReadingFont, type ReadingTheme, type ThemeMode } from '@/state/prefs'
 import { ACCENTS, DESIGNS, colorsFor, radius, space, useColors } from '@/ui/theme'
 import { AppLockSettings } from '@/ui/AppLockSettings'
+import { AlarmLink } from '@/ui/AlarmLink'
 
 const SAMPLE = `## Why practice beats rereading
 
@@ -105,7 +106,7 @@ function DesignSwatch({ id, dark, accent }: { id: Design; dark: boolean; accent:
   )
 }
 
-const SECTIONS = ['Appearance', 'Reading', 'Daily goal', 'Reading reminder', 'Privacy / App lock', 'Data', 'Sync'] as const
+const SECTIONS = ['Appearance', 'Reading', 'Daily goal', 'Reading reminder', 'Wake-up alarm', 'Privacy / App lock', 'Data', 'Sync'] as const
 
 export default function SettingsScreen() {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null)
@@ -567,6 +568,11 @@ export default function SettingsScreen() {
           </Modal>
         ) : null}
         <Text style={{ color: c.muted, fontSize: 12 }}>Uses local time. Android may deliver a little later.</Text>
+      </Section>
+
+      <Section title="Wake-up alarm">
+        <AlarmLink variant="row" />
+        <Text style={{ color: c.muted, fontSize: 12 }}>A study alarm you turn off by reading. Also on Home.</Text>
       </Section>
 
       <Section title="Privacy / App lock">

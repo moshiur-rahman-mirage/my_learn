@@ -23,6 +23,13 @@ class TomoSpeechModule : Module() {
   private var tts: TextToSpeech? = null
   private var engine: String? = null
   private var ready = false
+  // what the engine was last set to: voice / language are applied only when they change, because a
+  // neural engine (BookFusion Voice...) may reload its model on every setVoice / setLanguage, and
+  // listing the voices is a round trip to the engine's service
+  private var appliedVoice: String? = null
+  private var appliedRate = Float.NaN
+  // utterances whose first audio was reported (onAudioAvailable arrives many times per utterance)
+  private val heard = java.util.Collections.synchronizedSet(HashSet<String>())
   // work waiting for the engine to finish starting; null = the engine failed to start
   private val waiting = ArrayDeque<(TextToSpeech?) -> Unit>()
 
@@ -50,11 +57,15 @@ class TomoSpeechModule : Module() {
     try { tts?.shutdown() } catch (_: Exception) {}
     tts = null
     ready = false
+    appliedVoice = null
+    appliedRate = Float.NaN
   }
 
   private fun create(want: String?) {
     engine = want
     ready = false
+    appliedVoice = null
+    appliedRate = Float.NaN
     val listener = TextToSpeech.OnInitListener { status ->
       synchronized(lock) {
         val instance = tts
@@ -62,7 +73,12 @@ class TomoSpeechModule : Module() {
           ready = true
           instance.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String) {}
-            override fun onDone(utteranceId: String) { sendEvent("onSpeakDone", mapOf("id" to utteranceId)) }
+            // onStart fires when the engine begins to synthesize; a neural engine may then work for
+            // seconds. The first audio is the moment the voice is about to be heard.
+            override fun onAudioAvailable(utteranceId: String, audio: ByteArray) {
+              if (heard.add(utteranceId)) sendEvent("onSpeakStart", mapOf("id" to utteranceId))
+            }
+            override fun onDone(utteranceId: String) { heard.remove(utteranceId); sendEvent("onSpeakDone", mapOf("id" to utteranceId)) }
             @Deprecated("Deprecated in Java")
             override fun onError(utteranceId: String) { sendEvent("onSpeakError", mapOf("id" to utteranceId)) }
             override fun onError(utteranceId: String, errorCode: Int) { sendEvent("onSpeakError", mapOf("id" to utteranceId)) }
@@ -82,7 +98,7 @@ class TomoSpeechModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("TomoSpeech")
 
-    Events("onSpeakDone", "onSpeakError")
+    Events("onSpeakStart", "onSpeakDone", "onSpeakError")
 
     OnDestroy {
       synchronized(lock) { release() }
@@ -106,9 +122,17 @@ class TomoSpeechModule : Module() {
           sendEvent("onSpeakError", mapOf("id" to id))
           return@withTts
         }
-        t.setSpeechRate(rate.toFloat())
-        val chosen = if (voice.isNotEmpty()) t.voices?.firstOrNull { it.name == voice } else null
-        if (chosen != null) t.voice = chosen else t.language = Locale.getDefault()
+        if (rate.toFloat() != appliedRate) {
+          t.setSpeechRate(rate.toFloat())
+          appliedRate = rate.toFloat()
+        }
+        // "" = the phone's language; a voice that is gone falls back to it too
+        val want = voice.ifEmpty { "lang:" + Locale.getDefault().toLanguageTag() }
+        if (want != appliedVoice) {
+          val chosen = if (voice.isNotEmpty()) t.voices?.firstOrNull { it.name == voice } else null
+          if (chosen != null) t.voice = chosen else t.language = Locale.getDefault()
+          appliedVoice = want
+        }
         val result = t.speak(text, TextToSpeech.QUEUE_ADD, null, id)
         if (result != TextToSpeech.SUCCESS) sendEvent("onSpeakError", mapOf("id" to id))
       }

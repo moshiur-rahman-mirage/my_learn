@@ -21,3 +21,19 @@ describe('speechText', () => {
     expect(chunks.every((c) => c.length <= 1500)).toBe(true)
   })
 })
+
+describe('pieces for the voice in Bengali and other scripts (L-1, 2026-12-08)', () => {
+  it('splits at the danda and never inside a word', () => {
+    const text = 'আমি বাংলায় গান গাই। '.repeat(60)
+    const pieces = speechChunks(text, 500)
+    expect(pieces.length).toBeGreaterThan(1)
+    for (const p of pieces) {
+      expect(p.length).toBeLessThanOrEqual(500)
+      expect(p.endsWith('।')).toBe(true)
+    }
+  })
+  it('cuts a very long sentence at a space', () => {
+    const pieces = speechChunks('word '.repeat(300).trim(), 500)
+    for (const p of pieces) expect(p.split(' ').every((w) => w === 'word')).toBe(true)
+  })
+})
