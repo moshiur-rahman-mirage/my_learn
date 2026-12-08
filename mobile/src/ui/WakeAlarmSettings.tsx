@@ -7,7 +7,7 @@ import { useDataVersion } from '@/state/stores'
 import { readWakeAlarm, readWakeOutcomes, saveWakeAlarm, wakeAlarmPlans, type WakePlanChoice } from '@/data/wakeAlarm'
 import { addDays, formatDay, today } from '@/domain/dates'
 import {
-  MAX_RINGS, RAMP_SECONDS, READ_MINUTES, RECHECK_MINUTES, nextWakeAlarm, upcomingWakeAlarm, wakeHistory,
+  MAX_RINGS, RAMP_SECONDS, READ_MINUTES, RECHECK_MINUTES, emergencyPhrase, nextWakeAlarm, phraseMatches, upcomingWakeAlarm, wakeHistory,
   type WakeAlarmSettings as Settings, type WakeOutcome,
 } from '@/domain/wakeAlarm'
 import {
@@ -283,6 +283,8 @@ export function WakeAlarmSettings() {
         Rings on the alarm volume even in silent mode. After {MAX_RINGS} rings without a finished reading it stops for the day.
       </Text>
 
+      <UninstallProtection />
+
       {timeDraft !== null ? (
         <Modal transparent animationType="fade" visible onRequestClose={() => setTimeDraft(null)}>
           <View style={{ flex: 1, justifyContent: 'center', padding: space.xl, backgroundColor: '#00000066' }}>
@@ -330,6 +332,80 @@ function Choice<T extends number>({ label, value, options, onChange, disabled }:
           )
         })}
       </View>
+    </View>
+  )
+}
+
+/**
+ * Uninstall protection: Tomo becomes a device admin app (no policies), so Android won't uninstall it
+ * until that is switched off. Off from here needs the emergency exit's typed sentence.
+ */
+function UninstallProtection() {
+  const c = useColors()
+  const read = () => nativeAlarm?.isUninstallProtected() ?? false
+  const [on, setOn] = useState(read)
+  const [phrase, setPhrase] = useState<string | null>(null)
+  const [typed, setTyped] = useState('')
+
+  useEffect(() => {
+    if (!nativeAlarm) return
+    // the answer to Android's activation screen arrives on return to the app, or as a native event
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') setOn(read()) })
+    const changes = nativeAlarm.addListener('onChange', () => setOn(read()))
+    return () => { sub.remove(); changes.remove() }
+  }, [])
+
+  const toggle = (next: boolean) => {
+    if (next) {
+      nativeAlarm?.requestUninstallProtection()
+      return
+    }
+    setTyped('')
+    setPhrase(emergencyPhrase())
+  }
+  const turnOff = () => {
+    nativeAlarm?.removeUninstallProtection()
+    setPhrase(null)
+    setOn(false)
+  }
+
+  return (
+    <View style={{ gap: space.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <Ionicons name={on ? 'lock-closed' : 'lock-open-outline'} size={20} color={c.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ color: c.text, fontWeight: '600' }}>Uninstall protection</Text>
+          <Text style={{ color: c.muted, fontSize: 12 }}>
+            {on
+              ? 'On: Tomo can’t be uninstalled until you turn this off.'
+              : 'Stops you uninstalling Tomo half asleep to get rid of the alarm.'}
+          </Text>
+        </View>
+        <Switch value={on} onValueChange={toggle} trackColor={{ true: c.primary }} accessibilityLabel="Uninstall protection" />
+      </View>
+      {phrase ? (
+        <Modal transparent animationType="fade" visible onRequestClose={() => setPhrase(null)}>
+          <View style={{ flex: 1, justifyContent: 'center', padding: space.xl, backgroundColor: '#00000088' }}>
+            <View style={{ backgroundColor: c.card, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: space.lg, gap: space.md }}>
+              <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }}>Turn off uninstall protection?</Text>
+              <Text style={{ color: c.muted, lineHeight: 20 }}>Tomo, and the morning alarm with it, can then be uninstalled. To confirm, type:</Text>
+              <Text style={{ color: c.text, fontWeight: '800' }}>{phrase}</Text>
+              <TextInput value={typed} onChangeText={setTyped} autoCorrect={false} autoCapitalize="none" contextMenuHidden
+                accessibilityLabel="Type the sentence shown"
+                style={{ color: c.text, backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, borderRadius: radius.md, padding: space.md }} />
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
+                <Pressable onPress={() => setPhrase(null)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
+                  <Text style={{ color: c.primary, fontWeight: '800' }}>Keep it on</Text>
+                </Pressable>
+                <Pressable onPress={turnOff} disabled={!phraseMatches(typed, phrase)} accessibilityRole="button"
+                  style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md, opacity: phraseMatches(typed, phrase) ? 1 : 0.4 }}>
+                  <Text style={{ color: c.danger, fontWeight: '800' }}>Turn off</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </View>
   )
 }

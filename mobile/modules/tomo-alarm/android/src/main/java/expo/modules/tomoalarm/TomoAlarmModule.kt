@@ -2,6 +2,7 @@ package expo.modules.tomoalarm
 
 import android.app.Activity
 import android.app.NotificationManager
+import android.app.admin.DevicePolicyManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -141,6 +142,25 @@ class TomoAlarmModule : Module() {
     }
 
     Function("setShowOverLockScreen") { on: Boolean -> showOverLockScreen(on) }
+
+    Function("isUninstallProtected") { TomoAdminReceiver.isActive(context) }
+
+    /** Opens Android's own "Activate device admin app" screen; the answer arrives as onChange. */
+    Function("requestUninstallProtection") {
+      val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+        .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, TomoAdminReceiver.component(context))
+        .putExtra(
+          DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+          "While this is on, Tomo can't be uninstalled, so the morning study alarm can't be removed half asleep. To uninstall later, turn it off in Tomo (Morning alarm) or in Settings → Security → Device admin apps.",
+        )
+      val activity = appContext.currentActivity
+      if (activity != null) activity.startActivity(intent) else context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    Function("removeUninstallProtection") {
+      val dpm = context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+      if (TomoAdminReceiver.isActive(context)) dpm.removeActiveAdmin(TomoAdminReceiver.component(context))
+    }
   }
 
   private fun openSettings(intent: Intent) {

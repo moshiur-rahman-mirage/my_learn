@@ -56,6 +56,9 @@ interface Native {
   canUseFullScreenIntent(): boolean
   openFullScreenIntentSettings(): void
   setShowOverLockScreen(on: boolean): void
+  isUninstallProtected(): boolean
+  requestUninstallProtection(): void
+  removeUninstallProtection(): void
 }
 
 function load(): Native | null {
