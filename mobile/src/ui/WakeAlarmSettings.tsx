@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, AppState, Modal, Pressable, Switch, Text, TextInput, View } from 'react-native'
 import Ionicons from '@expo/vector-icons/Ionicons'
+import { useFocusEffect } from 'expo-router'
 import { useDb } from '@/db/DbProvider'
+import { useDataVersion } from '@/state/stores'
 import { readWakeAlarm, readWakeOutcomes, saveWakeAlarm, wakeAlarmPlans, type WakePlanChoice } from '@/data/wakeAlarm'
 import { addDays, formatDay, today } from '@/domain/dates'
 import {
@@ -36,6 +38,7 @@ export function WakeAlarmSettings() {
   const [busy, setBusy] = useState(false)
   const [timeDraft, setTimeDraft] = useState<string | null>(null)
   const mounted = useRef(true)
+  const bump = useDataVersion((st) => st.bump)
 
   const load = useCallback(async () => {
     await syncWakeOutcomes(db).catch(() => undefined)
@@ -49,9 +52,12 @@ export function WakeAlarmSettings() {
     setPerms(permissions)
   }, [db])
 
+  // reloaded on every visit: a plan's ⋯ menu may have changed the morning plans meanwhile
+  useFocusEffect(useCallback(() => {
+    void load().catch((e: unknown) => Alert.alert('Couldn’t load the wake-up alarm', e instanceof Error ? e.message : String(e)))
+  }, [load]))
   useEffect(() => {
     mounted.current = true
-    void load().catch((e: unknown) => Alert.alert('Couldn’t load the wake-up alarm', e instanceof Error ? e.message : String(e)))
     // coming back from the system's permission screens
     const sub = AppState.addEventListener('change', (st) => { if (st === 'active') void alarmPermissions().then((p) => mounted.current && setPerms(p)).catch(() => undefined) })
     return () => { mounted.current = false; sub.remove() }
@@ -70,6 +76,7 @@ export function WakeAlarmSettings() {
       await saveWakeAlarm(db, next)
       if (mounted.current) setS(next)
       await applyWakeAlarm(db, next)
+      bump()
     } catch (e) {
       if (mounted.current) Alert.alert('Couldn’t update the alarm', e instanceof Error ? e.message : String(e))
     } finally {
@@ -119,6 +126,8 @@ export function WakeAlarmSettings() {
     void update({ hour: Number(m[1]), minute: Number(m[2]) })
   }
 
+  const saved = plans.find((p) => p.saved) ?? null
+  const chosen = plans.filter((p) => !p.saved && s.planIds.includes(p.id))
   const now = new Date()
   const next = nextWakeAlarm(now, s)
   const upcoming = upcomingWakeAlarm(now, s)
@@ -188,27 +197,28 @@ export function WakeAlarmSettings() {
         </View>
       </View>
 
-      <View style={{ gap: space.xs }}>
+      <View style={{ gap: space.sm }}>
         <Text style={{ color: c.text, fontWeight: '600' }}>Morning reading</Text>
-        <Text style={{ color: c.muted, fontSize: 12 }}>
-          Pick something light: saved articles or an easy plan. {s.planIds.length === 0 ? 'None chosen: any Short Read is used.' : ''}
+        {saved ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <Ionicons name="bookmark-outline" size={18} color={c.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text }}>Saved articles</Text>
+              <Text style={{ color: c.muted, fontSize: 12 }}>{saved.notes} article{saved.notes === 1 ? '' : 's'}</Text>
+            </View>
+            <Switch value={s.planIds.includes(saved.id)} onValueChange={() => togglePlan(saved.id)} disabled={busy} trackColor={{ true: c.primary }} accessibilityLabel="Read saved articles in the morning" />
+          </View>
+        ) : null}
+        <Text style={{ color: c.muted, fontSize: 13 }}>
+          {chosen.length
+            ? `Plans: ${chosen.map((p) => p.name).join(', ')}`
+            : s.planIds.length && saved && s.planIds.every((id) => id === saved.id)
+              ? 'No plans chosen besides saved articles.'
+              : 'No plans chosen: any Short Read note is used.'}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {plans.map((p) => {
-            const on = s.planIds.includes(p.id)
-            return (
-              <Pressable key={p.id} onPress={() => togglePlan(p.id)} disabled={busy} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
-                accessibilityLabel={`${p.name}, ${p.notes} notes`}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1,
-                  borderColor: on ? c.primary : c.border, backgroundColor: on ? c.chipOn : 'transparent', opacity: p.notes === 0 ? 0.5 : 1 }}>
-                <Ionicons name={on ? 'checkmark-circle' : p.saved ? 'bookmark-outline' : 'ellipse-outline'} size={16} color={on ? c.primary : c.muted} />
-                <Text style={{ color: c.text, fontWeight: on ? '700' : '500' }} numberOfLines={1}>{p.name}</Text>
-                <Text style={{ color: c.faint, fontSize: 12 }}>{p.notes}</Text>
-              </Pressable>
-            )
-          })}
-          {plans.length === 0 ? <Text style={{ color: c.faint, fontSize: 13 }}>No active plans yet.</Text> : null}
-        </View>
+        <Text style={{ color: c.faint, fontSize: 12 }}>
+          To add a plan, open it and choose ⋯ → Include in morning reading. Pick something light.
+        </Text>
       </View>
 
       <Choice label="Read for" value={s.readMinutes} options={READ_MINUTES.map((m) => ({ value: m, label: `${m} min` }))} onChange={(v) => void update({ readMinutes: v })} disabled={busy || session} />

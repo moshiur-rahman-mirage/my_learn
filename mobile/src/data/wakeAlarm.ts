@@ -62,3 +62,22 @@ export async function wakeAlarmPlans(db: Db): Promise<WakePlanChoice[]> {
   )
   return rows.map((r) => ({ ...r, saved: r.name.toLowerCase() === SAVED_PLAN_NAME.toLowerCase() }))
 }
+
+/** Whether this plan is one the morning alarm reads from (chosen in the plan's ⋯ menu). */
+export async function isMorningPlan(db: Db, planId: number): Promise<boolean> {
+  return (await readWakeAlarm(db)).planIds.includes(planId)
+}
+
+export async function setMorningPlan(db: Db, planId: number, included: boolean): Promise<void> {
+  await db.transaction(async () => {
+    const s = await readWakeAlarm(db)
+    const planIds = included ? [...new Set([...s.planIds, planId])] : s.planIds.filter((id) => id !== planId)
+    await saveWakeAlarm(db, { ...s, planIds })
+  })
+}
+
+/** The Saved articles plan's id, or null before anything was saved. */
+export async function savedArticlesPlanId(db: Db): Promise<number | null> {
+  const row = await db.first<{ id: number }>('SELECT id FROM learning_plan WHERE name = ? COLLATE NOCASE', [SAVED_PLAN_NAME])
+  return row?.id ?? null
+}

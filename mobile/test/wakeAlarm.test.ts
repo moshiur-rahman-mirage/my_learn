@@ -4,7 +4,7 @@ import {
   phraseMatches, scrollCounts, startAwake, tick, toNativeConfig, upcomingWakeAlarm, validateWakeAlarm, wakeHistory, withoutStaleSkip,
   type AwakeState, type WakeAlarmSettings,
 } from '../src/domain/wakeAlarm'
-import { readWakeAlarm, readWakeOutcomes, recordWakeOutcome, saveWakeAlarm, wakeAlarmPlans } from '../src/data/wakeAlarm'
+import { isMorningPlan, readWakeAlarm, readWakeOutcomes, recordWakeOutcome, saveWakeAlarm, savedArticlesPlanId, setMorningPlan, wakeAlarmPlans } from '../src/data/wakeAlarm'
 import { markShortRead, pickWakeRead } from '../src/data/shortRead'
 import { saveNote } from '../src/data/notes'
 import { createItem, createPlan } from '../src/data/structure'
@@ -184,5 +184,23 @@ describe('morning reading pick', () => {
     // nothing chosen, or nothing left in the chosen plans: any Short Read
     expect((await pickWakeRead(db, [], [], 10))?.itemId).toBe(other)
     expect((await pickWakeRead(db, [light], [short1, long1], 10))?.itemId).toBe(other)
+  })
+})
+
+describe('morning plans, chosen in each plan menu', () => {
+  it('adds and removes one plan without touching the rest of the settings', async () => {
+    const db = await migratedDb()
+    const a = await createPlan(db, { name: 'A' })
+    const b = await createPlan(db, { name: 'B' })
+    await saveWakeAlarm(db, on({ hour: 6 }))
+    await setMorningPlan(db, a, true)
+    await setMorningPlan(db, b, true)
+    await setMorningPlan(db, a, true)
+    expect((await readWakeAlarm(db)).planIds).toEqual([a, b])
+    await setMorningPlan(db, a, false)
+    expect(await isMorningPlan(db, a)).toBe(false)
+    expect(await isMorningPlan(db, b)).toBe(true)
+    expect(await readWakeAlarm(db)).toMatchObject({ enabled: true, hour: 6, planIds: [b] })
+    expect(await savedArticlesPlanId(db)).toBeNull()
   })
 })

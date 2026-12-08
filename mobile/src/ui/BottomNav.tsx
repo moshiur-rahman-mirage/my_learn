@@ -32,7 +32,7 @@ let lastLibrary = '/books'
 const hiddenOn = (pathname: string) => pathname === '/wake-alarm' || pathname.startsWith('/read/') || pathname.startsWith('/book/') || SECONDARY.includes(pathname)
 
 /** Settings-like screens: the bar would claim you are on some tab, so it steps aside (back returns). */
-const SECONDARY = ['/settings', '/plan-form', '/item-form', '/import', '/pair', '/sync', '/weekly-review', '/knowledge-map']
+const SECONDARY = ['/settings', '/alarm', '/plan-form', '/item-form', '/import', '/pair', '/sync', '/weekly-review', '/knowledge-map']
 
 /**
  * The app's bottom navigation. It lives in the root layout, below every screen, so it stays put

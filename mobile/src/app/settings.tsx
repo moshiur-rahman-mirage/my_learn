@@ -19,7 +19,7 @@ import { SNAPSHOT_MAGIC } from '@/domain/snapshot'
 import { DAILY_GOALS, LINE_HEIGHTS, TEXT_SCALES, usePrefs, type Accent, type Design, type ReadingFont, type ReadingTheme, type ThemeMode } from '@/state/prefs'
 import { ACCENTS, DESIGNS, colorsFor, radius, space, useColors } from '@/ui/theme'
 import { AppLockSettings } from '@/ui/AppLockSettings'
-import { WakeAlarmSettings } from '@/ui/WakeAlarmSettings'
+import { AlarmLink } from '@/ui/AlarmLink'
 
 const SAMPLE = `## Why practice beats rereading
 
@@ -571,7 +571,8 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Wake-up alarm">
-        <WakeAlarmSettings />
+        <AlarmLink variant="row" />
+        <Text style={{ color: c.muted, fontSize: 12 }}>A study alarm you turn off by reading. Also on Home.</Text>
       </Section>
 
       <Section title="Privacy / App lock">

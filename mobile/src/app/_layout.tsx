@@ -70,6 +70,7 @@ function AppStack() {
         <Stack.Screen name="audio/[id]" options={{ title: '' }} />
         <Stack.Screen name="note/[id]" options={{ title: 'Note' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="alarm" options={{ title: 'Morning alarm' }} />
         <Stack.Screen name="wake-alarm" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="sync" options={{ title: 'Sync' }} />
         <Stack.Screen name="item-form" options={{ title: 'Item', presentation: 'modal', animation: 'slide_from_bottom' }} />
