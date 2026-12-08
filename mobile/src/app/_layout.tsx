@@ -9,6 +9,7 @@ import { View } from 'react-native'
 import { DbProvider, useDb } from '@/db/DbProvider'
 import { PrefsLoader } from '@/state/PrefsLoader'
 import { useDailyReminder } from '@/state/useDailyReminder'
+import { useWakeAlarm } from '@/state/useWakeAlarm'
 import { AppLockGate } from '@/ui/AppLock'
 import { ArticleExtractorHost } from '@/ui/ArticleExtractorHost'
 import { BottomNav } from '@/ui/BottomNav'
@@ -44,6 +45,7 @@ function AppStack() {
   const c = useColors()
   const design = useDesign()
   useDailyReminder(db, Boolean(navigationState?.key))
+  useWakeAlarm(db, Boolean(navigationState?.key))
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style="auto" />
@@ -68,6 +70,7 @@ function AppStack() {
         <Stack.Screen name="audio/[id]" options={{ title: '' }} />
         <Stack.Screen name="note/[id]" options={{ title: 'Note' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="wake-alarm" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="sync" options={{ title: 'Sync' }} />
         <Stack.Screen name="item-form" options={{ title: 'Item', presentation: 'modal', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="move/[id]" options={{ title: 'Move', presentation: 'modal', animation: 'slide_from_bottom' }} />

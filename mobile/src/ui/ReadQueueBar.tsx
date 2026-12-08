@@ -7,7 +7,7 @@ import { useListening } from '@/platform/speech'
 import { radius, space, type, useColors } from './theme'
 
 /** Screens that give the display to a book or the audiobook player. */
-const hiddenOn = (pathname: string) => pathname.startsWith('/book/') || pathname.startsWith('/audio/')
+const hiddenOn = (pathname: string) => pathname === '/wake-alarm' || pathname.startsWith('/book/') || pathname.startsWith('/audio/')
 
 /**
  * Slim bar for the read-aloud queue ("Play all" in Saved): which article is speaking, previous / next /

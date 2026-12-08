@@ -7,7 +7,7 @@ import { formatLeft } from '@/domain/audio'
 import { radius, space, type, useColors } from './theme'
 
 /** Screens that give the display to reading or to the full player. */
-const hiddenOn = (pathname: string) => pathname.startsWith('/read/') || pathname.startsWith('/book/') || pathname.startsWith('/audio/')
+const hiddenOn = (pathname: string) => pathname === '/wake-alarm' || pathname.startsWith('/read/') || pathname.startsWith('/book/') || pathname.startsWith('/audio/')
 
 /**
  * The audiobook that is loaded, as a slim bar between the screen and the tab bar (it sits in the root

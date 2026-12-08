@@ -29,7 +29,7 @@ const TABS: Tab[] = [
 let lastLibrary = '/books'
 
 /** Screens that get the whole display: reading mode. */
-const hiddenOn = (pathname: string) => pathname.startsWith('/read/') || pathname.startsWith('/book/') || SECONDARY.includes(pathname)
+const hiddenOn = (pathname: string) => pathname === '/wake-alarm' || pathname.startsWith('/read/') || pathname.startsWith('/book/') || SECONDARY.includes(pathname)
 
 /** Settings-like screens: the bar would claim you are on some tab, so it steps aside (back returns). */
 const SECONDARY = ['/settings', '/plan-form', '/item-form', '/import', '/pair', '/sync', '/weekly-review', '/knowledge-map']

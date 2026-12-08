@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.tomoalarm'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.tomoalarm"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // NotificationCompat (already in the app through React Native; Gradle picks the app's newer version)
+  implementation 'androidx.core:core:1.13.1'
+}
