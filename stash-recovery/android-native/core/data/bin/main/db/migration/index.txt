@@ -1,0 +1,10 @@
+V1__init.sql
+V2__item_notes.sql
+V3__learning_features.sql
+V4__note_format.sql
+V5__flashcards_confidence_note_links.sql
+V6__app_meta.sql
+V7__sync.sql
+V8__sync_force.sql
+V9__note_read.sql
+V10__plan_tag.sql

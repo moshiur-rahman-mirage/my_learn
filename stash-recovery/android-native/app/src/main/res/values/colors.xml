@@ -1,0 +1,6 @@
+<resources>
+    <!-- from the React Native app (app.json: splash and adaptive icon, notification colour) -->
+    <color name="splashscreen_background">#f8fafc</color>
+    <color name="iconBackground">#070605</color>
+    <color name="notification_icon_color">#167C69</color>
+</resources>
