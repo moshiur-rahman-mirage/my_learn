@@ -182,6 +182,7 @@ object Importer {
                 )
             ).lastInsertRowId
             node.note?.let { Notes.save(db, id, it, node.noteFormat ?: NoteFormat.MARKDOWN) }
+            node.quiz?.let { Quizzes.save(db, id, com.mylearn.tracker.domain.Quiz.parse(it)) }
             count++
             node.children.forEachIndexed { i, child -> save(child, id, i) }
         }

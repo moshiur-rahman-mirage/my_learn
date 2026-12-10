@@ -56,8 +56,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,6 +110,23 @@ private fun batchLeftText(plan: FlashcardPlan?): String {
     return listOf(if (plan.due > 0) "${plan.due} due" else "", if (plan.fresh > 0) "${plan.fresh} new" else "")
         .filter { it.isNotEmpty() }
         .joinToString(" and ") + " still waiting."
+}
+
+/** A question is plain text, but `like this` marks code: shown in a code font without the backticks. */
+private fun withCode(text: String): AnnotatedString = buildAnnotatedString {
+    val parts = text.split("`")
+    // an odd number of backticks means a stray one: leave the text as it is
+    if (parts.size % 2 == 0) {
+        append(text)
+        return@buildAnnotatedString
+    }
+    parts.forEachIndexed { i, part ->
+        if (i % 2 == 1) {
+            withStyle(SpanStyle(fontFamily = FontFamily.Monospace, background = Color(0x1F808080))) { append(part) }
+        } else {
+            append(part)
+        }
+    }
 }
 
 /** How far a card must be dragged (dp) to count as an answer. */
@@ -455,7 +474,11 @@ fun CardsScreen() {
                     .border(1.dp, c.border, RoundedCornerShape(radius))
                     .clickable(enabled = !shown, role = Role.Button, onClick = reveal)
                     .semantics {
-                        contentDescription = if (shown) "Answer shown" else "Question: ${card.question}. Tap to show the answer"
+                        contentDescription = if (shown) {
+                            "Answer shown"
+                        } else {
+                            "Question: ${card.question.replace("`", "")}. Tap to show the answer"
+                        }
                     }
                     .padding(Space.xl),
                 verticalArrangement = Arrangement.spacedBy(Space.lg)
@@ -488,7 +511,7 @@ fun CardsScreen() {
 
                 if (shown) {
                     SelectionContainer {
-                        Text(card.question, fontFamily = Fonts.serif, fontSize = 17.sp, lineHeight = 23.sp, color = c.text)
+                        Text(withCode(card.question), fontFamily = Fonts.serif, fontSize = 17.sp, lineHeight = 23.sp, color = c.text)
                     }
                     Text("ANSWER", Modifier.offset(y = Space.sm / 2), style = Tomo.type.overline, color = c.muted)
                     Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
@@ -500,7 +523,7 @@ fun CardsScreen() {
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         SelectionContainer {
                             Text(
-                                card.question,
+                                withCode(card.question),
                                 fontFamily = Fonts.serif,
                                 fontSize = 26.sp,
                                 lineHeight = 34.sp,

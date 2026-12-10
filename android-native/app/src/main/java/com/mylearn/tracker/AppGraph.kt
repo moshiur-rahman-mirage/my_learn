@@ -41,6 +41,39 @@ object AppGraph {
     /** The e-book and audiobook library, in expo's documentDirectory (filesDir) like the RN app's. */
     val books: BookLibrary by lazy { BookLibrary(context.filesDir) }
 
+    /** The phone's text-to-speech engine and read-aloud on top of it (notes, articles and the Saved queue). */
+    val speechEngine: com.mylearn.tracker.platform.AndroidSpeechEngine by lazy { com.mylearn.tracker.platform.AndroidSpeechEngine(context) }
+    val readAloud: com.mylearn.tracker.platform.ReadAloud by lazy {
+        com.mylearn.tracker.platform.ReadAloud(
+            speechEngine,
+            { prefs.prefs.value.speechVoice },
+            focus = com.mylearn.tracker.platform.SpeechFocus(context)
+        )
+    }
+
+    /** "Play all" in Saved: the read-aloud queue and its mini bar. */
+    val readQueue: com.mylearn.tracker.platform.ReadQueuePlayer by lazy {
+        com.mylearn.tracker.platform.ReadQueuePlayer(
+            readAloud,
+            { id ->
+                read { db ->
+                    val note = com.mylearn.tracker.data.repo.Notes.get(db, id)
+                    val format = note.format
+                    if (note.content != null &&
+                        format != null
+                    ) {
+                        com.mylearn.tracker.domain.SpeechText.speechText(note.content!!, format)
+                    } else {
+                        null
+                    }
+                }
+            },
+            { id -> write { db -> com.mylearn.tracker.data.repo.ShortReads.markRead(db, id) } },
+            { prefs.prefs.value.speechRate },
+            scope
+        )
+    }
+
     /** Minutes spent in books per day (reading-time.json). */
     val readingTime: ReadingTimeStore by lazy { ReadingTimeStore(context.filesDir) }
 
@@ -51,15 +84,22 @@ object AppGraph {
     fun init(appContext: Context) {
         if (::context.isInitialized) return
         context = appContext.applicationContext
+        com.mylearn.tracker.platform.AudioPlayback.init(context)
     }
 
     /** Opens the database and loads the preferences; safe to call again. */
     suspend fun start() {
         if (ready.value) return
         withContext(io) {
-            if (!::prefs.isInitialized) prefs = PrefsStore(db)
+            // a restore cut short (app killed, battery out) is finished or undone before anything reads the data
+            if (!::prefs.isInitialized) {
+                runCatching { com.mylearn.tracker.platform.Snapshots.recoverInterruptedRestore(context) }
+            }
+            if (!::prefs.isInitialized) prefs = PrefsStore { db }
             if (!prefs.isLoaded) prefs.load()
             com.mylearn.tracker.state.Pomodoro.load(db)
+            runCatching { com.mylearn.tracker.data.repo.WakeAlarms.migrateSavedSwitch(db) }
+            runCatching { com.mylearn.tracker.platform.CacheCleanup.cleanShareLeftovers(context) }
         }
         ready.value = true
     }

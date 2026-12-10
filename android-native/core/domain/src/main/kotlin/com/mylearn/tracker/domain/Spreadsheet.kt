@@ -20,6 +20,9 @@ object Spreadsheet {
         val lower = fileName.lowercase()
         try {
             if (lower.endsWith(".xlsx")) return readXlsx(bytes)
+            if (lower.endsWith(".md") || lower.endsWith(".markdown")) {
+                return listOf(readCsvText(baseName(fileName), MarkdownPlan.toCsv(decode(bytes))))
+            }
             if (lower.endsWith(".csv") || lower.endsWith(".txt")) return listOf(readCsvText(baseName(fileName), decode(bytes)))
         } catch (e: Exception) {
             throw SpreadsheetError("Could not read '$fileName': ${e.message ?: e.toString()}")

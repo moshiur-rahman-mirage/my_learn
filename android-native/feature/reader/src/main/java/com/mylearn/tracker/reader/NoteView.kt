@@ -79,6 +79,22 @@ class NoteViewHandle {
     }
 }
 
+/** Scrolls a page-mode note to where it was left; repeats as the page grows (images, diagrams) for a short while. */
+private class RestoreState(private val at: Float?) {
+    private var firstAt = 0L
+
+    fun apply(web: WebView?) {
+        if (at == null || web == null) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (firstAt == 0L) firstAt = now
+        if (now - firstAt > 1500) return
+        web.evaluateJavascript(
+            "(function(){var m=document.documentElement.scrollHeight-window.innerHeight;if(m>0)window.scrollTo(0,m*$at);})();true;",
+            null
+        )
+    }
+}
+
 private const val VIEWER = "file:///android_asset/renderer/note-viewer.html"
 
 /** Mermaid's script (a separate 5 MB asset), read once, when a note first shows a diagram. */
@@ -114,6 +130,8 @@ fun NoteView(
     onWikiLink: ((String) -> Unit)? = null,
     /** page mode: how far through the note (0..1) */
     onProgress: ((Float) -> Unit)? = null,
+    /** page mode: scroll here (0..1) once the note is laid out, as when reading again later */
+    startAt: Float? = null,
     /** a tap on the text (not on a link) */
     onTap: (() -> Unit)? = null,
     onSelection: ((PageSelection?) -> Unit)? = null,
@@ -125,6 +143,7 @@ fun NoteView(
     val ownHandle = remember { handle ?: NoteViewHandle() }
     val wiki by rememberUpdatedState(onWikiLink)
     val progress by rememberUpdatedState(onProgress)
+    val restore = remember { RestoreState(startAt?.takeIf { it > 0.01f && it < 0.99f }) }
     val tap by rememberUpdatedState(onTap)
     val selection by rememberUpdatedState(onSelection)
     val highlightTap by rememberUpdatedState(onHighlightTap)
@@ -140,7 +159,16 @@ fun NoteView(
 
                 "needMermaid" -> needMermaid = true
 
-                "height" -> num("value")?.let { height = maxOf(minHeight.value, it.toFloat()) }
+                "height" -> num("value")?.let {
+                    height = maxOf(minHeight.value, it.toFloat())
+                    restore.apply(ownHandle.web)
+                    // a note that fits the screen never scrolls, so it would never report reaching its end
+                    if (progress != null) {
+                        ownHandle.web?.evaluateJavascript(
+                            "(function(){return document.documentElement.scrollHeight-window.innerHeight<=2;})();"
+                        ) { fits -> if (fits == "true") progress?.invoke(1f) }
+                    }
+                }
 
                 "progress" -> num("value")?.let { progress?.invoke(it.toFloat()) }
 

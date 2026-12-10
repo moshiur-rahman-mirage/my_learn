@@ -46,3 +46,8 @@ and lint skips test sources (`app/build.gradle.kts`).
 
   Then set `org.gradle.caching=true` in `gradle.properties`. Trade-off: files in those folders are no
   longer scanned when written.
+
+## Quick test installs
+
+`./gradlew :app:assembleRelease -Ptomo.fast` skips R8 (code and resource shrinking) for a much quicker build. Use it to try a change on the
+phone; the final release build must be made without the flag.

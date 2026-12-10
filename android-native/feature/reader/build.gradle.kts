@@ -28,10 +28,18 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
+
+tasks.withType<Test>().configureEach { useJUnitPlatform() }
 
 /**
  * The offline renderers are built by the React Native project (`npm run renderer` in mobile/: the desktop's own
@@ -52,7 +60,7 @@ abstract class CopyRenderer : DefaultTask() {
     @TaskAction
     fun copy() {
         val from = source.get().asFile
-        val wanted = listOf("note-viewer.html", "mermaid.html", "book-viewer.html", "article-extractor.html")
+        val wanted = listOf("note-viewer.html", "mermaid.html", "book-viewer.html")
         val missing = wanted.filterNot { File(from, it).isFile }
         if (missing.isNotEmpty()) throw GradleException("Renderer bundles missing in $from: $missing. Run `npm run renderer` in mobile/.")
         fs.sync {

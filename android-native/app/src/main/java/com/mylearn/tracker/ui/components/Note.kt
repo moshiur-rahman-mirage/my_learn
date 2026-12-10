@@ -42,10 +42,11 @@ fun Note(
     highlights: List<HlMark> = emptyList(),
     onWikiLink: ((String) -> Unit)? = null,
     onProgress: ((Float) -> Unit)? = null,
+    startAt: Float? = null,
     onTap: (() -> Unit)? = null,
     onSelection: ((PageSelection?) -> Unit)? = null,
     onHighlightTap: ((String) -> Unit)? = null
 ) = NoteView(
-    content, format, names, rememberNoteLook(), modifier, mode, minHeight, handle, highlights, onWikiLink, onProgress, onTap, onSelection,
-    onHighlightTap
+    content, format, names, rememberNoteLook(), modifier, mode, minHeight, handle, highlights, onWikiLink, onProgress, startAt, onTap,
+    onSelection, onHighlightTap
 )

@@ -4,3 +4,9 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+
+# Article reading (jsoup, Readability4J): optional annotations and logging backends that are not shipped
+-dontwarn org.jspecify.annotations.**
+-dontwarn org.slf4j.**
+-dontwarn javax.annotation.**
+-keep class net.dankito.readability4j.** { *; }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -32,6 +33,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -75,7 +77,7 @@ fun bottomNavHiddenOn(screen: Screen?): Boolean = screen in HIDDEN
 fun BottomNav(active: Tab, onTabRoot: Boolean, syncFailed: Boolean, onSelect: (Tab) -> Unit) {
     val c = Tomo.colors
     val d = Tomo.design
-    val tap = rememberTap()
+    val tap = rememberTabTick()
     val nav = d.nav
     val items: @Composable RowScope.() -> Unit = {
         Tab.entries.forEach { tab ->
@@ -148,12 +150,14 @@ private fun RowScope.NavItem(tab: Tab, focused: Boolean, nav: NavStyle, badge: B
                 contentDescription = label
                 selected = focused
             }
+            // the whole tab cell is the touch target: at least 56dp tall, so a press does not have to land on the icon
+            .heightIn(min = 56.dp)
             .clickable(interaction, indication = null, role = Role.Tab, onClick = onClick)
             .alpha(if (pressed) 0.6f else 1f)
             .scale(if (pressed) 0.94f else 1f)
             .padding(vertical = if (nav == NavStyle.PILL) 0.dp else 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (nav == NavStyle.PILL) 0.dp else 3.dp)
+        verticalArrangement = Arrangement.spacedBy(if (nav == NavStyle.PILL) 0.dp else 3.dp, Alignment.CenterVertically)
     ) {
         when (nav) {
             NavStyle.PILL -> Box(
@@ -198,4 +202,22 @@ private fun TabLabel(text: String, focused: Boolean, color: Color) {
         fontSize = 12.sp,
         fontWeight = if (focused) FontWeight.ExtraBold else FontWeight.SemiBold
     )
+}
+
+/** A short, clearly felt tick for tab presses (the faint text-handle haptic was barely noticeable). */
+@Composable
+private fun rememberTabTick(): () -> Unit {
+    val context = LocalContext.current
+    val fallback = rememberTap()
+    return remember(context) {
+        val vibrator = context.getSystemService(android.os.Vibrator::class.java)
+        val tick = {
+            if (vibrator != null && vibrator.hasVibrator()) {
+                vibrator.vibrate(android.os.VibrationEffect.createOneShot(14, 110))
+            } else {
+                fallback()
+            }
+        }
+        tick
+    }
 }

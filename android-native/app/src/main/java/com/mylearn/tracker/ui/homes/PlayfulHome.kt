@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.mylearn.tracker.domain.Regions
 import com.mylearn.tracker.ui.components.ContinueBookCard
 import com.mylearn.tracker.ui.components.Icon
+import com.mylearn.tracker.ui.components.ReadingMinutesCard
 import com.mylearn.tracker.ui.components.coverFor
 import com.mylearn.tracker.ui.nav.LocalNavigator
 import com.mylearn.tracker.ui.nav.Routes
@@ -114,6 +115,8 @@ fun PlayfulHome(p: HomeViewProps) {
             }
             GearButton(navigator, border = bw)
         }
+
+        TodayCard(p, pad)
 
         Column(Modifier.padding(horizontal = pad), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Box(
@@ -197,6 +200,7 @@ fun PlayfulHome(p: HomeViewProps) {
             )
         }
 
+        ReadingMinutesCard(padX = pad)
         ContinueBookCard(padX = pad)
 
         Row(Modifier.padding(horizontal = pad), horizontalArrangement = Arrangement.spacedBy(Space.md)) {

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.mylearn.tracker.ui.components.ContinueBookCard
 import com.mylearn.tracker.ui.components.GoalRing
 import com.mylearn.tracker.ui.components.Icon
+import com.mylearn.tracker.ui.components.ReadingMinutesCard
 import com.mylearn.tracker.ui.components.coverFor
 import com.mylearn.tracker.ui.components.pressScale
 import com.mylearn.tracker.ui.nav.LocalNavigator
@@ -84,6 +85,8 @@ fun SageHome(p: HomeViewProps) {
             }
             GearButton(navigator)
         }
+
+        TodayCard(p)
 
         Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Notices(p.error)
@@ -257,6 +260,7 @@ fun SageHome(p: HomeViewProps) {
             }
         }
 
+        ReadingMinutesCard()
         ContinueBookCard()
 
         Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {

@@ -75,7 +75,7 @@ data class SheetAction(
 /** The bottom-sheet frame both sheets share: card colour, 24dp top corners, a drag handle, drag down to close. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TomoSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
+internal fun TomoSheet(onClose: () -> Unit, content: @Composable () -> Unit) {
     val c = Tomo.colors
     ModalBottomSheet(
         onDismissRequest = onClose,

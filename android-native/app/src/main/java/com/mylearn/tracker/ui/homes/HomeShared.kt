@@ -37,11 +37,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +62,7 @@ import com.mylearn.tracker.ui.components.StatusBarShade
 import com.mylearn.tracker.ui.components.SyncBanner
 import com.mylearn.tracker.ui.components.TomoButton
 import com.mylearn.tracker.ui.components.YearHeatmap
+import com.mylearn.tracker.ui.nav.LocalNavigator
 import com.mylearn.tracker.ui.nav.Navigator
 import com.mylearn.tracker.ui.nav.Routes
 import com.mylearn.tracker.ui.nav.Tab
@@ -196,7 +200,7 @@ fun ActivityMap(p: HomeViewProps) {
         if (p.activityError != null) {
             ErrorText(p.activityError)
         } else {
-            Text("Loading activity…", style = Tomo.type.caption, color = Tomo.colors.muted)
+            com.mylearn.tracker.ui.components.SkeletonBlock(Modifier.fillMaxSize())
         }
     }
 }
@@ -312,5 +316,70 @@ fun HomeHeading(
                 textDecoration = if (underline) TextDecoration.Underline else null
             )
         }
+    }
+}
+
+/** What to do next, in one tap: the note you were reading, else flashcards that are due, else the next unread note or topic. */
+@Composable
+fun TodayCard(p: HomeViewProps, padX: Dp = Space.lg) {
+    val c = Tomo.colors
+    val navigator = LocalNavigator.current
+    val last = p.last
+    val featured = p.featured
+    val plan = p.plans.firstOrNull { leftOf(it) > 0 }
+    // title, detail, icon, and what a tap does
+    val next: Triple<String, String, String>?
+    val go: () -> Unit
+    when {
+        last != null && last.progress > 0.0 && last.progress < 0.95 -> {
+            next = Triple("Continue reading", "${last.name} · ${lastPct(last)}% · about ${lastLeft(last)} min left", "book-outline")
+            go = { navigator.openLast(last) }
+        }
+
+        p.counts.dueCards > 0 -> {
+            val n = p.counts.dueCards
+            next = Triple("Review flashcards", "$n card${if (n == 1) "" else "s"} due · a few minutes keeps them fresh", "albums-outline")
+            go = { navigator.tab(Tab.CARDS) }
+        }
+
+        featured != null -> {
+            next = Triple("Read next", "${featured.name} · ${featured.minutes} min", "reader-outline")
+            go = { navigator.openReader(featured.itemId) }
+        }
+
+        plan != null -> {
+            next = Triple("Next in your plan", "${plan.name} · ${leftOf(plan)} left", "footsteps-outline")
+            go = { navigator.openPlan(plan) }
+        }
+
+        else -> {
+            next = null
+            go = {}
+        }
+    }
+    if (next == null) return
+    val shape = RoundedCornerShape(Tomo.design.radius.card.dp)
+    Row(
+        Modifier
+            .padding(horizontal = padX)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(c.primary)
+            .clickable(role = Role.Button, onClick = go)
+            .clearAndSetSemantics {
+                contentDescription = "${next.first}: ${next.second}"
+                role = Role.Button
+            }
+            .padding(Space.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.md)
+    ) {
+        Icon(next.third, 26.dp, c.primaryText)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("DO NEXT", style = Tomo.type.overline, color = c.primaryText.copy(alpha = 0.8f))
+            Text(next.first, color = c.primaryText, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+            Text(next.second, color = c.primaryText.copy(alpha = 0.9f), fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Icon("chevron-forward", 20.dp, c.primaryText)
     }
 }

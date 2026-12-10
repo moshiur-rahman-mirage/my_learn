@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="tomo_admin_description">Stops Tomo from being uninstalled, so the morning study alarm can\'t be removed half asleep. Tomo asks for no other control over your phone.</string>
+</resources>

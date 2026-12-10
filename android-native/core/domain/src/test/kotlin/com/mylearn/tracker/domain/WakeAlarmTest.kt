@@ -11,6 +11,21 @@ import org.junit.jupiter.api.assertThrows
 
 /** Port of the pure parts of mobile/test/wakeAlarm.test.ts (storage and the morning pick come with P3). */
 class WakeAlarmTest {
+    @Test
+    fun `ring volume rises gently over the ramp and never jumps`() {
+        assertEquals(1f, WakeAlarm.rampVolume(0, 0))
+        assertEquals(0.02f, WakeAlarm.rampVolume(0, 120_000), 1e-6f)
+        assertEquals(1f, WakeAlarm.rampVolume(120_000, 120_000), 1e-6f)
+        assertEquals(1f, WakeAlarm.rampVolume(500_000, 120_000), 1e-6f)
+        assertTrue(WakeAlarm.rampVolume(30_000, 120_000) < 0.1f)
+        var last = 0f
+        for (ms in 0..120_000 step 1_000) {
+            val v = WakeAlarm.rampVolume(ms.toLong(), 120_000)
+            assertTrue(v >= last && v - last < 0.05f)
+            last = v
+        }
+    }
+
     private fun on(s: WakeAlarmSettings = WakeAlarm.DEFAULT) = s.copy(enabled = true)
 
     private fun at(m: Int, d: Int, h: Int, min: Int = 0) = LocalDateTime.of(2026, m, d, h, min)

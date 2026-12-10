@@ -223,7 +223,11 @@ fun PlanScreen(planId: Long) {
                             if (hideDone) {
                                 EmptyState("Everything here is done", message = "Nice work.", icon = "checkmark-done-outline")
                             } else {
-                                EmptyState("This plan is empty", icon = "list-outline")
+                                EmptyState(
+                                    "This plan is empty",
+                                    message = "Tap Add to write the first chapter, or import a roadmap from Plans.",
+                                    icon = "list-outline"
+                                )
                             }
                         }
                     }

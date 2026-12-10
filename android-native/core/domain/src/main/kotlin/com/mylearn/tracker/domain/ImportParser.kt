@@ -14,7 +14,7 @@ import java.util.Locale
  * Items with children become MODULEs, items without become TOPICs, unless a type column says otherwise.
  * Ticks on anything but a leaf topic are dropped, with a warning.
  */
-enum class ColumnRole { LEVEL, DEPTH, TYPE, ID, DESCRIPTION, PRIORITY, COMPLETED, NOTE, NOTE_FORMAT, IGNORE }
+enum class ColumnRole { LEVEL, DEPTH, TYPE, ID, DESCRIPTION, PRIORITY, COMPLETED, NOTE, NOTE_FORMAT, QUIZ, IGNORE }
 
 /** One sheet as plain-text cells. A CSV file is a single sheet. */
 data class SheetData(val name: String, val rows: List<List<String?>>)
@@ -33,7 +33,14 @@ data class ImportColumn(val index: Int, val header: String, val role: ColumnRole
 /** [row] is the 1-based sheet row (0 = the whole sheet). */
 data class ImportIssue(val row: Int, val message: String)
 
-data class ImportStats(var modules: Int = 0, var topics: Int = 0, var leafTopics: Int = 0, var completed: Int = 0, var notes: Int = 0)
+data class ImportStats(
+    var modules: Int = 0,
+    var topics: Int = 0,
+    var leafTopics: Int = 0,
+    var completed: Int = 0,
+    var notes: Int = 0,
+    var quizzes: Int = 0
+)
 
 class ImportNode(
     val row: Int,
@@ -45,6 +52,8 @@ class ImportNode(
     var externalId: String? = null,
     var note: String? = null,
     var noteFormat: NoteFormat? = null,
+    /** the memory test (MCQs) as written in the cell; see [Quiz] */
+    var quiz: String? = null,
     val children: MutableList<ImportNode> = mutableListOf()
 ) {
     override fun toString() = "ImportNode($row, $name, $type, children=${children.size})"
@@ -94,6 +103,7 @@ object ImportParser {
         for (n in listOf("code", "serial", "#", "no", "no.", "sl", "s/n", "sn", "version")) put(n, ColumnRole.IGNORE)
         put("note_format", ColumnRole.NOTE_FORMAT)
         put("note format", ColumnRole.NOTE_FORMAT)
+        for (n in listOf("quiz", "mcq", "mcqs", "test", "memory test", "questions")) put(n, ColumnRole.QUIZ)
         for (n in listOf(
             "note_content",
             "note content",
@@ -119,7 +129,8 @@ object ImportParser {
         ColumnRole.PRIORITY,
         ColumnRole.COMPLETED,
         ColumnRole.NOTE,
-        ColumnRole.NOTE_FORMAT
+        ColumnRole.NOTE_FORMAT,
+        ColumnRole.QUIZ
     )
 
     private fun alias(n: String): ColumnRole? = ALIASES[n]
@@ -354,6 +365,7 @@ object ImportParser {
                 if (node.type == null) warnings += ImportIssue(r + 1, "Unknown type '$type'; detected from structure instead")
             }
             applyNote(r, node)
+            applyQuiz(r, node)
             text(r, ColumnRole.ID)?.let { id ->
                 if (UUID.matches(id)) {
                     node.externalId = id.lowercase()
@@ -383,6 +395,17 @@ object ImportParser {
             node.noteFormat = parsed ?: guessNoteFormat(note)
         }
 
+        fun applyQuiz(r: Int, node: ImportNode) {
+            val col = first(ColumnRole.QUIZ) ?: return
+            val raw = cell(sheet, r, col).replace("\r\n", "\n").replace("\r", "\n")
+            if (Text.javaIsBlank(raw)) return
+            if (Quiz.parse(raw).isEmpty()) {
+                warnings += ImportIssue(r + 1, "The test of '${node.name}' has no complete question (Q:, options A) B), Answer:); skipped")
+                return
+            }
+            node.quiz = raw
+        }
+
         // --- post-processing -----------------------------------------------------------------
 
         fun finish(node: ImportNode, depth: Int, s: ImportStats, h: StringBuilder) {
@@ -402,8 +425,10 @@ object ImportParser {
                 if (node.completed) s.completed++
             }
             if (node.note != null) s.notes++
+            if (node.quiz != null) s.quizzes++
             h.append("$depth|${node.type}|${node.name}|${node.description}|${node.priority}|${node.completed}")
             if (node.note != null) h.append("|${node.noteFormat}|${node.note}")
+            if (node.quiz != null) h.append("|quiz|${node.quiz}")
             h.append('\n')
             for (child in node.children) finish(child, depth + 1, s, h)
         }

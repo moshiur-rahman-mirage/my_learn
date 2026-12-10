@@ -33,15 +33,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -51,6 +56,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.mylearn.tracker.state.LocalScreenActive
 import com.mylearn.tracker.ui.components.Icon
 import com.mylearn.tracker.ui.theme.Space
 import com.mylearn.tracker.ui.theme.Tomo
@@ -89,37 +95,58 @@ class Navigator(private val nav: NavHostController) {
 val LocalNavigator = staticCompositionLocalOf<Navigator> { error("No Navigator") }
 
 /** Arguments of the current route, read by screens. */
-class RouteArgs(private val entry: NavBackStackEntry) {
-    fun string(name: String): String? = entry.arguments?.getString(name)
+class RouteArgs(private val entry: NavBackStackEntry?) {
+    fun string(name: String): String? = entry?.arguments?.getString(name)
 
     fun long(name: String): Long? = string(name)?.toLongOrNull()
 }
 
 private const val DURATION = 280
+private const val HIDDEN_X = 100_000
 
 private fun presentationOf(entry: NavBackStackEntry): Presentation = Screen.of(entry.destination.route)?.presentation ?: Presentation.PUSH
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition = when (presentationOf(targetState)) {
-    Presentation.PUSH -> slideInHorizontally(tween(DURATION)) { it } + fadeIn(tween(DURATION))
-    Presentation.FADE -> fadeIn(tween(DURATION))
-    Presentation.MODAL -> slideInVertically(tween(DURATION)) { it }
+/** Moving from one tab to another swaps at once, as the RN tab navigator does (no slide or fade). */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.betweenTabs(): Boolean =
+    Screen.of(initialState.destination.route)?.tab == true && Screen.of(targetState.destination.route)?.tab == true
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition = if (betweenTabs()) {
+    EnterTransition.None
+} else {
+    when (presentationOf(targetState)) {
+        Presentation.PUSH -> slideInHorizontally(tween(DURATION)) { it }
+        Presentation.FADE -> fadeIn(tween(DURATION))
+        Presentation.MODAL -> slideInVertically(tween(DURATION)) { it }
+    }
 }
 
 // pushed screens slide in with a slight parallax, like turning to a new page
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition = when (presentationOf(targetState)) {
-    Presentation.PUSH -> slideOutHorizontally(tween(DURATION)) { -it / 4 }
-    else -> fadeOut(tween(DURATION), targetAlpha = 0.9f)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransition = if (betweenTabs()) {
+    ExitTransition.None
+} else {
+    when (presentationOf(targetState)) {
+        Presentation.PUSH -> slideOutHorizontally(tween(DURATION)) { -it / 4 }
+        else -> fadeOut(tween(DURATION), targetAlpha = 0.9f)
+    }
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition = when (presentationOf(initialState)) {
-    Presentation.PUSH -> slideInHorizontally(tween(DURATION)) { -it / 4 }
-    else -> fadeIn(tween(DURATION), initialAlpha = 0.9f)
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition = if (betweenTabs()) {
+    EnterTransition.None
+} else {
+    when (presentationOf(initialState)) {
+        Presentation.PUSH -> slideInHorizontally(tween(DURATION)) { -it / 4 }
+        else -> fadeIn(tween(DURATION), initialAlpha = 0.9f)
+    }
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition = when (presentationOf(initialState)) {
-    Presentation.PUSH -> slideOutHorizontally(tween(DURATION)) { it } + fadeOut(tween(DURATION))
-    Presentation.FADE -> fadeOut(tween(DURATION))
-    Presentation.MODAL -> slideOutVertically(tween(DURATION)) { it }
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition = if (betweenTabs()) {
+    ExitTransition.None
+} else {
+    when (presentationOf(initialState)) {
+        Presentation.PUSH -> slideOutHorizontally(tween(DURATION)) { it }
+        Presentation.FADE -> fadeOut(tween(DURATION))
+        Presentation.MODAL -> slideOutVertically(tween(DURATION)) { it }
+    }
 }
 
 /**
@@ -144,14 +171,70 @@ fun AppShell(
     if (screen == Screen.BOOKS || screen == Screen.SAVED) navigator.lastLibrary = screen.base
     // the tab you came from stays highlighted on deeper screens (a plan opened from Plans)
     val lastTab = remember { arrayOf(Tab.HOME) }
+    val lastTabScreen = remember { arrayOfNulls<Screen>(1) }
+    val visitedTabs = remember { LinkedHashSet<Screen>() }
     if (currentTab != null) lastTab[0] = currentTab
 
     CompositionLocalProvider(LocalNavigator provides navigator) {
         Column(Modifier.fillMaxSize().background(c.bg)) {
             Box(Modifier.weight(1f).imePadding()) {
+                // tab screens stay composed once opened: a tab switch then shows the existing screen instead of building it again
+                val tabScreen = if (screen?.tab == true) screen else lastTabScreen[0]
+                if (screen?.tab == true) lastTabScreen[0] = screen
+                tabScreen?.let { visitedTabs.add(it) }
+                @Composable
+                fun Body(s: Screen, args: RouteArgs) {
+                    Box(Modifier.fillMaxSize().background(c.bg)) {
+                        if (s.ownHeader) {
+                            content(s, args)
+                        } else {
+                            Column(Modifier.fillMaxSize()) {
+                                StackHeader(s.title, showBack = s != Screen.PLANS)
+                                Box(Modifier.weight(1f)) { content(s, args) }
+                            }
+                        }
+                    }
+                }
+                for (t in visitedTabs.toList()) {
+                    key(t) {
+                        val shown = t == tabScreen
+                        CompositionLocalProvider(LocalScreenActive provides (shown && screen?.tab == true)) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .zIndex(0f)
+                                    .then(
+                                        if (shown && screen?.tab == true) {
+                                            Modifier
+                                        } else if (shown) {
+                                            // a pushed screen covers this tab: it stays drawn for the slide back, but is not reachable
+                                            Modifier.clearAndSetSemantics { }
+                                        } else {
+                                            // composed but off screen: no touches, no screen reader
+                                            Modifier.layout { m, cs ->
+                                                val p = m.measure(cs)
+                                                layout(p.width, p.height) { p.place(HIDDEN_X, 0) }
+                                            }.clearAndSetSemantics { }
+                                        }
+                                    )
+                            ) { Body(t, RouteArgs(null)) }
+                        }
+                    }
+                }
+                if (screen?.tab != true) {
+                    // swallows touches that a pushed screen leaves unused, so they cannot reach the tab underneath
+                    Box(
+                        Modifier.fillMaxSize().zIndex(0.5f).pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                            }
+                        }
+                    )
+                }
                 NavHost(
                     nav,
                     startDestination = startRoute,
+                    modifier = Modifier.zIndex(1f),
                     enterTransition = { enter() },
                     exitTransition = { exit() },
                     popEnterTransition = { popEnter() },
@@ -159,16 +242,8 @@ fun AppShell(
                 ) {
                     for (s in Screen.entries) {
                         composable(s.pattern, arguments = argumentsOf(s.pattern)) { e ->
-                            Box(Modifier.fillMaxSize().background(c.bg)) {
-                                if (s.ownHeader) {
-                                    content(s, RouteArgs(e))
-                                } else {
-                                    Column(Modifier.fillMaxSize()) {
-                                        StackHeader(s.title, showBack = s != Screen.PLANS)
-                                        Box(Modifier.weight(1f)) { content(s, RouteArgs(e)) }
-                                    }
-                                }
-                            }
+                            // a tab's body lives in the layer below; this entry is a transparent stand-in
+                            if (s.tab) Box(Modifier.fillMaxSize()) else Body(s, RouteArgs(e))
                         }
                     }
                 }

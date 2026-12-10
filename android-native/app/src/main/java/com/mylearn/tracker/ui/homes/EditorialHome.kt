@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mylearn.tracker.ui.components.ContinueBookCard
 import com.mylearn.tracker.ui.components.Icon
+import com.mylearn.tracker.ui.components.ReadingMinutesCard
 import com.mylearn.tracker.ui.nav.LocalNavigator
 import com.mylearn.tracker.ui.nav.Routes
 import com.mylearn.tracker.ui.nav.Tab
@@ -114,6 +115,8 @@ fun EditorialHome(p: HomeViewProps) {
             Text(p.cheer, style = Tomo.type.body, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
 
+        TodayCard(p, PAD)
+
         p.last?.let { last ->
             Column(Modifier.padding(horizontal = PAD), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -181,6 +184,7 @@ fun EditorialHome(p: HomeViewProps) {
             }
         }
 
+        ReadingMinutesCard(padX = PAD)
         ContinueBookCard(padX = PAD)
 
         Row(Modifier.padding(horizontal = PAD)) {

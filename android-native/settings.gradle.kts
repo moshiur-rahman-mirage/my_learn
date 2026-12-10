@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // only for the PDFium build the Readium PDF adapter uses
+        maven("https://jitpack.io") { content { includeGroup("com.github.marain87") } }
     }
 }
 

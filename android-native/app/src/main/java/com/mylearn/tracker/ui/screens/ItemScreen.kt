@@ -34,6 +34,8 @@ import com.mylearn.tracker.data.repo.Extras
 import com.mylearn.tracker.data.repo.ItemDetail
 import com.mylearn.tracker.data.repo.Items
 import com.mylearn.tracker.data.repo.Notes
+import com.mylearn.tracker.data.repo.QuizSummary
+import com.mylearn.tracker.data.repo.Quizzes
 import com.mylearn.tracker.data.repo.RuleError
 import com.mylearn.tracker.domain.ItemType
 import com.mylearn.tracker.state.rememberQuery
@@ -57,7 +59,7 @@ import com.mylearn.tracker.ui.theme.Space
 import com.mylearn.tracker.ui.theme.Tomo
 import kotlinx.coroutines.launch
 
-private class ItemData(val detail: ItemDetail?, val known: List<String>)
+private class ItemData(val detail: ItemDetail?, val known: List<String>, val quiz: QuizSummary?)
 
 private fun minutesLabel(m: Int): String = when {
     m < 60 -> "$m min"
@@ -73,7 +75,10 @@ fun ItemScreen(itemId: Long) {
     val alerts = LocalAlerts.current
     val scope = rememberCoroutineScope()
     var menu by remember { mutableStateOf(false) }
-    val q = rememberQuery("item:$itemId") { db -> ItemData(ItemDetail.load(db, itemId), Extras.allTags(db).map { it.name }) }
+    val q =
+        rememberQuery("item:$itemId") { db ->
+            ItemData(ItemDetail.load(db, itemId), Extras.allTags(db).map { it.name }, Quizzes.summary(db, itemId))
+        }
     val data = q.data?.detail
 
     Column(Modifier.fillMaxSize()) {
@@ -149,6 +154,15 @@ fun ItemScreen(itemId: Long) {
                         }
                     }
                     if (hasNote) TomoButton("Read the note", { read() }, Modifier.fillMaxWidth().padding(top = Space.xs), icon = "book")
+                    loaded.quiz?.let { quiz ->
+                        TomoButton(
+                            "Memory test · ${quiz.questions} questions" + (quiz.last?.let { " · last ${it.correct}/${it.total}" } ?: ""),
+                            { navigator.go(Routes.quiz(item.id)) },
+                            Modifier.fillMaxWidth().padding(top = Space.xs),
+                            kind = ButtonKind.SECONDARY,
+                            icon = "help-circle-outline"
+                        )
+                    }
                 }
             }
 

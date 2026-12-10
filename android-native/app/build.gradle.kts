@@ -38,8 +38,8 @@ android {
         applicationId = "com.mylearn.tracker"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
     }
 
     signingConfigs {
@@ -70,14 +70,22 @@ android {
         }
         release {
             resValue("string", "app_name", "Tomo")
+            // -Ptomo.sideBySide installs this release build beside the real app (to judge speed without replacing it)
+            if (project.hasProperty("tomo.sideBySide")) {
+                applicationIdSuffix = ".kt"
+                resValue("string", "app_name", "Tomo (Kotlin release)")
+            }
             signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // -Ptomo.fast skips R8 for a quick test install (bigger, slower app); the real release build leaves it on
+            val fast = project.hasProperty("tomo.fast")
+            isMinifyEnabled = !fast
+            isShrinkResources = !fast
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -120,6 +128,13 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     implementation(libs.mlkit.barcode)
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    implementation(libs.readium.shared)
+    implementation(libs.readium.streamer)
+    implementation(libs.readium.navigator)
+    implementation(libs.readium.adapter.pdfium)
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

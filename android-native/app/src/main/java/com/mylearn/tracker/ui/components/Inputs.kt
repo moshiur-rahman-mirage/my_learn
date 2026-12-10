@@ -79,7 +79,7 @@ fun TextInput(
             visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardActions = KeyboardActions(onDone = {
                 onSubmit?.invoke()
-            }, onGo = { onSubmit?.invoke() }, onSend = { onSubmit?.invoke() })
+            }, onGo = { onSubmit?.invoke() }, onSend = { onSubmit?.invoke() }, onSearch = { onSubmit?.invoke() })
         )
     }
 }

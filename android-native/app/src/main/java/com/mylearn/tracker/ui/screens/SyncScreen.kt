@@ -237,16 +237,25 @@ fun SyncScreen() {
                 )
                 for (connection in data.connections) {
                     val active = data.cfg.url == connection.url
-                    Card {
-                        Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(connection.label ?: connection.url, color = c.text, fontWeight = FontWeight.Bold)
-                                SelectionContainer { Text(connection.url, color = c.muted, fontSize = 12.sp) }
+                    Card(
+                        Modifier.fillMaxWidth().then(
+                            if (active) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(Tomo.design.radius.card.dp)) else Modifier
+                        )
+                    ) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.sm)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.sm)) {
+                                Icon(if (active) "checkmark-circle" else "radio-button-off", 22.dp, if (active) c.primary else c.muted)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    // the name when there is one, with the address under it; never the address twice
+                                    Text(connection.label ?: "Computer", color = c.text, fontWeight = FontWeight.Bold)
+                                    SelectionContainer { Text(connection.url, color = c.muted, fontSize = 13.sp) }
+                                }
                             }
                             TomoButton(
                                 if (active) "Current network" else "Use this network",
                                 { activateConnection(connection) },
-                                kind = ButtonKind.SECONDARY,
+                                Modifier.fillMaxWidth(),
+                                kind = if (active) ButtonKind.SECONDARY else ButtonKind.PRIMARY,
                                 enabled = !active,
                                 busy = switchingUrl == connection.url
                             )
@@ -280,7 +289,14 @@ fun SyncScreen() {
                     } else if (report.rebuilt) {
                         Text("This phone now holds a fresh copy of your computer’s plans.", color = c.text)
                     }
-                    Text("Sent ${report.pushed} · received ${report.pulled}", color = c.text)
+                    Text(
+                        if (report.pushed == 0 && report.pulled == 0) {
+                            "Nothing new: this phone and your computer already match."
+                        } else {
+                            "Sent ${report.pushed} · received ${report.pulled}"
+                        },
+                        color = c.text
+                    )
                     if (report.sentPlans.isNotEmpty()) {
                         Text("Replaced on your computer: ${report.sentPlans.joinToString(", ") { "“$it”" }}", color = c.text)
                     }
@@ -309,9 +325,11 @@ fun SyncScreen() {
 
         if (paired) {
             Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
-                TomoButton("Download everything again", { confirmRebuild() }, kind = ButtonKind.SECONDARY)
-                TomoButton("Pair with a different computer", { navigator.go(Routes.PAIR) }, kind = ButtonKind.SECONDARY)
-                TomoButton("Unpair", { confirmUnpair() }, kind = ButtonKind.DANGER)
+                TomoButton("Download everything again", { confirmRebuild() }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+                TomoButton("Pair with a different computer", {
+                    navigator.go(Routes.PAIR)
+                }, Modifier.fillMaxWidth(), kind = ButtonKind.SECONDARY)
+                TomoButton("Unpair", { confirmUnpair() }, Modifier.fillMaxWidth(), kind = ButtonKind.DANGER)
             }
         }
     }

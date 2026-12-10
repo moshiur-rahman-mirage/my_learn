@@ -170,7 +170,7 @@ class ImportExportTest {
             db.all("SELECT i.name, f.question FROM flashcard f JOIN learning_item i ON i.id = f.item_id").map { it.toMap() }.toString() +
                 db.all("SELECT item_id, format, substr(content, 1, 60) AS c FROM item_note").map { it.toMap() }
         )
-        assertTrue(SampleCsv.LLM_PROMPT.contains("id,level,type,name,description,priority,completed,version,note_format,note\n\nRules:"))
+        assertTrue(SampleCsv.LLM_PROMPT.contains("id,level,type,name,description,priority,completed,version,note_format,note,quiz\n\nRules:"))
         assertTrue(SampleCsv.LLM_PROMPT.contains("\$C = C_0 (1 + r)^n\$"))
         assertTrue(SampleCsv.LLM_PROMPT.contains("```mermaid"))
         assertFalse(SampleCsv.LLM_PROMPT.contains("﻿"))

@@ -137,21 +137,22 @@ object ShortReads {
     }
 
     /**
-     * One note for the wake-up alarm, from these plans (any status, Short Read inclusion ignored). Unread notes
+     * One note for the wake-up alarm, from these plans and the saved articles chosen for it (any status, Short Read inclusion ignored). Unread notes
      * first; among a random handful, a light one (at most [maxMinutes]) is preferred, else the shortest. No plans,
      * or nothing in them: any Short Read.
      */
     fun pickWakeRead(db: Db, planIds: List<Long>, avoid: List<Long> = emptyList(), maxMinutes: Int = 10): ShortReadCandidate? {
-        if (planIds.isNotEmpty()) {
+        val chosen = WakeAlarms.morningArticleIds(db).toList()
+        if (planIds.isNotEmpty() || chosen.isNotEmpty()) {
             val notIn = if (avoid.isNotEmpty()) " AND i.id NOT IN (${marks(avoid.size)})" else ""
             val ids = db.all(
                 """SELECT i.id AS item_id FROM learning_item i
                    JOIN item_note n ON n.item_id = i.id
                    LEFT JOIN app_meta seen ON seen.key = ('$SEEN_PREFIX' || i.id) AND seen.value = n.updated_at
-                   WHERE i.plan_id IN (${marks(planIds.size)}) AND i.item_type = 'TOPIC'
+                   WHERE (i.plan_id IN (${marks(planIds.size)}) OR i.id IN (${marks(chosen.size)})) AND i.item_type = 'TOPIC'
                      AND NOT EXISTS (SELECT 1 FROM learning_item child WHERE child.parent_id = i.id)$notIn
                    ORDER BY (seen.key IS NOT NULL), RANDOM() LIMIT 12""",
-                planIds + avoid
+                planIds + chosen + avoid
             ).map { it.long("item_id") }
             val found = describe(db, ids)
             found.firstOrNull { it.minutes <= maxMinutes }?.let { return it }

@@ -68,6 +68,7 @@ import com.mylearn.tracker.ui.components.HomeNudges
 import com.mylearn.tracker.ui.components.Icon
 import com.mylearn.tracker.ui.components.Loading
 import com.mylearn.tracker.ui.components.PlanCover
+import com.mylearn.tracker.ui.components.ReadingMinutesCard
 import com.mylearn.tracker.ui.components.SectionHeader
 import com.mylearn.tracker.ui.components.pressScale
 import com.mylearn.tracker.ui.homes.ActivityMap
@@ -81,6 +82,7 @@ import com.mylearn.tracker.ui.homes.HomeViewProps
 import com.mylearn.tracker.ui.homes.Notices
 import com.mylearn.tracker.ui.homes.PlayfulHome
 import com.mylearn.tracker.ui.homes.SageHome
+import com.mylearn.tracker.ui.homes.TodayCard
 import com.mylearn.tracker.ui.homes.YearActivity
 import com.mylearn.tracker.ui.homes.greeting
 import com.mylearn.tracker.ui.homes.lastLeft
@@ -183,6 +185,8 @@ private fun ClassicHome(p: HomeViewProps) {
             GearButton(navigator)
         }
 
+        TodayCard(p)
+
         Column(Modifier.padding(horizontal = Space.lg), verticalArrangement = Arrangement.spacedBy(Space.md)) {
             Notices(p.error)
             TodayStrip(s.totals.currentStreak, s.actionsToday, s.goal, p.counts.minutesToday, p.cheer)
@@ -190,6 +194,7 @@ private fun ClassicHome(p: HomeViewProps) {
 
         p.last?.let { ContinueReading(it) }
 
+        ReadingMinutesCard()
         ContinueBookCard()
 
         if (p.counts.dueCards > 0) {

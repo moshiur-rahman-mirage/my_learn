@@ -254,6 +254,10 @@ object Reading {
         return if (db.first("SELECT 1 FROM learning_item WHERE id = ?", listOf(id)) != null) id else null
     }
 
+    /** How far through the note you got (0..1), or null when never opened. */
+    fun progress(db: Db, itemId: Long): Double? =
+        db.first("SELECT value FROM app_meta WHERE key = ?", listOf("$PROGRESS_PREFIX$itemId"))?.string("value")?.toDoubleOrNull()
+
     /** How far through a note you scrolled (0..1), kept per note on this phone. */
     fun saveProgress(db: Db, itemId: Long, fraction: Double) {
         db.run(
@@ -305,6 +309,11 @@ object Reading {
     /** Your measured reading speed in words per minute (180 until measured). Local to this phone. */
     fun wpm(db: Db): Int = db.first("SELECT value FROM app_meta WHERE key = ?", listOf(WPM_KEY))?.string("value")?.toDoubleOrNull()
         ?.takeIf { it.isFinite() && it > 0 }?.toInt() ?: ShortRead.DEFAULT_WPM
+
+    /** Forgets the learned speed; it is measured again from the default. */
+    fun resetWpm(db: Db) {
+        db.run("DELETE FROM app_meta WHERE key = ?", listOf(WPM_KEY))
+    }
 
     /** Records a note read start to finish; returns the new speed, or null if the reading didn't count. */
     fun recordReading(db: Db, words: Int, seconds: Double): Int? {

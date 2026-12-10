@@ -50,6 +50,7 @@ import com.mylearn.tracker.domain.BookFormat
 import com.mylearn.tracker.domain.LibraryList
 import com.mylearn.tracker.domain.ReadingTime
 import com.mylearn.tracker.domain.WakeAlarm
+import com.mylearn.tracker.platform.Notifier
 import com.mylearn.tracker.state.rememberQuery
 import com.mylearn.tracker.ui.nav.LocalNavigator
 import com.mylearn.tracker.ui.nav.Routes
@@ -159,6 +160,18 @@ fun AlarmLink(row: Boolean = false) {
     val next = q.data?.let { WakeAlarm.next(LocalDateTime.now(), it) }
     val time = next?.let(::clockTime)
     val open = { navigator.go(Routes.ALARM) }
+    // an alarm that is on but may not ring (a permission or battery setting is missing) says so on Home
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var problem by remember { mutableStateOf(false) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        problem = !(
+            Notifier.canNotify(context) &&
+                com.mylearn.tracker.alarm.WakeAlarmNative.canScheduleExact(context) &&
+                com.mylearn.tracker.alarm.WakeAlarmNative.canUseFullScreenIntent(context) &&
+                com.mylearn.tracker.alarm.WakeAlarmNative.batteryUnrestricted(context)
+            )
+    }
+    val warn = next != null && problem
     if (row) {
         val status = if (time != null) "On · $time" else "Off"
         Row(
@@ -185,14 +198,23 @@ fun AlarmLink(row: Boolean = false) {
             .heightIn(min = 36.dp)
             .clickable(role = Role.Button, onClick = open)
             .clearAndSetSemantics {
-                contentDescription = if (time != null) "Morning alarm at $time" else "Set a morning alarm"
+                contentDescription = if (time != null) {
+                    "Morning alarm at $time${if (warn) ". It may not ring: check its settings" else ""}"
+                } else {
+                    "Set a morning alarm"
+                }
                 role = Role.Button
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.sm)
     ) {
         Icon(if (next != null) "alarm" else "alarm-outline", 15.dp, c.primary)
-        Text(if (time != null) "Alarm $time" else "Morning alarm", color = c.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text(
+            if (time != null) "Alarm $time${if (warn) " · check settings" else ""}" else "Morning alarm",
+            color = if (warn) c.warn else c.primary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp
+        )
         Icon("chevron-forward", 14.dp, c.faint)
     }
 }
@@ -215,7 +237,9 @@ fun ContinueBookCard(padX: Dp = Space.lg) {
         }
     }
     val book = remember(books) { LibraryList.continueBook(books) } ?: return
-    // TODO(P7.5): hide it when this audiobook is the one loaded in the mini-player
+    // the mini player already shows the audiobook that is loaded
+    val loaded by com.mylearn.tracker.platform.AudioPlayback.state.collectAsStateWithLifecycle()
+    if (book.format == BookFormat.AUDIO && loaded.bookId == book.id) return
     val readToday = ReadingTime.minutesOn(days, ReadingTime.dayKey(System.currentTimeMillis()))
     val audio = book.format == BookFormat.AUDIO
     val pct = (book.fraction.coerceIn(0.0, 1.0) * 100).roundToInt()

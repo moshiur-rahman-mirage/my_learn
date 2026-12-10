@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>How Tides Work | Example Science</title>
+<meta property="og:site_name" content="Example Science">
+<script>window.evil = function(){ alert('xss') }</script>
+<style>.x{color:red}</style>
+</head><body>
+<header><nav><a href="/">Home</a> <a href="/about">About</a></nav></header>
+<article>
+  <h1>How Tides Work</h1>
+  <p class="byline">By Jane Doe</p>
+  <p>The tides are caused by the gravitational pull of the Moon and the Sun on Earth's oceans. This is a long enough paragraph to look like real article text, with <strong>bold words</strong>, <em>italic words</em> and a <a href="/moon">relative link</a> to another page.</p>
+  <h2>The Moon's role</h2>
+  <p>Because the Moon is close, its pull differs across the planet. Water on the near side bulges toward it, and water on the far side bulges away. Q: this line looks like a flashcard marker in the page text, and so does the next.</p>
+  <p>A: it must never turn into a flashcard when saved. See also [[Secret Note]] and costs of $5 and $10, or $x$ math.</p>
+  <ul><li>Spring tides: Sun and Moon line up</li><li>Neap tides: they are at right angles<ul><li>weaker range</li></ul></li></ul>
+  <ol start="3"><li>Third step</li><li>Fourth step</li></ol>
+  <blockquote><p>The sea is never still.</p></blockquote>
+  <pre><code class="language-python">def tide(h):
+    return h * 0.5  # `ticks`
+</code></pre>
+  <p>Inline <code>code()</code> and a <a href="javascript:alert(1)">bad link</a> and a <a href="https://example.org/ok?a=1&b=(2)">good link</a>.</p>
+  <figure><img src="/img/tide.jpg" alt="A tide chart [1]"><figcaption>Figure 1: tide chart</figcaption></figure>
+  <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="1" height="1" alt="pixel">
+  <img src="https://tracker.example.net/p.gif" width="1" height="1" alt="">
+  <table><thead><tr><th>Phase</th><th>Range</th></tr></thead><tbody><tr><td>Spring</td><td>High | big</td></tr><tr><td>Neap</td><td>Low</td></tr></tbody></table>
+  <p>Final paragraph: &lt;script&gt;alert(1)&lt;/script&gt; is just text here, as is <b>&lt;b&gt;</b>. The article goes on for a while so that the extraction has plenty of readable text to measure against any minimum length threshold that the app applies before it decides a page is empty.</p>
+  <script>alert('inline')</script>
+  <iframe src="https://evil.example/frame"></iframe>
+</article>
+<footer>Copyright</footer>
+</body></html>

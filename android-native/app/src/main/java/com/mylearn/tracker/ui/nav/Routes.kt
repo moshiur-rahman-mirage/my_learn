@@ -31,7 +31,8 @@ enum class Screen(
     READ("read/{id}", "", Presentation.FADE, ownHeader = true),
     BOOK("book/{id}", "", Presentation.FADE, ownHeader = true),
     AUDIO("audio/{id}", ""),
-    NOTE("note/{id}", "Note"),
+    QUIZ("quiz/{id}", "Memory test"),
+    NOTE("note/{id}", "Note", ownHeader = true),
     SETTINGS("settings", "Settings"),
     ALARM("alarm", "Morning alarm"),
     WAKE_ALARM("wake-alarm", "", Presentation.FADE, ownHeader = true),
@@ -46,8 +47,8 @@ enum class Screen(
     MOVE("move/{id}", "Move", Presentation.MODAL, ownHeader = true),
     PLAN_FORM("plan-form?id={id}", "Plan", Presentation.MODAL, ownHeader = true),
     PLAN_DELETE("plan-delete/{id}", "Delete plan", Presentation.MODAL, ownHeader = true),
-    SHARE("share?url={url}&text={text}", "Save article", Presentation.MODAL),
-    IMPORT("import?planId={planId}", "Import", Presentation.MODAL),
+    SHARE("share?url={url}&text={text}&title={title}&fromShare={fromShare}", "Save article", Presentation.MODAL),
+    IMPORT("import?planId={planId}", "Import a roadmap", Presentation.MODAL),
     PAIR("pair", "Pair with computer", Presentation.MODAL),
     DESIGN_PREVIEW("design-preview", "Designs")
     ;
@@ -86,6 +87,8 @@ object Routes {
 
     fun read(id: Long) = "read/$id"
 
+    fun quiz(id: Long) = "quiz/$id"
+
     fun book(id: String) = "book/${Uri.encode(id)}"
 
     fun audio(id: String) = "audio/${Uri.encode(id)}"
@@ -116,7 +119,8 @@ object Routes {
         "type" to type
     )
 
-    fun share(url: String? = null, text: String? = null) = query("share", "url" to url, "text" to text)
+    fun share(url: String? = null, text: String? = null, title: String? = null, fromShare: Boolean = false) =
+        query("share", "url" to url, "text" to text, "title" to title, "fromShare" to if (fromShare) "1" else null)
 
     fun import(planId: Long? = null) = query("import", "planId" to planId)
 

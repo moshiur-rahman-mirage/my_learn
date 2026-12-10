@@ -2,6 +2,7 @@ package com.mylearn.tracker.state
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mylearn.tracker.AppGraph
 import com.mylearn.tracker.data.db.Db
 import kotlin.coroutines.cancellation.CancellationException
+
+/** False for a tab kept alive behind another screen: it pauses its loading and back handling until shown again. */
+val LocalScreenActive = androidx.compose.runtime.staticCompositionLocalOf { true }
 
 /** What [rememberQuery] gives a screen: the last data, the last error, and a way to load again. */
 class QueryState<T> internal constructor() {
@@ -34,13 +38,24 @@ class QueryState<T> internal constructor() {
  */
 @Composable
 fun <T> rememberQuery(key: Any?, load: (Db) -> T): QueryState<T> {
-    val state = remember { QueryState<T>() }
+    // a screen that was left (a tab) starts from its last data instead of "Loading", then refreshes behind it
+    val site = currentCompositeKeyHash to key
+    val state = remember {
+        QueryState<T>().also { st ->
+            @Suppress("UNCHECKED_CAST")
+            (LastResults.map[site] as T?)?.let { st.data = it }
+        }
+    }
     val version by AppGraph.changed.collectAsStateWithLifecycle()
     val loader by rememberUpdatedState(load)
-    LaunchedEffect(key, version, state.nonce) {
+    val active = LocalScreenActive.current
+    LaunchedEffect(key, version, state.nonce, active) {
+        if (!active) return@LaunchedEffect
         try {
-            state.data = AppGraph.read { loader(it) }
+            val loaded = AppGraph.read { loader(it) }
+            state.data = loaded
             state.error = null
+            LastResults.put(site, loaded)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -48,4 +63,15 @@ fun <T> rememberQuery(key: Any?, load: (Db) -> T): QueryState<T> {
         }
     }
     return state
+}
+
+/** The last result of each query, so coming back to a screen shows it at once. Small: the oldest entries drop. */
+private object LastResults {
+    val map = object : LinkedHashMap<Any, Any?>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, Any?>?) = size > 40
+    }
+
+    fun put(site: Any, value: Any?) {
+        map[site] = value
+    }
 }
