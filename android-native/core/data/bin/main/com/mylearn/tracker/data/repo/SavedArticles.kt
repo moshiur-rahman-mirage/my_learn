@@ -64,7 +64,9 @@ data class SavedArticleRow(
     /** an older copy of a page that was saved again later */
     val duplicate: Boolean = false,
     /** search results: where the words were found */
-    val snippet: List<SearchText.Segment>? = null
+    val snippet: List<SearchText.Segment>? = null,
+    /** chosen for the morning alarm's reading */
+    val morning: Boolean = false
 )
 
 /** Which articles a list shows. */
@@ -272,6 +274,7 @@ object SavedArticles {
         val fav = flags.favourites.toSet()
         val arch = flags.archived.toSet()
         val dups = duplicateIds(db, planId)
+        val morning = WakeAlarms.morningArticleIds(db)
         return rows.map {
             val id = it.long("id")
             SavedArticleRow(
@@ -282,7 +285,8 @@ object SavedArticles {
                 it.bool("is_completed"),
                 id in fav,
                 id in arch,
-                id in dups
+                id in dups,
+                morning = id in morning
             )
         }.filter {
             when (scope) {
@@ -339,6 +343,7 @@ object SavedArticles {
         val flags = readFlags(db)
         val fav = flags.favourites.toSet()
         val arch = flags.archived.toSet()
+        val morning = WakeAlarms.morningArticleIds(db)
         return rows.map {
             val id = it.long("id")
             val note = it.stringOrNull("s_note")
@@ -356,7 +361,8 @@ object SavedArticles {
                 it.bool("is_completed"),
                 id in fav,
                 id in arch,
-                snippet = snippet
+                snippet = snippet,
+                morning = id in morning
             )
         }
     }

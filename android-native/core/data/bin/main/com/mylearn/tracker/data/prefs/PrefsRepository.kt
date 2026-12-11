@@ -47,6 +47,10 @@ object PrefKeys {
     val speechRate = number("speechRate", Prefs::speechRate) { p, v -> p.copy(speechRate = v) }
     val speechVoice =
         Pref("speechVoice", Prefs::speechVoice, { p, v -> p.copy(speechVoice = v) }, { raw -> raw.takeIf(VOICE::matches) }, { it })
+    val importPrompt =
+        Pref("importPrompt", Prefs::importPrompt, { p, v -> p.copy(importPrompt = v) }, { raw -> raw.take(8000) }, { it.take(8000) })
+    val llmPrompt =
+        Pref("llmPrompt", Prefs::llmPrompt, { p, v -> p.copy(llmPrompt = v) }, { raw -> raw.take(60000) }, { it.take(60000) })
     val bookFlow = option("bookFlow", Prefs::bookFlow) { p, v -> p.copy(bookFlow = v) }
     val bookJustify = option("bookJustify", Prefs::bookJustify) { p, v -> p.copy(bookJustify = v) }
     val bookMargin = option("bookMargin", Prefs::bookMargin) { p, v -> p.copy(bookMargin = v) }
@@ -54,8 +58,8 @@ object PrefKeys {
     val bookCrop = option("bookCrop", Prefs::bookCrop) { p, v -> p.copy(bookCrop = v) }
 
     val ALL: List<Pref<*>> = listOf(
-        theme, accent, design, readingFont, textScale, lineHeight, readingTheme, dailyGoal, speechRate, speechVoice,
-        bookFlow, bookJustify, bookMargin, bookInfoLine, bookCrop
+        theme, accent, design, readingFont, textScale, lineHeight, readingTheme, dailyGoal, speechRate, speechVoice, importPrompt,
+        llmPrompt, bookFlow, bookJustify, bookMargin, bookInfoLine, bookCrop
     )
     private val byName = ALL.associateBy { it.name }
 
@@ -82,14 +86,17 @@ object PrefKeys {
  * The preferences as app state (the zustand store `usePrefs`): load once, then every change updates the
  * state at once and is written to the database. Database calls block; use from a background thread.
  */
-class PrefsStore(private val db: Db) {
+class PrefsStore(private val dbOf: () -> Db) {
+    /** A fixed connection (tests). The app passes a provider: a restore closes and reopens the database. */
+    constructor(db: Db) : this({ db })
+
     private val state = MutableStateFlow(Prefs.DEFAULT)
     private var loaded = false
 
     val prefs: StateFlow<Prefs> = state.asStateFlow()
 
     fun load(): Prefs {
-        val p = PrefKeys.load(db)
+        val p = PrefKeys.load(dbOf())
         state.value = p
         loaded = true
         return p
@@ -99,6 +106,6 @@ class PrefsStore(private val db: Db) {
 
     fun <T : Any> set(pref: Pref<T>, value: T) {
         state.update { pref.set(it, value) }
-        PrefKeys.save(db, pref, value)
+        PrefKeys.save(dbOf(), pref, value)
     }
 }

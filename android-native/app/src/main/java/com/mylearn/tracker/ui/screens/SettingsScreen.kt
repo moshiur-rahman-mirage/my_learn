@@ -242,6 +242,7 @@ fun SettingsScreen() {
     var reminderBusy by remember { mutableStateOf(false) }
     var showReminderTime by remember { mutableStateOf(false) }
     var showPromptEdit by remember { mutableStateOf(false) }
+    var promptForParameters by remember { mutableStateOf<String?>(null) }
     var snapBusy by remember { mutableStateOf<String?>(null) }
     var canCancel by remember { mutableStateOf(false) }
     val cancel = remember { AtomicBoolean(false) }
@@ -274,6 +275,12 @@ fun SettingsScreen() {
     }
 
     fun fail(title: String, e: Throwable, tail: String = "") = alerts.show(title, (e.message ?: e.toString()) + tail)
+
+    fun shareLlmPrompt(prompt: String) {
+        runCatching {
+            Share.textFile(context, "learning-tracker-llm-prompt.md", prompt, "text/markdown")
+        }.onFailure { fail("Couldn’t share", it) }
+    }
 
     /** Runs a long snapshot job off the main thread: shows its progress line and always clears the busy state. */
     fun longTask(label: String, cancellable: Boolean, job: suspend () -> Unit) {
@@ -960,12 +967,11 @@ fun SettingsScreen() {
             ActionRow(
                 "sparkles-outline",
                 "Share LLM prompt + sample",
-                "Instructions and the sample in one file: paste it into an LLM, name your subject, import the CSV it returns",
+                "Set the topic and other prompt inputs, then share the instructions and sample",
                 "share-outline"
             ) {
-                runCatching {
-                    Share.textFile(context, "learning-tracker-llm-prompt.md", p.llmPrompt.ifBlank { SampleCsv.LLM_PROMPT }, "text/markdown")
-                }.onFailure { fail("Couldn’t share", it) }
+                val prompt = p.llmPrompt.ifBlank { SampleCsv.LLM_PROMPT }
+                if (SampleCsv.parameters(prompt).isEmpty()) shareLlmPrompt(prompt) else promptForParameters = prompt
             }
             ActionRow(
                 "create-outline",
@@ -984,6 +990,16 @@ fun SettingsScreen() {
                     onReset = {
                         showPromptEdit = false
                         set(PrefKeys.llmPrompt, "")
+                    }
+                )
+            }
+            promptForParameters?.let { prompt ->
+                LlmPromptParametersDialog(
+                    prompt = prompt,
+                    onClose = { promptForParameters = null },
+                    onShare = { filledPrompt ->
+                        promptForParameters = null
+                        shareLlmPrompt(filledPrompt)
                     }
                 )
             }
@@ -1118,3 +1134,79 @@ private fun LlmPromptDialog(initial: String, onClose: () -> Unit, onSave: (Strin
         }
     }
 }
+
+@Composable
+private fun LlmPromptParametersDialog(prompt: String, onClose: () -> Unit, onShare: (String) -> Unit) {
+    val c = Tomo.colors
+    val parameters = remember(prompt) { SampleCsv.parameters(prompt) }
+    val values = remember(prompt) {
+        mutableStateMapOf<String, String>().apply { parameters.forEach { this[it] = "" } }
+    }
+    var error by remember(prompt) { mutableStateOf<String?>(null) }
+    Dialog(onDismissRequest = onClose) {
+        val shape = RoundedCornerShape(Tomo.design.radius.card.dp)
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 760.dp).clip(shape).background(c.card).border(1.dp, c.border, shape).padding(Space.lg),
+            verticalArrangement = Arrangement.spacedBy(Space.md)
+        ) {
+            Text("Set prompt inputs", color = c.text, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("These values are used for this share only. They are not saved.", color = c.muted, fontSize = 13.sp)
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Space.sm)
+            ) {
+                parameters.forEach { parameter ->
+                    val label = parameter.split('_').joinToString(" ") {
+                        it.lowercase(Locale.ROOT).replaceFirstChar { c -> c.titlecase(Locale.ROOT) }
+                    }
+                    val isCustom = parameter == "CUSTOM_INSTRUCTIONS"
+                    com.mylearn.tracker.ui.components.TextInput(
+                        value = values[parameter].orEmpty(),
+                        onValueChange = { values[parameter] = it },
+                        placeholder = llmParameterExample(parameter, label),
+                        modifier = Modifier.fillMaxWidth(),
+                        label = label,
+                        singleLine = !isCustom,
+                        minHeight = if (isCustom) 88.dp else 48.dp,
+                        filled = true,
+                        maxLength = 4000
+                    )
+                }
+            }
+
+            error?.let { Text(it, color = c.danger, fontSize = 13.sp) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.sm, Alignment.End)) {
+                Box(
+                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClose).padding(horizontal = Space.md),
+                    contentAlignment = Alignment.Center
+                ) { Text("Cancel", color = c.muted, fontWeight = FontWeight.Bold) }
+                Box(
+                    Modifier.heightIn(min = 44.dp).clickable(role = Role.Button) {
+                        val topicRequired = parameters.any { it == "TOPIC" || it == "SUBJECT" }
+                        if (topicRequired && parameters.filter { it == "TOPIC" || it == "SUBJECT" }.all { values[it].isNullOrBlank() }) {
+                            error = "Enter a topic or subject to continue."
+                        } else {
+                            onShare(SampleCsv.fillParameters(prompt, values))
+                        }
+                    }.padding(horizontal = Space.md),
+                    contentAlignment = Alignment.Center
+                ) { Text("Share", color = c.primary, fontWeight = FontWeight.ExtraBold) }
+            }
+        }
+
+    }
+}
+
+private fun llmParameterExample(parameter: String, label: String): String =
+    "$label: e.g. ${
+        when (parameter) {
+            "TOPIC", "SUBJECT" -> "Spring Boot security"
+            "LEVEL" -> "Intermediate"
+            "MODULE_COUNT" -> "6"
+            "AUDIENCE" -> "Junior Java developers"
+            "TONE" -> "Clear and practical"
+            "OUTPUT_DETAIL" -> "Detailed, with hands-on examples"
+            "CUSTOM_INSTRUCTIONS" -> "Include exercises and quizzes"
+            else -> label.lowercase(Locale.ROOT)
+        }
+    }"

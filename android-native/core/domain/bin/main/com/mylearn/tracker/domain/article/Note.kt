@@ -46,7 +46,7 @@ object ArticleMarkdown {
         return href.replace(Regex("[()<>\"\\\\${Text.JS_SPACE.drop(1).dropLast(1)}]")) { "%" + "%02X".format(it.value[0].code) }
     }
 
-    private fun finishParagraph(inline: String): String {
+    internal fun finishParagraph(inline: String): String {
         val t = jsTrim(
             inline.replace(Regex("[ \\t]+\\\\\\n"), "\\\\\n").replace(Regex("\\\\\\n[ \\t]+"), "\\\\\n")
                 .replace(Regex("(?:\\\\\\n)+$"), "").replace(Regex("^(?:\\\\\\n)+"), "").replace(Regex(" {2,}"), " ")
@@ -85,6 +85,7 @@ data class NoteParts(
 /** The note of a saved article (mobile/src/article/note.ts). */
 object ArticleNote {
     private val DATA_IMAGE = Regex("^data:image/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/=]+$")
+    private val EMPTY_LINK = Regex("\\[\\s*]\\([^)\\s]*\\)")
     private val LEAD = Regex("^!\\[]\\((data:image/[a-z]+;base64,[A-Za-z0-9+/=]+)\\)")
     private val EMBEDDED = Regex("!\\[(?:\\\\.|[^\\]\\\\])*]\\(data:image/[a-z]+;base64,[A-Za-z0-9+/=]+\\)")
     private val EMPTY_BYLINE = Regex("^(?:by\\s+)?(?:contributors?|staff|admin|editors?|unknown|anonymous)", RegexOption.IGNORE_CASE)
@@ -143,7 +144,8 @@ object ArticleNote {
         var text = body
         while (text.length > max) {
             val img = EMBEDDED.findAll(text).maxByOrNull { it.value.length } ?: break
-            text = text.removeRange(img.range)
+            // a picture that was the text of a link leaves an empty link behind: drop that too
+            text = text.removeRange(img.range).replace(EMPTY_LINK, "")
         }
         if (text.length <= max) return text
         val cut = text.lastIndexOf("\n\n", max - 80)
@@ -154,7 +156,7 @@ object ArticleNote {
     /** The first lines of a Markdown body as plain text, for the preview. */
     fun previewText(markdown: String, maxChars: Int = 420): String {
         val plain = jsTrim(
-            markdown.replace(Regex("!\\[[^\\]]*]\\([^)]*\\)"), "")
+            markdown.replace(Regex("!\\[(?:\\\\.|[^\\]\\\\])*]\\([^)]*\\)"), "")
                 .replace(Regex("\\[([^\\]]*)]\\([^)]*\\)"), "$1")
                 .replace(Regex("^[#>\\-*+${Text.JS_SPACE.drop(1).dropLast(1)}]+", RegexOption.MULTILINE), "")
                 .replace(Regex("\\\\(.)"), "$1")

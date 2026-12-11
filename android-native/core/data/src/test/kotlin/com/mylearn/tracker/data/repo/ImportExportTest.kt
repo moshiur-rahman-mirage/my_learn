@@ -175,4 +175,17 @@ class ImportExportTest {
         assertTrue(SampleCsv.LLM_PROMPT.contains("```mermaid"))
         assertFalse(SampleCsv.LLM_PROMPT.contains("﻿"))
     }
+
+    @Test
+    fun `LLM prompt parameters are unique and replaced literally`() {
+        val prompt = "Topic: <TOPIC>; level: <LEVEL>; again: <TOPIC>; notes: <CUSTOM_INSTRUCTIONS>"
+        assertEquals(listOf("TOPIC", "LEVEL", "CUSTOM_INSTRUCTIONS"), SampleCsv.parameters(prompt))
+        assertEquals(
+            "Topic: Spring; level: beginner; again: Spring; notes: \$5 \\path",
+            SampleCsv.fillParameters(
+                prompt,
+                mapOf("TOPIC" to "Spring", "LEVEL" to "beginner", "CUSTOM_INSTRUCTIONS" to "\$5 \\path")
+            )
+        )
+    }
 }

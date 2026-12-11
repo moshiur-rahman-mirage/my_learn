@@ -26,7 +26,7 @@ data class WakeAlarmSettings(
     val planIds: List<Long> = emptyList(),
     val readMinutes: Int = 5,
     val recheckMinutes: Int = 5,
-    val rampSeconds: Int = 30,
+    val rampSeconds: Int = 120,
     val vibrate: Boolean = true,
     /** one morning (yyyy-MM-dd) not to ring */
     val skipDate: String? = null
@@ -89,7 +89,14 @@ data class WakeDay(val day: String, val outcome: WakeOutcome?)
 object WakeAlarm {
     val READ_MINUTES = listOf(3, 5, 10, 15)
     val RECHECK_MINUTES = listOf(3, 5, 10)
-    val RAMP_SECONDS = listOf(0, 30, 60)
+    val RAMP_SECONDS = listOf(0, 30, 60, 120)
+
+    /** Player volume (0..1) [elapsedMs] into a ring that gets louder over [totalMs]: quiet start, gentle curve, full at the end. */
+    fun rampVolume(elapsedMs: Long, totalMs: Long): Float {
+        if (totalMs <= 0) return 1f
+        val t = (elapsedMs.toFloat() / totalMs).coerceIn(0f, 1f)
+        return 0.02f + 0.98f * t * t
+    }
 
     /** Rings in one morning before the alarm gives up (about half an hour with the defaults). */
     const val MAX_RINGS = 6

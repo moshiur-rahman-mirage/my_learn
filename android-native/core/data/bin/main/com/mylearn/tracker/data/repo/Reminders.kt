@@ -145,6 +145,35 @@ object WakeAlarms {
         save(db, s.copy(planIds = if (included) (s.planIds + planId).distinct() else s.planIds.filter { it != planId }))
     }
 
+    private const val MORNING_ARTICLE = "morning_article_"
+
+    /** Saved articles the person chose, one by one, for the morning alarm to read (phone-only). */
+    fun morningArticleIds(db: Db): Set<Long> = db.all(
+        "SELECT key FROM app_meta WHERE key LIKE ? AND value = '1'",
+        listOf("$MORNING_ARTICLE%")
+    ).mapNotNull { it.string("key").removePrefix(MORNING_ARTICLE).toLongOrNull() }.toSet()
+
+    fun setMorningArticle(db: Db, itemId: Long, included: Boolean) {
+        if (included) {
+            setMeta(db, "$MORNING_ARTICLE$itemId", "1")
+        } else {
+            db.run("DELETE FROM app_meta WHERE key = ?", listOf("$MORNING_ARTICLE$itemId"))
+        }
+    }
+
+    /**
+     * Before articles were chosen one by one there was a single switch for all saved articles (the Saved articles plan in
+     * the alarm's plans). If it was on, every article is chosen now and the switch is dropped, so nothing changes silently.
+     */
+    fun migrateSavedSwitch(db: Db) = db.transaction {
+        val savedId = savedArticlesPlanId(db) ?: return@transaction
+        val s = read(db)
+        if (savedId !in s.planIds) return@transaction
+        db.all("SELECT id FROM learning_item WHERE plan_id = ? AND item_type = 'TOPIC'", listOf(savedId))
+            .forEach { setMorningArticle(db, it.long("id"), true) }
+        save(db, s.copy(planIds = s.planIds.filter { it != savedId }))
+    }
+
     /** The Saved articles plan's id, or null before anything was saved. */
     fun savedArticlesPlanId(db: Db): Long? =
         db.first("SELECT id FROM learning_plan WHERE name = ? COLLATE NOCASE", listOf(SavedArticles.PLAN_NAME))?.long("id")

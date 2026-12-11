@@ -49,6 +49,10 @@ data class Prefs(
     val speechRate: Double = 1.0,
     /** read-aloud voice identifier ('' = the phone's default voice) */
     val speechVoice: String = "",
+    /** the text to give an AI assistant so it writes a CSV this app can import; empty = the built-in prompt */
+    val importPrompt: String = "",
+    /** Settings → "Share LLM prompt": the user's own edited prompt file text; empty = the built-in prompt + sample */
+    val llmPrompt: String = "",
     /** books: turn pages, or scroll */
     val bookFlow: BookFlow = BookFlow.PAGINATED,
     /** books: justified text */

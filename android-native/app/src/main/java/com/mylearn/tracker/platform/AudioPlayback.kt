@@ -147,7 +147,11 @@ object AudioPlayback {
             }
             if (mine != loadToken) return@launch
             val book = AppGraph.books.byId(bookId)?.takeIf { it.format == "audio" } ?: return@launch
-            if (_state.value.bookId != null) unload()
+            if (_state.value.bookId != null) {
+                save()
+                teardown()
+                _state.value = AudioState()
+            }
             startMs =
                 Audio.resumePositionMs(
                     book.audio?.positionMs ?: 0,
